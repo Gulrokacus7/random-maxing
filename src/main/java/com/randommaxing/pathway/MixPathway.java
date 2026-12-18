@@ -1,0 +1,46 @@
+package com.randommaxing.pathway;
+
+import java.util.EnumSet;
+import java.util.Set;
+
+/** The pathways Mix of All can draw from, as a settings list (no retired pathways, no Mix of All itself). */
+public enum MixPathway
+{
+	HARMONIZED(PathwayId.HARMONIZED),
+	ROTATION(PathwayId.ROTATION),
+	MARATHON(PathwayId.MARATHON),
+	DEPENDENCY(PathwayId.DEPENDENCY),
+	ROGUE(PathwayId.ROGUE),
+	WEIGHTED(PathwayId.WEIGHTED),
+	REVERSE(PathwayId.REVERSE),
+	BRACKETS(PathwayId.BRACKETS),
+	BOSS(PathwayId.BOSS),
+	SKILLING_CLOGS(PathwayId.SKILLING_CLOGS),
+	SEASONAL(PathwayId.SEASONAL);
+
+	private final PathwayId id;
+
+	MixPathway(PathwayId id)
+	{
+		this.id = id;
+	}
+
+	public static Set<PathwayId> toIds(Set<MixPathway> picks)
+	{
+		Set<PathwayId> out = EnumSet.noneOf(PathwayId.class);
+		if (picks != null)
+		{
+			for (MixPathway m : picks)
+			{
+				out.add(m.id);
+			}
+		}
+		return out;
+	}
+
+	@Override
+	public String toString()
+	{
+		return id.getDisplayName();
+	}
+}

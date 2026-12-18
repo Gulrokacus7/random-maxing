@@ -1,0 +1,269 @@
+package com.randommaxing.bonus;
+
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.Supplier;
+import net.runelite.api.MenuAction;
+import net.runelite.client.ui.FontManager;
+import net.runelite.client.ui.overlay.Overlay;
+import net.runelite.client.ui.overlay.OverlayLayer;
+import net.runelite.client.ui.overlay.OverlayMenuEntry;
+import net.runelite.client.ui.overlay.OverlayPosition;
+
+/**
+ * The in-game progress box: your main objective (with the items you're hunting, if you picked any)
+ * and the bonus objective on show. A new bonus makes the box glow until you click it. Only draws;
+ * clicks and the right-click hide options are handled by the plugin.
+ */
+public final class BonusOverlay extends Overlay
+{
+	public static final String HIDE_AREA = "Hide until I leave this area";
+	public static final String HIDE_LOGIN = "Hide until next login";
+	public static final String HIDE = "Hide";
+	/** "Hide for 60 minutes" etc. */
+	public static final int[] HIDE_MINUTES = {60, 90, 120};
+	public static final String HIDE_FOR = "Hide for ";
+
+	/** What the box shows; null hides it. */
+	public static final class View
+	{
+		/** Main objective: title, progress line, fraction 0-1 (negative = no bar), and item icons. */
+		public final String mainTitle;
+		public final String mainProgress;
+		public final double mainFraction;
+		public final List<BufferedImage> icons;
+		/** Skill icons shown beside the main title (one per skill in the objective). */
+		public List<BufferedImage> skillIcons = Collections.emptyList();
+		/** Bonus objective (null category = none). */
+		public final String category;
+		public final String title;
+		public final String progress;
+		public final boolean acknowledged;
+
+		public View(String mainTitle, String mainProgress, double mainFraction, List<BufferedImage> icons,
+			String category, String title, String progress, boolean acknowledged)
+		{
+			this.mainTitle = mainTitle;
+			this.mainProgress = mainProgress;
+			this.mainFraction = mainFraction;
+			this.icons = icons == null ? Collections.emptyList() : icons;
+			this.category = category;
+			this.title = title;
+			this.progress = progress;
+			this.acknowledged = acknowledged;
+		}
+
+		/** A bonus box only (no main objective). */
+		public View(String category, String title, String progress, boolean acknowledged)
+		{
+			this(null, null, -1, null, category, title, progress, acknowledged);
+		}
+
+		public boolean glowing()
+		{
+			return category != null && !acknowledged;
+		}
+	}
+
+	static final int WIDTH = 190;
+	private static final int PAD = 6;
+	private static final int ICON = 28;
+	private static final int SKILL = 16;
+	private static final Color BG = new Color(30, 30, 30, 215);
+	private static final Color GOLD = new Color(255, 190, 40);
+	private static final Color ORANGE = new Color(255, 144, 64);
+	private static final Color MUTED = new Color(170, 170, 170);
+	private static final Color BAR_BG = new Color(60, 60, 60);
+	private static final Color BAR = new Color(255, 152, 31);
+
+	private final Supplier<View> view;
+
+	public BonusOverlay(Supplier<View> view)
+	{
+		this.view = view;
+		setPosition(OverlayPosition.TOP_LEFT);
+		setLayer(OverlayLayer.ABOVE_WIDGETS);
+		setMovable(true);
+		for (int m : HIDE_MINUTES)
+		{
+			getMenuEntries().add(new OverlayMenuEntry(MenuAction.RUNELITE_OVERLAY, HIDE_FOR + m + " minutes", "Random Maxing"));
+		}
+		getMenuEntries().add(new OverlayMenuEntry(MenuAction.RUNELITE_OVERLAY, HIDE_AREA, "Random Maxing"));
+		getMenuEntries().add(new OverlayMenuEntry(MenuAction.RUNELITE_OVERLAY, HIDE_LOGIN, "Random Maxing"));
+		getMenuEntries().add(new OverlayMenuEntry(MenuAction.RUNELITE_OVERLAY, HIDE, "Random Maxing"));
+	}
+
+	@Override
+	public Dimension render(Graphics2D g)
+	{
+		View v = view.get();
+		if (v == null || (v.mainTitle == null && v.category == null))
+		{
+			return null;
+		}
+		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		g.setFont(FontManager.getRunescapeSmallFont());
+		FontMetrics small = g.getFontMetrics();
+		g.setFont(FontManager.getRunescapeFont());
+		FontMetrics big = g.getFontMetrics();
+		int inner = WIDTH - 2 * PAD;
+
+		int skillW = v.skillIcons.isEmpty() ? 0 : Math.min(3, v.skillIcons.size()) * (SKILL + 2) + 2;
+		List<String> mainLines = v.mainTitle == null ? Collections.emptyList() : wrap(v.mainTitle, big, inner - skillW);
+		List<String> bonusLines = v.category == null ? Collections.emptyList() : wrap(v.title, big, inner);
+		int perRow = Math.max(1, inner / (ICON + 2));
+		int iconRows = v.icons.isEmpty() ? 0 : (v.icons.size() + perRow - 1) / perRow;
+
+		int h = PAD;
+		if (v.mainTitle != null)
+		{
+			h += small.getHeight() + Math.max(mainLines.size() * big.getHeight(), skillW > 0 ? SKILL + 2 : 0) + small.getHeight() + (v.mainFraction >= 0 ? 6 : 0)
+				+ iconRows * (ICON + 2);
+		}
+		if (v.category != null)
+		{
+			h += (v.mainTitle != null ? 8 : 0) + small.getHeight() + bonusLines.size() * big.getHeight() + small.getHeight()
+				+ (v.glowing() ? small.getHeight() : 0);
+		}
+		h += PAD;
+
+		float pulse = v.glowing() ? (float) (0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 300.0)) : 0f;
+		g.setColor(BG);
+		g.fillRoundRect(0, 0, WIDTH, h, 8, 8);
+		if (v.glowing())
+		{
+			for (int i = 3; i >= 1; i--)
+			{
+				g.setColor(new Color(255, 190, 40, (int) (40 * pulse * (4 - i))));
+				g.setStroke(new BasicStroke(i * 2f));
+				g.drawRoundRect(0, 0, WIDTH - 1, h - 1, 8, 8);
+			}
+		}
+		g.setStroke(new BasicStroke(1.5f));
+		g.setColor(v.glowing() ? blend(new Color(160, 120, 40), GOLD, pulse) : new Color(120, 100, 60));
+		g.drawRoundRect(0, 0, WIDTH - 1, h - 1, 8, 8);
+
+		int y = PAD;
+		if (v.mainTitle != null)
+		{
+			y = header(g, small, "RANDOM MAXING", y);
+			int top = y;
+			for (int i = 0; i < Math.min(3, v.skillIcons.size()); i++)
+			{
+				BufferedImage si = v.skillIcons.get(i);
+				if (si != null)
+				{
+					int w = SKILL;
+					int hh = SKILL * si.getHeight() / Math.max(1, si.getWidth());
+					g.drawImage(si, PAD + i * (SKILL + 2), top + 1 + (SKILL - hh) / 2, w, hh, null);
+				}
+			}
+			y = lines(g, big, mainLines, GOLD, y, PAD + skillW);
+			y = Math.max(y, top + (skillW > 0 ? SKILL + 2 : 0));
+			g.setFont(FontManager.getRunescapeSmallFont());
+			g.setColor(Color.WHITE);
+			g.drawString(v.mainProgress, PAD, y + small.getAscent());
+			y += small.getHeight();
+			if (v.mainFraction >= 0)
+			{
+				y += 1;
+				g.setColor(BAR_BG);
+				g.fillRect(PAD, y, inner, 4);
+				g.setColor(BAR);
+				g.fillRect(PAD, y, (int) Math.round(inner * Math.min(1, v.mainFraction)), 4);
+				y += 5;
+			}
+			for (int i = 0; i < v.icons.size(); i++)
+			{
+				BufferedImage img = v.icons.get(i);
+				int x = PAD + (i % perRow) * (ICON + 2);
+				int iy = y + (i / perRow) * (ICON + 2);
+				if (img != null)
+				{
+					g.drawImage(img, x, iy, ICON, ICON * img.getHeight() / Math.max(1, img.getWidth()), null);
+				}
+			}
+			y += iconRows * (ICON + 2);
+		}
+		if (v.category != null)
+		{
+			if (v.mainTitle != null)
+			{
+				y += 3;
+				g.setColor(new Color(80, 80, 80));
+				g.drawLine(PAD, y, WIDTH - PAD, y);
+				y += 5;
+			}
+			y = header(g, small, "BONUS \u00b7 " + v.category.toUpperCase(), y);
+			y = lines(g, big, bonusLines, GOLD, y, PAD);
+			g.setFont(FontManager.getRunescapeSmallFont());
+			g.setColor(Color.WHITE);
+			g.drawString(v.progress, PAD, y + small.getAscent());
+			y += small.getHeight();
+			if (v.glowing())
+			{
+				g.setColor(MUTED);
+				g.drawString("Click to stop the glow", PAD, y + small.getAscent());
+			}
+		}
+		return new Dimension(WIDTH, h);
+	}
+
+	private static int header(Graphics2D g, FontMetrics small, String text, int y)
+	{
+		g.setFont(FontManager.getRunescapeSmallFont());
+		g.setColor(ORANGE);
+		g.drawString(text, PAD, y + small.getAscent());
+		return y + small.getHeight();
+	}
+
+	private static int lines(Graphics2D g, FontMetrics big, List<String> lines, Color c, int y, int x)
+	{
+		g.setFont(FontManager.getRunescapeFont());
+		g.setColor(c);
+		for (String l : lines)
+		{
+			g.drawString(l, x, y + big.getAscent());
+			y += big.getHeight();
+		}
+		return y;
+	}
+
+	private static Color blend(Color a, Color b, float t)
+	{
+		return new Color((int) (a.getRed() + (b.getRed() - a.getRed()) * t), (int) (a.getGreen() + (b.getGreen() - a.getGreen()) * t),
+			(int) (a.getBlue() + (b.getBlue() - a.getBlue()) * t));
+	}
+
+	static List<String> wrap(String text, FontMetrics fm, int width)
+	{
+		List<String> out = new ArrayList<>();
+		StringBuilder line = new StringBuilder();
+		for (String word : text.split(" "))
+		{
+			String next = line.length() == 0 ? word : line + " " + word;
+			if (fm.stringWidth(next) > width && line.length() > 0)
+			{
+				out.add(line.toString());
+				line = new StringBuilder(word);
+			}
+			else
+			{
+				line = new StringBuilder(next);
+			}
+		}
+		if (line.length() > 0)
+		{
+			out.add(line.toString());
+		}
+		return out;
+	}
+}
