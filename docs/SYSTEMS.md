@@ -156,8 +156,6 @@ The objective key for "next objective" is the main objective's `assignedAt` (or 
 
 **Game box** (`BonusOverlay`, setting `bonusOverlay` "Progress box in game", default on): top-left and movable. Shows the main objective (skill icons, title, XP or clog progress, bar, and icons of hunted clogs) and the bonus on show. A new bonus pulses until clicked; the click is caught by a RuneLite mouse listener only inside the box while it glows (it never reaches the game; the plugin sends no game input). The clicked bonus id is saved as `acknowledgedId`. Right-click menu (overlay menu entries): hide for 60/90/120 minutes, until you leave this area (instanced: until you leave the instance; otherwise the map region changes), until next login (cleared at the login screen), or Hide (turns the setting off). It hides for about 5 seconds after any hitsplat on you or one of yours on what you're fighting. Hides are in memory only.
 
-**Test mode** (developer client): "Offer a random challenge now" (no roll or cooldown) and "Make my runs ready now" (fake timers, not saved).
-
 ## 4b. Points (Slayer-style)
 
 Saved inside the account's progress, so a progress reset clears points too.
@@ -184,7 +182,7 @@ There is no skill blocking: the Enabled skills checkboxes already exclude skills
 ## 5. Panel
 
 - **Home:** current objective (badge, tasks, progress, XP/hr, time to finish), bonus card, Collection Log card (depending on mode), overall progress, the 24-skill journey grid, skill log links.
-- **Paths:** every pathway with summary, how it works, its settings, a preview of the next 6 assignments, and switch buttons.
+- **Paths:** every pathway with summary, how it works, its settings, and switch buttons.
 - **Skills:** per-skill progress.
 - **Stats:** history, streaks, completion counts.
 - **Log:** totals, tab bars, sync button and guidance, the item-draw option warning, objective, recent entries, unconfirmed pickups, reset.

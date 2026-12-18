@@ -13,8 +13,6 @@ public final class PathPanelData
 	public final String activePathway;
 	/** Status line from the active pathway (e.g. "Rotation 2: 9 skills left"), or null. */
 	public final String status;
-	/** Simulated next assignments per pathway. */
-	public final Map<PathwayId, List<List<Skill>>> previews;
 	public final Map<PathwayId, List<String>> settings;
 	/** Normalized progress toward 99 per skill, 0..1. */
 	public final Map<Skill, Double> normalized;
@@ -23,12 +21,11 @@ public final class PathPanelData
 	/** Current values of the options editable on the active card, by config key. */
 	public Map<String, Object> options = new java.util.HashMap<>();
 
-	public PathPanelData(String activePathway, String status, Map<PathwayId, List<List<Skill>>> previews,
+	public PathPanelData(String activePathway, String status,
 		Map<PathwayId, List<String>> settings, Map<Skill, Double> normalized)
 	{
 		this.activePathway = activePathway;
 		this.status = status;
-		this.previews = Collections.unmodifiableMap(previews);
 		this.settings = Collections.unmodifiableMap(settings);
 		this.normalized = Collections.unmodifiableMap(normalized);
 	}

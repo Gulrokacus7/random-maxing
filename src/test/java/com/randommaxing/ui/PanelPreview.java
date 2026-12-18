@@ -303,21 +303,6 @@ public class PanelPreview
 			renderOne(new ObjectiveView(icons, () -> { }, () -> { }), home, new File(out, "home-hunt.png"));
 			lst.setCurrent(before);
 			lst.setPrimary(false);
-			home.testMode = 2;
-			ObjectiveView tv = new ObjectiveView(icons, () -> { }, () -> { });
-			tv.setTestActions(new TestActions()
-			{
-				public void start() { }
-				public void stop() { }
-				public void give(net.runelite.api.Skill s) { }
-				public void addXp(net.runelite.api.Skill s, int a) { }
-				public void finish() { }
-				public void max(net.runelite.api.Skill s) { }
-				public void clog() { }
-				public void bonus() { }
-				public void runsReady() { }
-			});
-			renderOne(tv, home, new File(out, "test-mode.png"));
 		}
 
 		// Logged out, whole panel.
@@ -359,11 +344,9 @@ public class PanelPreview
 		enabled.remove(Skill.SAILING);
 		com.randommaxing.pathway.PathwaySettings ps = com.randommaxing.pathway.PathwaySettings.defaults();
 		ps.rules.enabledSkills = enabled;
-		java.util.Map<com.randommaxing.pathway.PathwayId, java.util.List<java.util.List<Skill>>> previews = new java.util.EnumMap<>(com.randommaxing.pathway.PathwayId.class);
 		java.util.Map<com.randommaxing.pathway.PathwayId, java.util.List<String>> sums = new java.util.EnumMap<>(com.randommaxing.pathway.PathwayId.class);
 		for (com.randommaxing.pathway.PathwayId id : com.randommaxing.pathway.PathwayId.values())
 		{
-			previews.put(id, com.randommaxing.pathway.PathwayEngine.preview(id, ps, xp, st, 6, id.ordinal()));
 			sums.put(id, com.randommaxing.pathway.PathwayInfo.settingsSummary(id, ps));
 		}
 		Map<Skill, Double> norm = new EnumMap<>(Skill.class);
@@ -373,7 +356,7 @@ public class PanelPreview
 		}
 		com.randommaxing.pathway.PathwayId active = com.randommaxing.pathway.PathwayId.fromId(st.getActivePathway());
 		String status = active == null ? null : new com.randommaxing.pathway.PathwayEngine(new Random(1)).status(active, ps, xp, st, 0);
-		PathPanelData paths = new PathPanelData(st.getActivePathway(), status, previews, sums, norm);
+		PathPanelData paths = new PathPanelData(st.getActivePathway(), status, sums, norm);
 		paths.setup = new PathSetup();
 		paths.setup.maxed = com.randommaxing.MaxedSkills.CHOSEN;
 		paths.setup.maxedChosen.add(Skill.FISHING);

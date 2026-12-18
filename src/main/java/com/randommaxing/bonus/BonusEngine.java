@@ -336,14 +336,4 @@ public class BonusEngine
 		st.setIgnored(st.getIgnored() + 1);
 		st.getIgnoredByKind().merge(b.getKind().name(), 1, Integer::sum);
 	}
-
-	/** Test mode only: clears what is on show without any bookkeeping. */
-	public static void clearCurrent(BonusState st)
-	{
-		if (st.getCurrent() != null)
-		{
-			release(st, st.getCurrent());
-			st.setCurrent(null);
-		}
-	}
 }

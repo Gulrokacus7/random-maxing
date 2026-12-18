@@ -86,10 +86,6 @@ final class ObjectiveView extends JPanel
 		boolean logIsCurrent = o == null && log != null && log.showOnHome() && log.state.isPrimary()
 			&& log.state.getCurrent() != null;
 
-		if (snap.testMode == 2)
-		{
-			add(testBanner());
-		}
 		add(UiKit.sectionHeader("Current objective"));
 		add(systemStrip(snap));
 		if (snap.maxed)
@@ -167,118 +163,7 @@ final class ObjectiveView extends JPanel
 			// Skilling clog objective: show that skill's missing items.
 			addSkillCollections(Skill.valueOf(log.state.getCurrent().getSkill()), log);
 		}
-		if (snap.testMode > 0)
-		{
-			addTestCard(snap.testMode == 2);
-		}
 		finish();
-	}
-
-	// ------------------------------------------------------------ test mode (developer client only)
-
-	private TestActions test;
-	/** The skill picked in the test card; kept across redraws. */
-	private Skill testSkill = Skill.SLAYER;
-
-	void setTestActions(TestActions a)
-	{
-		test = a;
-	}
-
-	private javax.swing.JComponent testBanner()
-	{
-		JPanel b = UiKit.card();
-		b.setLayout(new BoxLayout(b, BoxLayout.Y_AXIS));
-		b.setBackground(new Color(90, 60, 10));
-		b.add(UiKit.wrapped("TEST MODE", FontManager.getRunescapeBoldFont(), UiKit.GOLD, TEXT_WIDTH - 20));
-		b.add(UiKit.wrapped("Fake XP and objectives. Nothing is saved; leave test mode (bottom of Home) to get your real progress back.",
-			FontManager.getRunescapeFont(), Color.WHITE, TEXT_WIDTH - 20));
-		return b;
-	}
-
-	private void addTestCard(boolean running)
-	{
-		add(UiKit.sectionHeader("Test mode \u00B7 developer client"));
-		JPanel card = UiKit.card();
-		card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-		if (test == null)
-		{
-			return;
-		}
-		if (!running)
-		{
-			card.add(UiKit.wrapped("Try any skill's objectives with fake XP, on a copy of your progress that is never saved. "
-				+ "Only shown in the developer client.", FontManager.getRunescapeFont(), UiKit.TEXT, TEXT_WIDTH));
-			card.add(Box.createVerticalStrut(4));
-			JButton start = UiKit.button("Start test mode");
-			start.addActionListener(e -> test.start());
-			card.add(UiKit.buttonRow(start));
-			add(card);
-			return;
-		}
-		card.add(UiKit.wrapped("Skill:", FontManager.getRunescapeFont(), UiKit.TEXT, TEXT_WIDTH));
-		javax.swing.JComboBox<Skill> skill = new javax.swing.JComboBox<>();
-		for (Skill s : com.randommaxing.engine.Skills.TRAINABLE)
-		{
-			skill.addItem(s);
-		}
-		skill.setSelectedItem(testSkill);
-		UiKit.styleCombo(skill);
-		skill.setRenderer(new javax.swing.DefaultListCellRenderer()
-		{
-			@Override
-			public java.awt.Component getListCellRendererComponent(javax.swing.JList<?> list, Object value, int index, boolean sel, boolean focus)
-			{
-				super.getListCellRendererComponent(list, value, index, sel, focus);
-				if (value instanceof Skill)
-				{
-					setText(((Skill) value).getName());
-				}
-				return this;
-			}
-		});
-		skill.addActionListener(e -> testSkill = (Skill) skill.getSelectedItem());
-		card.add(UiKit.fill(skill));
-		card.add(Box.createVerticalStrut(4));
-
-		JButton give = UiKit.button("Give me an objective for it");
-		give.setToolTipText("Replaces the current objective with a Random Roll objective for this skill");
-		give.addActionListener(e -> test.give(testSkill));
-		card.add(UiKit.buttonRow(give));
-
-		JPanel xpRow = new JPanel(new java.awt.GridLayout(1, 3, 4, 0));
-		xpRow.setOpaque(false);
-		for (int amount : new int[]{1_000, 10_000, 100_000})
-		{
-			JButton b = UiKit.button("+" + (amount >= 1000 ? amount / 1000 + "k" : String.valueOf(amount)));
-			b.setToolTipText("Fake " + String.format("%,d", amount) + " XP in this skill");
-			b.addActionListener(e -> test.addXp(testSkill, amount));
-			xpRow.add(b);
-		}
-		card.add(UiKit.fill(xpRow));
-
-		JButton max = UiKit.button("Set this skill to 99");
-		max.addActionListener(e -> test.max(testSkill));
-		card.add(UiKit.buttonRow(max));
-		JButton finishIt = UiKit.button("Finish current objective");
-		finishIt.addActionListener(e -> test.finish());
-		card.add(UiKit.buttonRow(finishIt));
-		JButton clog = UiKit.button("Fake a new clog for the log goal");
-		clog.addActionListener(e -> test.clog());
-		card.add(UiKit.buttonRow(clog));
-		JButton bonus = UiKit.button("Offer a random challenge now");
-		bonus.setToolTipText("Replaces any challenge with a new one from the kinds turned on (no chance roll or cooldown)");
-		bonus.addActionListener(e -> test.bonus());
-		card.add(UiKit.buttonRow(bonus));
-		JButton runs = UiKit.button("Make my runs ready now");
-		runs.setToolTipText("Fake timers: every run counts as grown, so timed activities come up");
-		runs.addActionListener(e -> test.runsReady());
-		card.add(UiKit.buttonRow(runs));
-		card.add(Box.createVerticalStrut(4));
-		JButton stop = UiKit.danger("Leave test mode");
-		stop.addActionListener(e -> test.stop());
-		card.add(UiKit.buttonRow(stop));
-		add(card);
 	}
 
 	// ------------------------------------------------------------ CLog Based Skilling done

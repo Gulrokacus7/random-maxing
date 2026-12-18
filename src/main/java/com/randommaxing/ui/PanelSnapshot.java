@@ -36,8 +36,6 @@ public final class PanelSnapshot
 	public FirstRun setupDraft;
 	/** Set when CLog Based Skilling has nothing left to assign. */
 	public ClogDoneData clogDone;
-	/** 0 = test mode not available (normal client), 1 = available, 2 = running. */
-	public int testMode;
 
 	public PanelSnapshot(Map<Skill, Integer> xp, ProgressionState state, long liveMillis, Set<Skill> enabledSkills,
 		boolean noneEligible, boolean autoNext, boolean maxed, PathPanelData paths, boolean showXpRate)

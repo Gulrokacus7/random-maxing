@@ -112,17 +112,9 @@ public class BonusController
 		save();
 	}
 
-	/** Test mode: keep changes in memory only. */
-	private boolean suspended;
-
-	public void setSuspended(boolean suspended)
-	{
-		this.suspended = suspended;
-	}
-
 	public void save()
 	{
-		if (!suspended && state != null && profileKey != null)
+		if (state != null && profileKey != null)
 		{
 			configManager.setConfiguration(group, profileKey, STATE_KEY, gson.toJson(state));
 		}

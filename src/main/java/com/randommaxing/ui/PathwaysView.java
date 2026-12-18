@@ -30,7 +30,7 @@ import net.runelite.client.ui.FontManager;
 
 /**
  * Pathways tab: Random Roll (the original system) on its own at the top, then every
- * Progression Pathway as an expandable card with description, settings, a behavior preview and a
+ * Progression Pathway as an expandable card with description, settings and a
  * button to follow it.
  */
 final class PathwaysView extends JPanel
@@ -179,8 +179,6 @@ final class PathwaysView extends JPanel
 				}
 				card.add(line("Follow this path to change these here."));
 			}
-			card.add(subHeader("Preview: next assignments"));
-			card.add(preview(snap.paths.previews.getOrDefault(id, Collections.emptyList())));
 			addSetup(card, snap, id.name(), id.isClogPath());
 			card.add(selectButton(snap, id.name(), active));
 		}
@@ -272,57 +270,6 @@ final class PathwaysView extends JPanel
 		p.add(c, BorderLayout.WEST);
 		UiKit.stretch(p);
 		return p;
-	}
-
-	/** Grid of upcoming assignments; each cell shows that assignment's skill icons. */
-	private JComponent preview(List<List<Skill>> upcoming)
-	{
-		if (upcoming.isEmpty())
-		{
-			return line("Nothing to preview: no eligible skills.");
-		}
-		JPanel grid = new JPanel(new GridLayout(0, 3, 3, 3));
-		grid.setOpaque(false);
-		int n = 1;
-		for (List<Skill> skills : upcoming)
-		{
-			JLabel cell = new JLabel(n++ + "", composite(skills), SwingConstants.LEFT);
-			cell.setFont(FontManager.getRunescapeFont());
-			cell.setForeground(UiKit.MUTED);
-			cell.setOpaque(true);
-			cell.setBackground(ColorScheme.DARK_GRAY_COLOR);
-			cell.setBorder(BorderFactory.createEmptyBorder(2, 3, 2, 3));
-			StringBuilder tip = new StringBuilder();
-			for (Skill s : skills)
-			{
-				tip.append(tip.length() == 0 ? "" : ", ").append(s.getName());
-			}
-			cell.setToolTipText(tip.toString());
-			grid.add(cell);
-		}
-		JPanel wrap = new JPanel(new BorderLayout());
-		wrap.setOpaque(false);
-		wrap.add(grid, BorderLayout.NORTH);
-		UiKit.stretch(wrap);
-		return wrap;
-	}
-
-	private ImageIcon composite(List<Skill> skills)
-	{
-		int size = skills.size() == 1 ? 16 : 13;
-		int shown = Math.min(3, skills.size());
-		BufferedImage img = new BufferedImage(Math.max(1, shown * (size + 1)), size, BufferedImage.TYPE_INT_ARGB);
-		Graphics2D g = img.createGraphics();
-		for (int i = 0; i < shown; i++)
-		{
-			ImageIcon icon = icons.small(skills.get(i));
-			if (icon.getIconWidth() > 0)
-			{
-				g.drawImage(icon.getImage(), i * (size + 1), 0, size, size, null);
-			}
-		}
-		g.dispose();
-		return new ImageIcon(img);
 	}
 
 	private JComponent selectButton(PanelSnapshot snap, String id, boolean active)

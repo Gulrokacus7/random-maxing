@@ -54,5 +54,4 @@ Already fine:
 ## 5. Things a reviewer may ask about
 
 - **The game box catches clicks.** It only consumes a left click inside its own bounds while it glows, to stop the glow. It sends nothing to the game.
-- **The developer test mode** only appears in the developer client (`developerMode`).
 - **Data is per account**, saved through RuneLite's ConfigManager profile storage.

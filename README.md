@@ -32,7 +32,7 @@ To pick a different path later, press **Change path** at the top of the Paths ta
 
 **Other modes:** Skill Rotation, Skill Marathon, Dependency, Rogue, Weighted Random, Reverse Maxing, Level Brackets, Boss Mode, Mix of All (each objective from a different mode) and Seasonal Journey.
 
-Hover a mode in the dropdown for a description. Each mode's card in the **Paths** tab explains how it works, shows its settings and a preview of its next assignments, and has a **Setup** section for combat skills and 99s.
+Hover a mode in the dropdown for a description. Each mode's card in the **Paths** tab explains how it works, shows its settings, and has a **Setup** section for combat skills and 99s.
 
 **Switching modes doesn't cost you anything.** Choose *Save for later* and your current objective is stored with the mode you left. It comes back when you switch back to that mode (and completes straight away if you reached it in the meantime).
 
@@ -87,6 +87,7 @@ Both ask first, then show **Begin setup** again.
 - The plugin makes **no network requests**. Everything comes from the game client on your computer.
 - It **never clicks, types or runs game actions** for you. It reads XP, Collection Log counts and what the game draws, and it draws its markers on top.
 - Data is saved in your RuneLite settings, per account.
+- **The developer receives nothing.** No data about you, your account or your progress is sent anywhere, so the developer can't look into problems with your account or the plugin. When you [report a problem](https://github.com/Gulrokacus7/random-maxing/issues), please include screenshots of the panel (and the game, if it helps) and say what you expected to happen.
 
 ## Building
 

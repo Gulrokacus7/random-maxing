@@ -283,11 +283,6 @@ public class RandomMaxingPanel extends PluginPanel
 		objectiveView.setOnIncludeClogMaxed(r);
 	}
 
-	public void setTestActions(TestActions a)
-	{
-		objectiveView.setTestActions(a);
-	}
-
 	public void setFullReset(Runnable r)
 	{
 		statsView.setOnFullReset(r);

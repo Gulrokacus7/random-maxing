@@ -147,26 +147,12 @@ public class RandomMaxingPlugin extends Plugin
 		}
 	};
 
-	/** True only in the developer client (gradlew run / --developer-mode): test mode is offered there. */
-	@Inject
-	@javax.inject.Named("developerMode")
-	private boolean developerMode;
-
-	/** Test mode: progress runs on a copy that is never saved; fake XP is layered on top of the real XP. */
-	private boolean testMode;
-	private ProgressionState realState;
-	private final Map<Skill, Integer> testXp = new EnumMap<>(Skill.class);
-
 	private com.randommaxing.clog.UnsyncedPagesOverlay unsyncedOverlay;
 
 	/** Random Roll: the original generator, used unchanged. */
 	private final ObjectiveGenerator generator = new ObjectiveGenerator(new SecureRandom());
 	/** Progression Pathways. */
 	private final PathwayEngine pathwayEngine = new PathwayEngine(new SecureRandom());
-	/** Cached pathway previews; recomputed when progress or settings change. */
-	private Map<PathwayId, List<List<Skill>>> previewCache;
-	private String previewKey;
-	private int configVersion;
 	private final Map<Skill, Integer> xp = new EnumMap<>(Skill.class);
 
 	private RandomMaxingPanel panel;
@@ -259,7 +245,6 @@ public class RandomMaxingPlugin extends Plugin
 		panel.setFirstRunHandler(this::applyFirstRun);
 		panel.setIncludeClogMaxed(this::includeClogMaxed);
 		panel.setFullReset(this::requestFullReset);
-		panel.setTestActions(new TestControls());
 		panel.setPointsActions(new com.randommaxing.ui.PointsActions()
 		{
 			@Override
@@ -303,7 +288,6 @@ public class RandomMaxingPlugin extends Plugin
 	@Override
 	protected void shutDown()
 	{
-		endTest();
 		overlayManager.remove(unsyncedOverlay);
 		overlayManager.remove(bonusOverlay);
 		mouseManager.unregisterMouseListener(bonusBoxClick);
@@ -345,7 +329,6 @@ public class RandomMaxingPlugin extends Plugin
 			case LOGIN_SCREEN:
 				boxHiddenUntilLogin = false;
 				boxHiddenArea = null;
-				endTest();
 				flushActiveTime();
 				save();
 				// Drop everything so a different account can log in cleanly.
@@ -396,7 +379,7 @@ public class RandomMaxingPlugin extends Plugin
 		{
 			return;
 		}
-		Integer before = xp.put(skill, event.getXp() + testXp.getOrDefault(skill, 0));
+		Integer before = xp.put(skill, event.getXp());
 		if (skill == Skill.FARMING && before != null && event.getXp() > before && bonusActive())
 		{
 			for (com.randommaxing.bonus.RunType.Planting p : bonusCtl.onFarmingXp(client.getTickCount()))
@@ -514,7 +497,6 @@ public class RandomMaxingPlugin extends Plugin
 		{
 			return;
 		}
-		configVersion++;
 		clientThread.invoke(() ->
 		{
 			if (state != null && !loginPending)
@@ -605,7 +587,7 @@ public class RandomMaxingPlugin extends Plugin
 
 	private void save()
 	{
-		if (testMode || state == null || profileKey == null)
+		if (state == null || profileKey == null)
 		{
 			return;
 		}
@@ -958,7 +940,6 @@ public class RandomMaxingPlugin extends Plugin
 		configManager.setConfiguration(g, "clogMaxedChosen", toOptions(s.clogChosen));
 		clientThread.invoke(() ->
 		{
-			previewCache = null;
 			panelDirty = true;
 		});
 	}
@@ -1196,286 +1177,8 @@ public class RandomMaxingPlugin extends Plugin
 		{
 			ensureObjective();
 		}
-		previewCache = null;
 		save();
 		pushPanel();
-	}
-
-	// ---------------------------------------------------------------- test mode (developer client only)
-
-	private void startTest()
-	{
-		if (!developerMode || testMode || state == null || loginPending)
-		{
-			return;
-		}
-		flushActiveTime();
-		save();
-		logs.save();
-		bonusCtl.save();
-		realState = state;
-		state = gson.fromJson(gson.toJson(state), ProgressionState.class);
-		logs.setSuspended(true);
-		bonusCtl.setSuspended(true);
-		testXp.clear();
-		testMode = true;
-		previewCache = null;
-		chat("Test mode on. Nothing is saved until you leave it.");
-		pushPanel();
-	}
-
-	/** Leaves test mode: removes fake XP and brings back the real progress, log and bonus data. */
-	private void endTest()
-	{
-		if (!testMode)
-		{
-			return;
-		}
-		testMode = false;
-		for (Map.Entry<Skill, Integer> e : testXp.entrySet())
-		{
-			xp.computeIfPresent(e.getKey(), (k, v) -> v - e.getValue());
-		}
-		testXp.clear();
-		state = realState;
-		realState = null;
-		logs.setSuspended(false);
-		bonusCtl.setSuspended(false);
-		if (profileKey != null)
-		{
-			logs.load(profileKey);
-			bonusCtl.load(profileKey);
-		}
-		pendingLogNews.clear();
-		previewCache = null;
-		logCountsDirty = true;
-		chat("Test mode off. Your real progress is back.");
-	}
-
-	private void fakeXp(Skill s, int amount)
-	{
-		int now = xp.getOrDefault(s, 0);
-		int add = Math.max(0, Math.min(amount, 200_000_000 - now));
-		if (add == 0)
-		{
-			return;
-		}
-		xp.put(s, now + add);
-		testXp.merge(s, add, Integer::sum);
-	}
-
-	private final class TestControls implements com.randommaxing.ui.TestActions
-	{
-		private void run(Runnable r)
-		{
-			clientThread.invoke(() ->
-			{
-				if (state == null || loginPending)
-				{
-					return;
-				}
-				r.run();
-				pushPanel();
-			});
-		}
-
-		private boolean inTest()
-		{
-			return testMode && state != null;
-		}
-
-		@Override
-		public void start()
-		{
-			clientThread.invoke(RandomMaxingPlugin.this::startTest);
-		}
-
-		@Override
-		public void stop()
-		{
-			run(RandomMaxingPlugin.this::endTest);
-		}
-
-		@Override
-		public void give(Skill skill)
-		{
-			run(() ->
-			{
-				if (!inTest())
-				{
-					return;
-				}
-				long now = System.currentTimeMillis();
-				forcedSkill = skill;
-				Objective next;
-				try
-				{
-					next = generator.generate(buildSettings(), xp, state.getRecentSkills(), now);
-				}
-				finally
-				{
-					forcedSkill = null;
-				}
-				if (next == null)
-				{
-					chat("Test: no objective possible for " + skill.getName() + " (already at its cap?).");
-					return;
-				}
-				flushActiveTime();
-				ProgressionService.assign(state, next);
-				activeSince = System.currentTimeMillis();
-				chat("Test objective: " + describe(next));
-			});
-		}
-
-		@Override
-		public void addXp(Skill skill, int amount)
-		{
-			run(() ->
-			{
-				if (!inTest())
-				{
-					return;
-				}
-				fakeXp(skill, amount);
-				evaluate();
-				if (logActive() && logs.getState() != null && backupReached(logs.getState().getCurrent()))
-				{
-					evaluateLog();
-				}
-			});
-		}
-
-		@Override
-		public void finish()
-		{
-			run(() ->
-			{
-				if (!inTest())
-				{
-					return;
-				}
-				LogObjective lo = logActive() && logs.getState() != null ? logs.getState().getCurrent() : null;
-				if (state.getCurrent() == null && lo != null && lo.hasXpBackup())
-				{
-					// CLog Based Skilling (XP backup): finish it through its backup XP.
-					Skill s = Skill.valueOf(lo.getSkill());
-					fakeXp(s, lo.getBackupTargetXp() - xp.getOrDefault(s, 0));
-					evaluateLog();
-					return;
-				}
-				if (state.getCurrent() == null)
-				{
-					return;
-				}
-				for (com.randommaxing.model.ObjectiveTask t : state.getCurrent().getTasks())
-				{
-					fakeXp(t.getSkill(), t.getTargetXp() - xp.getOrDefault(t.getSkill(), 0));
-				}
-				evaluate();
-			});
-		}
-
-		@Override
-		public void max(Skill skill)
-		{
-			run(() ->
-			{
-				if (!inTest())
-				{
-					return;
-				}
-				fakeXp(skill, net.runelite.api.Experience.getXpForLevel(99) - xp.getOrDefault(skill, 0));
-				evaluate();
-				previewCache = null;
-			});
-		}
-
-		@Override
-		public void clog()
-		{
-			run(() ->
-			{
-				if (!inTest() || !logActive() || logs.getState() == null || logs.getState().getCurrent() == null)
-				{
-					chat("Test: there's no Collection Log goal to fake an item for.");
-					return;
-				}
-				java.util.List<Integer> items = new java.util.ArrayList<>(LogEngine.scope(logs.getState().getCurrent(), logs.getStructure()));
-				Integer pick = null;
-				if (items != null)
-				{
-					for (Integer id : items)
-					{
-						if (!logs.getState().getObtained().containsKey(id))
-						{
-							pick = id;
-							break;
-						}
-					}
-				}
-				if (pick == null)
-				{
-					chat("Test: this Collection Log goal has no single missing item to fake.");
-					return;
-				}
-				onLogItemAnnounced(itemManager.getItemComposition(pick).getName());
-			});
-		}
-
-		@Override
-		public void bonus()
-		{
-			run(() ->
-			{
-				if (!inTest() || !buildBonusSettings().challenges)
-				{
-					chat("Test: turn on Random challenges in the settings first.");
-					return;
-				}
-				com.randommaxing.bonus.BonusState st = bonusCtl.getState();
-				if (st.getCurrent() != null && st.getCurrent().getCategory() == com.randommaxing.bonus.BonusCategory.CHALLENGE)
-				{
-					com.randommaxing.bonus.BonusEngine.clearCurrent(st);
-				}
-				st.getQueue().removeIf(x -> x.getCategory() == com.randommaxing.bonus.BonusCategory.CHALLENGE);
-				com.randommaxing.bonus.BonusSettings s = buildBonusSettings();
-				s.chance = 100;
-				s.between = true;
-				s.cooldownMinutes = 0;
-				com.randommaxing.bonus.BonusObjective b = bonusEngine.rollChallenge(com.randommaxing.bonus.BonusTrigger.BETWEEN, s, st, xp,
-					com.randommaxing.engine.SkillSelector.eligible(buildSettings(), xp), questReader::eligible,
-					System.currentTimeMillis(), mainKey(), bonusCtl.getSessionIgnored());
-				chat(b == null ? "Test: no challenge could be offered (check which kinds are on; quests need one you qualify for)."
-					: "Test challenge: " + b.getTitle());
-				refreshBonus();
-			});
-		}
-
-		@Override
-		public void runsReady()
-		{
-			run(() ->
-			{
-				if (!inTest() || !buildBonusSettings().timed)
-				{
-					chat("Test: turn on Timed activities in the settings first.");
-					return;
-				}
-				com.randommaxing.bonus.BonusState st = bonusCtl.getState();
-				long now = System.currentTimeMillis();
-				for (com.randommaxing.bonus.RunType t : com.randommaxing.bonus.RunType.values())
-				{
-					long cycle = com.randommaxing.bonus.TimedActivities.cycleMs(st, t);
-					st.getPlantedAt().put(t.name(), now - cycle);
-					st.getReadyAt().put(t.name(), now - 1);
-					st.getReadyOffered().remove(t.name());
-					st.getSnoozedUntil().remove(t.name());
-				}
-				chat("Test: every run is now ready (fake timers, not saved).");
-				refreshBonus();
-			});
-		}
 	}
 
 	/**
@@ -1484,7 +1187,6 @@ public class RandomMaxingPlugin extends Plugin
 	 */
 	private void requestFullReset()
 	{
-		clientThread.invoke(this::endTest);
 		String g = RandomMaxingConfig.GROUP;
 		for (net.runelite.client.config.ConfigItemDescriptor item : configManager.getConfigDescriptor(config).getItems())
 		{
@@ -1505,7 +1207,6 @@ public class RandomMaxingPlugin extends Plugin
 	{
 		clientThread.invoke(() ->
 		{
-			endTest();
 			if (state == null || loginPending)
 			{
 				return;
@@ -1553,7 +1254,7 @@ public class RandomMaxingPlugin extends Plugin
 		s.favorLowSkills = config.favorLowSkills();
 		s.skillWeights = GeneratorSettings.parseWeights(config.skillWeights());
 		s.enabledSkills = enabledSkills();
-		if (forcedSkill != null && (testMode || s.enabledSkills.contains(forcedSkill)))
+		if (forcedSkill != null && s.enabledSkills.contains(forcedSkill))
 		{
 			s.enabledSkills = EnumSet.of(forcedSkill);
 		}
@@ -2266,7 +1967,6 @@ public class RandomMaxingPlugin extends Plugin
 		if (!hadStructure)
 		{
 			// The log just loaded: pathway status and clog lists can now be filled in.
-			previewCache = null;
 			panelDirty = true;
 		}
 		LogState ls = logs.getState();
@@ -2741,7 +2441,7 @@ public class RandomMaxingPlugin extends Plugin
 
 	// ---------------------------------------------------------------- panel
 
-	/** Pathway information for the panel: status line, previews, settings, normalized progress. */
+	/** Pathway information for the panel: status line, settings, normalized progress. */
 	private PathPanelData buildPathData()
 	{
 		PathwaySettings ps = buildPathwaySettings();
@@ -2749,18 +2449,6 @@ public class RandomMaxingPlugin extends Plugin
 		PathwayId active = PathwayId.fromId(state.getActivePathway());
 		String status = active == null ? null : pathwayEngine.status(active, ps, xp, state, now);
 
-		String key = state.getTotalCompleted() + "|" + state.getRerolls() + "|" + state.getReplaced() + "|" + configVersion
-			+ "|" + (state.getCurrent() == null ? 0 : state.getCurrent().getAssignedAt());
-		if (previewCache == null || !key.equals(previewKey))
-		{
-			Map<PathwayId, List<List<Skill>>> previews = new EnumMap<>(PathwayId.class);
-			for (PathwayId id : PathwayId.selectable())
-			{
-				previews.put(id, PathwayEngine.preview(id, ps, xp, state, 6, id.ordinal() * 7919L + state.getTotalCompleted()));
-			}
-			previewCache = previews;
-			previewKey = key;
-		}
 		Map<PathwayId, List<String>> summaries = new EnumMap<>(PathwayId.class);
 		for (PathwayId id : PathwayId.selectable())
 		{
@@ -2772,7 +2460,7 @@ public class RandomMaxingPlugin extends Plugin
 			int start = ps.baseline == BaselineMode.LEVEL_ONE ? 0 : state.getBaselineXp().getOrDefault(s.name(), Skills.xp(xp, s));
 			normalized.put(s, PathwayContext.normalized(Skills.xp(xp, s), start));
 		}
-		PathPanelData data = new PathPanelData(state.getActivePathway(), status, previewCache, summaries, normalized);
+		PathPanelData data = new PathPanelData(state.getActivePathway(), status, summaries, normalized);
 		data.setup = currentPathSetup();
 		data.options.put("mode", config.mode());
 		data.options.put("difficulty", config.difficulty());
@@ -2837,7 +2525,6 @@ public class RandomMaxingPlugin extends Plugin
 			snap = new PanelSnapshot(new EnumMap<>(xp), copy, liveMillis, enabled, noneEligible,
 				config.autoNext(), journeyOver(), buildPathData(), config.showXpRate(), buildLogData());
 			snap.clogDone = clogDone();
-			snap.testMode = !developerMode ? 0 : testMode ? 2 : 1;
 			{
 				com.randommaxing.ui.FirstRun f = new com.randommaxing.ui.FirstRun();
 				f.pathway = copy.getActivePathway();
