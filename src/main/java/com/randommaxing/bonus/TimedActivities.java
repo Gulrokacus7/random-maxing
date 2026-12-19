@@ -26,9 +26,39 @@ public final class TimedActivities
 	 */
 	public static void recordPlanting(BonusState st, RunType type, String item, long now, long windowMs)
 	{
+		recordPlanting(st, type, item, now, windowMs, UNKNOWN_OFFSET);
+	}
+
+	/** The account's farming tick offset isn't known. */
+	public static final int UNKNOWN_OFFSET = -1;
+
+	/**
+	 * When a planting is grown. Crops grow on fixed farming ticks, not a set time after planting, so they
+	 * are ready up to one tick sooner than the full growth time. The ticks are shifted by a per-account
+	 * offset (minutes); without it, the full growth time is used, which is never too early.
+	 */
+	static long grownAt(RunType type, String item, long now, int offsetMinutes)
+	{
+		return grownAt(type, RunType.minutesFor(item, type) * 60_000L, now, offsetMinutes);
+	}
+
+	private static long grownAt(RunType type, long growth, long now, int offsetMinutes)
+	{
+		long tick = type.getTickMinutes() * 60_000L;
+		if (tick == 0 || offsetMinutes < 0)
+		{
+			return now + growth;
+		}
+		long shifted = now + offsetMinutes * 60_000L % tick;
+		return now - shifted % tick + growth;
+	}
+
+	/** Records a planting, with the account's farming tick offset ({@link #UNKNOWN_OFFSET} if unknown). */
+	public static void recordPlanting(BonusState st, RunType type, String item, long now, long windowMs, int offsetMinutes)
+	{
 		String key = type.name();
 		long cycle = RunType.minutesFor(item, type) * 60_000L;
-		long grown = now + cycle;
+		long grown = grownAt(type, item, now, offsetMinutes);
 		Long last = st.getPlantedAt().get(key);
 		Long ready = st.getReadyAt().get(key);
 		boolean sameRun = last != null && ready != null && now - last < windowMs;
@@ -74,6 +104,44 @@ public final class TimedActivities
 			}
 		}
 		return n;
+	}
+
+	/** The longest "time left" that can be typed in: two days (Hespori, the slowest, takes 32 hours). */
+	public static final int MAX_MINUTES = 48 * 60;
+
+	/** Timer edited: the run is ready in this many minutes (0 = now). */
+	static void setReadyIn(BonusState st, RunType t, int minutes, long now)
+	{
+		String key = t.name();
+		long ready = now + Math.max(0, Math.min(MAX_MINUTES, minutes)) * 60_000L;
+		long cycle = cycleMs(st, t);
+		startTimer(st, key, Math.min(now, ready - cycle), ready, cycle);
+	}
+
+	/** Timer edited: the run was just done, with the same crop as last time (or the run's usual one). */
+	static void setJustDone(BonusState st, RunType t, long now, int offsetMinutes)
+	{
+		long cycle = cycleMs(st, t);
+		startTimer(st, t.name(), now, grownAt(t, cycle, now, offsetMinutes), cycle);
+	}
+
+	private static void startTimer(BonusState st, String key, long planted, long ready, long cycle)
+	{
+		clearTimer(st, key);
+		st.getPlantedAt().put(key, planted);
+		st.getReadyAt().put(key, ready);
+		st.getCycleMs().put(key, cycle);
+	}
+
+	/** Forgets a run's timer; the next planting starts it again. The patch count is kept. */
+	static void clearTimer(BonusState st, String key)
+	{
+		st.getPlantedAt().remove(key);
+		st.getReadyAt().remove(key);
+		st.getCycleMs().remove(key);
+		st.getReadyOffered().remove(key);
+		st.getSnoozedUntil().remove(key);
+		st.getRunCount().remove(key);
 	}
 
 	public static boolean isReady(BonusState st, RunType t, long now)
@@ -145,12 +213,9 @@ public final class TimedActivities
 				st.getReadyOffered().add(RunType.HERB.name());
 				st.getReadyOffered().add(RunType.BIRDHOUSE.name());
 			}
-			if (doneTogether(st))
-			{
-				// Done together: the faster one waits for the slower instead of coming up alone.
-				covered.add(RunType.HERB);
-				covered.add(RunType.BIRDHOUSE);
-			}
+			// The faster one waits for the slower instead of coming up alone.
+			covered.add(RunType.HERB);
+			covered.add(RunType.BIRDHOUSE);
 		}
 		for (RunType t : RunType.values())
 		{
@@ -165,20 +230,21 @@ public final class TimedActivities
 		return out;
 	}
 
-	/** Herbs and birdhouses planted this close together are one herb + birdhouse run. */
-	static final long TOGETHER_MS = 60 * 60_000L;
-
-	/** The last herb and birdhouse plantings were close enough to be one trip. */
-	static boolean doneTogether(BonusState st)
+	/** For a ready herb or birdhouse run that only comes up together with the other: the one still growing, or null. */
+	public static RunType waitsFor(BonusState st, BonusSettings s, RunType t, long now)
 	{
-		Long h = st.getPlantedAt().get(RunType.HERB.name());
-		Long b = st.getPlantedAt().get(RunType.BIRDHOUSE.name());
-		return h != null && b != null && Math.abs(h - b) <= TOGETHER_MS;
+		RunType other = t == RunType.HERB ? RunType.BIRDHOUSE : t == RunType.BIRDHOUSE ? RunType.HERB : null;
+		Long ready = other == null ? null : st.getReadyAt().get(other.name());
+		return ready != null && ready > now && s.allows(BonusKind.FARM_AND_BIRDHOUSE) ? other : null;
 	}
 
 	/** Snooze: not offered again for one full growth cycle. Planting times are left alone. */
 	static void snooze(BonusState st, BonusObjective b, long now)
 	{
+		if (b.getKind() == BonusKind.FARM_CONTRACT)
+		{
+			st.getSnoozedUntil().put(b.getKind().name(), now + FarmContract.SNOOZE_MS);
+		}
 		for (RunType t : b.runs())
 		{
 			st.getSnoozedUntil().put(t.name(), now + cycleMs(st, t));

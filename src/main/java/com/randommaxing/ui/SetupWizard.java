@@ -254,7 +254,7 @@ final class SetupWizard
 		muted("\u2022  The Collection Log (optional)");
 		muted("\u2022  Bonus objectives (optional)");
 		gap(8);
-		muted("Everything can be changed later in the Paths tab and the plugin settings.");
+		muted("Everything can be changed later in the Paths and Settings tabs.");
 	}
 
 	private void objectives()
@@ -459,8 +459,10 @@ final class SetupWizard
 	}
 
 	static final BonusKind[] TIMED_ORDER = {
-		BonusKind.HERB_RUN, BonusKind.TREE_RUN, BonusKind.FRUIT_TREE_RUN, BonusKind.BIRDHOUSE_RUN, BonusKind.HESPORI_RUN,
-		BonusKind.FARM_AND_BIRDHOUSE};
+		BonusKind.HERB_RUN, BonusKind.BIRDHOUSE_RUN, BonusKind.TREE_RUN, BonusKind.FRUIT_TREE_RUN, BonusKind.HESPORI_RUN,
+		BonusKind.FARM_CONTRACT};
+	static final String TOGETHER = "Time herbs and birdhouses together";
+	static final String TOGETHER_TIP = "One reminder when both are ready. Off: one for each.";
 	static final BonusKind[] CHALLENGE_ORDER = {BonusKind.QUEST, BonusKind.RAID, BonusKind.COMBAT_TASK, BonusKind.SKILL_BURST};
 
 	private void bonus()
@@ -480,6 +482,23 @@ final class SetupWizard
 		if (f.timedEnabled)
 		{
 			kinds(TIMED_ORDER, true);
+			if (f.bonusKinds.contains(BonusKind.HERB_RUN) && f.bonusKinds.contains(BonusKind.BIRDHOUSE_RUN))
+			{
+				JCheckBox both = UiKit.check(TOGETHER, f.bonusKinds.contains(BonusKind.FARM_AND_BIRDHOUSE));
+				both.setToolTipText(TOGETHER_TIP);
+				both.addActionListener(e ->
+				{
+					if (both.isSelected())
+					{
+						f.bonusKinds.add(BonusKind.FARM_AND_BIRDHOUSE);
+					}
+					else
+					{
+						f.bonusKinds.remove(BonusKind.FARM_AND_BIRDHOUSE);
+					}
+				});
+				add(both);
+			}
 			patchLists();
 			gap(4);
 			JCheckBox now = UiKit.check("Start tracking now (my runs are ready)", f.startRunsNow);
@@ -513,14 +532,9 @@ final class SetupWizard
 	{
 		JPanel grid = new JPanel(new GridLayout(0, 2, 4, 2));
 		grid.setOpaque(false);
-		JCheckBox wide = null;
 		for (BonusKind k : order)
 		{
 			JCheckBox c = UiKit.check(k.getLabel(), f.bonusKinds.contains(k));
-			if (k == BonusKind.FARM_AND_BIRDHOUSE)
-			{
-				wide = c;
-			}
 			c.setEnabled(enabled);
 			c.addActionListener(e ->
 			{
@@ -537,17 +551,10 @@ final class SetupWizard
 					redraw();
 				}
 			});
-			if (c != wide)
-			{
-				grid.add(c);
-			}
+			grid.add(c);
 		}
 		gap(3);
 		add(grid);
-		if (wide != null)
-		{
-			add(wide);
-		}
 		gap(3);
 	}
 

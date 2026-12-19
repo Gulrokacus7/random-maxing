@@ -17,9 +17,9 @@ Open the **die icon** in RuneLite's sidebar. The first time, click **Begin setup
 - **Collection Log:** whether to track it, how log objectives fit in, and the CLog Based Skilling options.
 - **Bonus objectives:** timed activities and random challenges, each on or off, and which kinds.
 
-The last step shows what you picked and asks how you want to be told about objectives: the progress box in game, chat messages, a desktop notification and a sound. Press **Start** and your first objective appears. Everything can be changed later in the Paths tab and the plugin settings.
+The last step shows what you picked and asks how you want to be told about objectives: the progress box in game, chat messages, a desktop notification and a sound. Press **Start** and your first objective appears. Everything can be changed later in the **Paths** and **Settings** tabs.
 
-To pick a different path later, press **Change path** at the top of the Paths tab. It walks you through the path, skills and Collection Log steps again; pressing **Switch** asks what to do with the objective you have going. The path you follow also shows its own choices (objective type, difficulty, skills per objective, or for CLog Based Skilling the clog goal and whether pets and rare items are required) right on its card, where you can change them.
+To pick a different path later, press **Change path** at the top of the Paths tab. It walks you through the path, skills and Collection Log steps again; pressing **Switch** asks what to do with the objective you have going. The path you follow also shows its own choices (objective type, size, skills per objective, or for CLog Based Skilling the clog goal and whether pets and rare items are required) right on its card, where you can change them.
 
 ## Modes
 
@@ -32,7 +32,7 @@ To pick a different path later, press **Change path** at the top of the Paths ta
 
 **Other modes:** Skill Rotation, Skill Marathon, Dependency, Rogue, Weighted Random, Reverse Maxing, Level Brackets, Boss Mode, Mix of All (each objective from a different mode) and Seasonal Journey.
 
-Hover a mode in the dropdown for a description. Each mode's card in the **Paths** tab explains how it works, shows its settings, and has a **Setup** section for combat skills and 99s.
+Hover a mode in the dropdown for a description. The **Paths** tab shows your mode with its options at the top; click any other mode to read what it does and follow it. Which skills to train, and what to do about 99s, is in the **Settings** tab.
 
 **Switching modes doesn't cost you anything.** Choose *Save for later* and your current objective is stored with the mode you left. It comes back when you switch back to that mode (and completes straight away if you reached it in the meantime).
 
@@ -57,28 +57,42 @@ When CLog Based Skilling has no required clogs left, it says so and offers to in
 
 ## Objective sizes
 
-- **XP sized for your level** (setting "Smaller objectives at low levels", on by default): pathway XP objectives come from a table by the skill's current level, from 250–1.5k XP at level 1 up to 25k–250k at 95–98. Most land in the middle of the range, with small and big ones now and then. An objective can carry you over several levels but never past 99, and if less than the minimum is left to 99 you get just the rest. Past 99 (only for skills you let past 99) a second table keeps growing with virtual level, up to 75k–1M from virtual level 120, and stops at 200M. Turn the setting off to use your own Minimum/Maximum XP instead. Random Roll is unchanged: it keeps your range, shrunk at low levels. XP bursts use the same table with the top cut to "XP burst size" (25% by default), so a level 50 skill gets 4k–8.75k.
+- **XP sized for your level** (on by default): pathway XP objectives come from a table by the skill's current level, from 250–1.5k XP at level 1 up to 25k–250k at 95–98. Most land in the middle of the range, with small and big ones now and then. An objective can carry you over several levels but never past 99, and if less than the minimum is left to 99 you get just the rest. Past 99 (only for skills you let past 99) a second table keeps growing with virtual level, up to 75k–1M from virtual level 120, and stops at 200M. Turn the setting off to use your own Minimum/Maximum XP instead. Random Roll is unchanged: it keeps your range, shrunk at low levels. XP bursts use the same table with the top cut to "XP burst size" (25% by default), so a level 50 skill gets 4k–8.75k.
 - **Any XP counts:** objectives check your total XP, so quest rewards, lamps, books and XP earned while the plugin was off (on mobile, for example) all count towards them.
 
 ## Bonus objectives, points and stats
 
 - **Never during a raid:** a new bonus objective waits until you leave the raid (or any instance) before it comes up.
-- **Progress box in game:** a box on the game screen with your objective's progress (and the clogs you picked to hunt) plus any bonus objective. A new bonus makes it glow until you click it. Right-click it to hide it for 60, 90 or 120 minutes, until you leave the area (a whole raid or instance counts as one area), until you next log in, or for good. It hides itself in combat. Hold Alt and drag to move it.
+- **Your own XP amounts:** **Edit XP table** in the Settings tab opens the table of XP per skill level. Change any number, press **Copy** to share your table as text, or **Paste** one from a friend or a spreadsheet. Pathways and XP bursts use it; tick **Use it for Random Roll** to use it there too.
+- **Progress box in game:** a box on the game screen with your objective's progress (and the clogs you picked to hunt) plus any bonus objective. A new bonus makes it glow until you click it, and an unfinished one glows again next time you log in. Want the bonus to stand out? In the Settings tab, give it its own box (moved and hidden separately), pick the glow color, and make the glow brighter. Right-click a box to hide it for 60, 90 or 120 minutes, until you leave the area (a whole raid or instance counts as one area), until you next log in, or for good. It hides itself in combat. Hold Alt and drag to move it.
 
 - **Bonus objectives** are optional extras next to your main objective. They never replace or change it, only one shows at a time, and each one finished is worth points. There are two kinds, switched on separately:
-  - **Timed activities:** herb, tree, fruit tree and birdhouse runs, Hespori, or herbs and birdhouses together (offered when both are ready, even with the single runs off). Setup asks which patches you use (tick them off); not sure, and your first run counts them. Plant more than your number and that becomes the new number. When a run you planted is ready, it's offered, every time. Plantings and birdhouses are detected from the game and timed from what you planted, and the timers keep running while you're logged out. The plugin only knows about runs it has seen you plant.
+  - **Timed activities:** herb, tree, fruit tree and birdhouse runs, Hespori, Farming Guild contracts, and, with herbs and birdhouses both on, an option to time them together (one reminder when both are ready). Setup asks which patches you use (tick them off); not sure, and your first run counts them. Plant more than your number and that becomes the new number. When a run you planted is ready, it's offered, every time. Plantings and birdhouses are detected from the game and timed from what you planted, and the timers keep running while you're logged out. The plugin only knows about runs it has seen you plant; if it missed one, set that timer yourself in the Settings tab.
+  - **Farming contracts:** follows your Farming Guild contract from start to finish: get one, plant it, harvest or check it, hand it in. It looks at what's in each guild patch, so it knows if a patch is empty, dead or busy with something else. It hides while the crop grows and comes back when it's ready. If your next contract's crop is already grown, that one comes up straight away. Open **Guild patches** on the card to see every patch.
   - **Random challenges:** a specific quest you haven't done and meet the game's listed requirements for, any raid, any combat achievement task, or a short XP burst. They turn up when an objective starts or is halfway done. A "How often" slider from 1 (rare) to 10 (often) sets how likely they are and how long you wait between them. Never the same kind twice in a row.
   - Any bonus can be **snoozed** (a run comes back after one growth cycle; a challenge goes back in the pool), **ignored until your next objective**, or **ignored until you log out**. None of these cost or pay points.
-- **Points:** finishing objectives, streak milestones, bonus objectives and clogs earn points. Spend them to skip an objective without losing your streak, to choose your next skill, or on unlocks.
-- **Stats tab:** totals, streaks, XP/hr, time per objective, progress by mode, objectives per skill and recent history.
+- **Points:** finishing objectives, streak milestones, bonus objectives and clogs earn points. They are a score: there is nothing to spend them on and the number only goes up. The Stats tab shows your total, today, the last 7 days, your best day and where the points came from.
+- **Settings tab:** the game boxes, messages, the XP table, run timers (ready now, just did it, set the time left), patch counts, random challenges, bank loadouts, Collection Log and the skills to train. Fine-tuning is behind the **Advanced** button at the bottom. RuneLite's own settings page for the plugin only links here.
+- **Stats tab:** totals, streaks, time per objective, progress by mode, every skill's way to 99 and recent history.
 
 <img src="docs/stats.png" width="230" alt="Stats tab">
 
+## Bank loadouts
+
+A dice tab at the top of your bank's tab column that shows what to bring. It needs RuneLite's **Bank Tags** plugin switched on.
+
+**Don't want it?** It's on by default and moves your tag tabs down one spot. Turn off **Dice tab in my bank** in the plugin's **Settings** tab and your bank looks like it did before.
+
+- **Set up:** right-click the dice and choose **Set up**. There's a box for every skill and, under a line, one for every bonus. Right-click a box to add your inventory, your worn gear or both, or press **Show my bank** and drag items onto a box, like onto a tag tab. Gear goes on the left like your equipment screen, pouch runes under it, and your inventory on the right, slot for slot. Other items in the box move below. You can also drag items onto the dice itself, in setup or not: they go in the box you opened last, and the chat says which. Click a box to see what's in it, clear it, duplicate items, or drag its items to any spot, gaps included. Your bank's own swap/insert button decides what happens to an item already there. It stays open until you press **Done**.
+- **Use it:** click the dice. Your bank shows the items for your current objective and, under a line, the items for your bonus. It changes by itself when your objective or bonus does. You can drag the items around here too. Click again for the whole bank.
+- Notes and other details are under **Bank loadouts** in the Settings tab.
+- The plugin never withdraws, deposits or moves anything in your bank, and it doesn't change your tag tabs.
+
 ## Resetting
 
-At the bottom of the Stats tab:
+At the bottom of the Settings tab:
 
-- **Reset… (Stats tab):** pick **Delete my progress** (this account's progress, history, points, bonus timers and Collection Log tracking; settings stay) or **Reset everything** (every setting back to default and every account's data cleared).
+- **Reset…:** pick **Delete my progress** (this account's progress, history, points, bonus timers and Collection Log tracking; settings and bank loadouts stay) or **Reset everything** (every setting back to default and every account's data cleared).
 
 Both ask first, then show **Begin setup** again.
 

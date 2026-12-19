@@ -8,11 +8,11 @@ import java.util.Random;
  */
 public enum PathwayDifficulty
 {
-	EASY("Easy (x0.5)", 0.5),
-	MEDIUM("Medium (x1)", 1.0),
-	HARD("Hard (x2)", 2.0),
-	EXTREME("Extreme (x0.5-x4, random)", 0),
-	CUSTOM("Custom (exactly my values)", 1.0);
+	EASY("Easy: half the XP", 0.5),
+	MEDIUM("Medium: same as Normal", 1.0),
+	HARD("Hard: double the XP", 2.0),
+	EXTREME("Extreme: half to 4x", 0),
+	CUSTOM("Normal", 1.0);
 
 	private final String label;
 	private final double multiplier;

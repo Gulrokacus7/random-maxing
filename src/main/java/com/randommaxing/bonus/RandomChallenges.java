@@ -94,6 +94,7 @@ public final class RandomChallenges
 			case SKILL_BURST:
 			{
 				Skill skill = burstSkills.get(rng.nextInt(burstSkills.size()));
+				burstScaling.setTable(s.xpTable);
 				int amount = burstScaling.burst(Skills.xp(xp, skill), s.burstSize / 100.0);
 				if (amount <= 0)
 				{

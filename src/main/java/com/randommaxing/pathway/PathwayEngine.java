@@ -67,6 +67,7 @@ public class PathwayEngine
 			if (pick == null)
 			{
 				o = new com.randommaxing.engine.ObjectiveGenerator(r).generate(s.randomRoll, xp, st.getRecentSkills(), now);
+				o = com.randommaxing.engine.RandomRollSizes.apply(o, s.randomRoll, new com.randommaxing.engine.XpScaling(r));
 				name = "Random Roll";
 			}
 			else

@@ -120,7 +120,7 @@ public class BonusEngine
 		}
 	}
 
-	private static int timedCount(List<BonusObjective> q)
+	static int timedCount(List<BonusObjective> q)
 	{
 		int n = 0;
 		while (n < q.size() && q.get(n).getCategory() == BonusCategory.TIMED)
@@ -135,7 +135,13 @@ public class BonusEngine
 	/** Records a planting and counts it towards the timed activity on show or waiting. Returns true if one moved. */
 	public static boolean onPlant(BonusState st, RunType type, String item, long now, long windowMs)
 	{
-		TimedActivities.recordPlanting(st, type, item, now, windowMs);
+		return onPlant(st, type, item, now, windowMs, TimedActivities.UNKNOWN_OFFSET);
+	}
+
+	/** With the account's farming tick offset, so the run comes up when the crops are really grown. */
+	public static boolean onPlant(BonusState st, RunType type, String item, long now, long windowMs, int offsetMinutes)
+	{
+		TimedActivities.recordPlanting(st, type, item, now, windowMs, offsetMinutes);
 		List<BonusObjective> order = new ArrayList<>();
 		if (st.getCurrent() != null)
 		{
@@ -172,6 +178,53 @@ public class BonusEngine
 			}
 		}
 		return false;
+	}
+
+	/** You set a run's timer: ready in this many minutes (0 = now). It can be offered again, even if snoozed or ignored. */
+	public static void setReadyIn(BonusState st, RunType type, int minutes, long now, Set<String> session)
+	{
+		TimedActivities.setReadyIn(st, type, minutes, now);
+		timerEdited(st, type, now, session);
+	}
+
+	/** You said you just did a run the plugin didn't see. No points: only real plantings pay. */
+	public static void setJustDone(BonusState st, RunType type, long now, int offsetMinutes, Set<String> session)
+	{
+		TimedActivities.setJustDone(st, type, now, offsetMinutes);
+		timerEdited(st, type, now, session);
+	}
+
+	/** Forgets a run's timer until the next planting. */
+	public static void clearTimer(BonusState st, RunType type, long now, Set<String> session)
+	{
+		TimedActivities.clearTimer(st, type.name());
+		timerEdited(st, type, now, session);
+	}
+
+	private static void timerEdited(BonusState st, RunType type, long now, Set<String> session)
+	{
+		st.getIgnoredForObjective().remove(type.name());
+		session.remove(type.name());
+		if (TimedActivities.isReady(st, type, now))
+		{
+			return;
+		}
+		// Not ready any more: a run on show or waiting that needs it goes away until it is.
+		BonusObjective cur = st.getCurrent();
+		if (cur != null && cur.runs().contains(type))
+		{
+			release(st, cur);
+			st.setCurrent(null);
+		}
+		for (Iterator<BonusObjective> it = st.getQueue().iterator(); it.hasNext(); )
+		{
+			BonusObjective b = it.next();
+			if (b.runs().contains(type))
+			{
+				release(st, b);
+				it.remove();
+			}
+		}
 	}
 
 	/** Your patch count for a run changed: runs on show or waiting ask for the new number. */

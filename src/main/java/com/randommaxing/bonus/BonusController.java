@@ -97,6 +97,8 @@ public class BonusController
 		state.migrate();
 		// A (new) login session: nothing is ignored "until logout" any more.
 		sessionIgnored.clear();
+		// An unfinished bonus glows again, even if it was clicked last time.
+		state.setAcknowledgedId(null);
 		lastPlantables = null;
 		pending.clear();
 		lastBirdhouse.clear();

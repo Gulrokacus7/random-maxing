@@ -28,7 +28,7 @@ public class XpRateTest
 		ProgressionState st = new ProgressionState();
 		Objective o = new Objective(ObjectiveType.XP_RANGE, "Gain 125,000 XP",
 			Collections.singletonList(new ObjectiveTask(Skill.AGILITY, 5_000_000, 5_125_000, 0)), 1, false, 0);
-		o.addActiveMillis(storedMillis);
+		o.addStretch(storedMillis, 0);
 		st.setCurrent(o);
 		return new PanelSnapshot(xp, st, liveMillis, EnumSet.allOf(Skill.class), false, true, false, null, true);
 	}
@@ -40,6 +40,21 @@ public class XpRateTest
 		PanelSnapshot s = snap(50_000, 20 * 60_000, 10 * 60_000);
 		assertEquals(100_000, s.xpPerHour());
 		assertEquals(45 * 60_000, s.millisToFinish());
+	}
+
+	@Test
+	public void xpFromAnotherClientIsNotInTheRate()
+	{
+		Objective o = new Objective(ObjectiveType.XP_RANGE, "x",
+			Collections.singletonList(new ObjectiveTask(Skill.MINING, 0, 145_619, 0)), 1, false, 0);
+		// 5,000 XP in 5 minutes, logged out, 30,000 XP elsewhere, back for 5 minutes and 4,000 XP.
+		o.addStretch(5 * 60_000, 5_000);
+		o.startStretch(35_000);
+		assertEquals("nothing gained since coming back", 60_000, o.xpPerHour(35_000, 0));
+		assertEquals(54_000, o.xpPerHour(39_000, 5 * 60_000));
+		o.addStretch(5 * 60_000, 39_000);
+		assertEquals("the same once saved", 54_000, o.xpPerHour(39_000, 0));
+		assertEquals(10 * 60_000, o.getActiveMillis());
 	}
 
 	@Test

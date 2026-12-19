@@ -47,6 +47,9 @@ public final class BonusOverlay extends Overlay
 		public final String title;
 		public final String progress;
 		public final boolean acknowledged;
+		/** The glow of a new bonus. */
+		public GlowColor glowColor = GlowColor.GOLD;
+		public GlowStrength glowStrength = GlowStrength.NORMAL;
 
 		public View(String mainTitle, String mainProgress, double mainFraction, List<BufferedImage> icons,
 			String category, String title, String progress, boolean acknowledged)
@@ -85,10 +88,18 @@ public final class BonusOverlay extends Overlay
 	private static final Color BAR = new Color(255, 152, 31);
 
 	private final Supplier<View> view;
+	private final String name;
 
 	public BonusOverlay(Supplier<View> view)
 	{
+		this(view, "BonusOverlay");
+	}
+
+	/** RuneLite saves where you drag a box under its name, so each box needs its own. */
+	public BonusOverlay(Supplier<View> view, String name)
+	{
 		this.view = view;
+		this.name = name;
 		setPosition(OverlayPosition.TOP_LEFT);
 		setLayer(OverlayLayer.ABOVE_WIDGETS);
 		setMovable(true);
@@ -99,6 +110,12 @@ public final class BonusOverlay extends Overlay
 		getMenuEntries().add(new OverlayMenuEntry(MenuAction.RUNELITE_OVERLAY, HIDE_AREA, "Random Maxing"));
 		getMenuEntries().add(new OverlayMenuEntry(MenuAction.RUNELITE_OVERLAY, HIDE_LOGIN, "Random Maxing"));
 		getMenuEntries().add(new OverlayMenuEntry(MenuAction.RUNELITE_OVERLAY, HIDE, "Random Maxing"));
+	}
+
+	@Override
+	public String getName()
+	{
+		return name;
 	}
 
 	@Override
@@ -136,19 +153,26 @@ public final class BonusOverlay extends Overlay
 		h += PAD;
 
 		float pulse = v.glowing() ? (float) (0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 300.0)) : 0f;
+		Color glow = v.glowColor.getColor();
 		g.setColor(BG);
 		g.fillRoundRect(0, 0, WIDTH, h, 8, 8);
 		if (v.glowing())
 		{
-			for (int i = 3; i >= 1; i--)
+			if (v.glowStrength.fill > 0)
 			{
-				g.setColor(new Color(255, 190, 40, (int) (40 * pulse * (4 - i))));
+				g.setColor(new Color(glow.getRed(), glow.getGreen(), glow.getBlue(), (int) (255 * v.glowStrength.fill * pulse)));
+				g.fillRoundRect(0, 0, WIDTH, h, 8, 8);
+			}
+			int rings = v.glowStrength.rings;
+			for (int i = rings; i >= 1; i--)
+			{
+				g.setColor(new Color(glow.getRed(), glow.getGreen(), glow.getBlue(), (int) (120 * pulse * (rings + 1 - i) / rings)));
 				g.setStroke(new BasicStroke(i * 2f));
 				g.drawRoundRect(0, 0, WIDTH - 1, h - 1, 8, 8);
 			}
 		}
 		g.setStroke(new BasicStroke(1.5f));
-		g.setColor(v.glowing() ? blend(new Color(160, 120, 40), GOLD, pulse) : new Color(120, 100, 60));
+		g.setColor(v.glowing() ? blend(blend(BAR_BG, glow, 0.5f), glow, pulse) : new Color(120, 100, 60));
 		g.drawRoundRect(0, 0, WIDTH - 1, h - 1, 8, 8);
 
 		int y = PAD;
@@ -210,7 +234,7 @@ public final class BonusOverlay extends Overlay
 			y += small.getHeight();
 			if (v.glowing())
 			{
-				g.setColor(MUTED);
+				g.setColor(v.glowStrength.fill > 0 ? Color.WHITE : MUTED);
 				g.drawString("Click to stop the glow", PAD, y + small.getAscent());
 			}
 		}

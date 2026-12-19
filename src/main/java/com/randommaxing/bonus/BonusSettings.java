@@ -53,11 +53,15 @@ public class BonusSettings
 	 * this percent (the bottom stays), so bursts are shorter than main objectives.
 	 */
 	public int burstSize = 25;
+	/** XP amounts by level; bursts take a share of them. */
+	public com.randommaxing.engine.XpTable xpTable = com.randommaxing.engine.XpTable.DEFAULT;
 
 	/** The kind is on and its system is on. */
 	public boolean allows(BonusKind k)
 	{
-		return kinds.contains(k) && (k.getCategory() == BonusCategory.TIMED ? timed : challenges);
+		// Timing them together only means something with both on.
+		return kinds.contains(k) && (k != BonusKind.FARM_AND_BIRDHOUSE || (kinds.contains(BonusKind.HERB_RUN) && kinds.contains(BonusKind.BIRDHOUSE_RUN)))
+			&& (k.getCategory() == BonusCategory.TIMED ? timed : challenges);
 	}
 
 	public boolean anyOn()

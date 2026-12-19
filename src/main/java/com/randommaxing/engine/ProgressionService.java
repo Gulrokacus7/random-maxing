@@ -100,16 +100,6 @@ public final class ProgressionService
 		}
 	}
 
-	/** A paid skip: counts as a reroll but keeps the streak (like a Slayer points skip). */
-	public static void paidSkip(ProgressionState st)
-	{
-		if (st.getCurrent() != null)
-		{
-			st.setRerolls(st.getRerolls() + 1);
-			st.setCurrent(null);
-		}
-	}
-
 	/** Stats key for an objective's system: its pathway id, or RANDOM_ROLL. */
 	public static String systemKey(String pathway)
 	{

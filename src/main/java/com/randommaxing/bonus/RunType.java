@@ -9,18 +9,20 @@ import java.util.regex.Pattern;
 /** Farming runs a bonus objective can ask for, and how long their crops take. */
 public enum RunType
 {
-	HERB("Herb run", "herb patch", 80),
-	TREE("Tree run", "tree patch", 320),
-	FRUIT_TREE("Fruit tree run", "fruit tree patch", 960),
+	HERB("Herb run", "herb patch", 80, 20),
+	TREE("Tree run", "tree patch", 320, 40),
+	FRUIT_TREE("Fruit tree run", "fruit tree patch", 960, 160),
 	/** Fossil Island birdhouses: timed from the moment a birdhouse is filled with seeds. */
-	BIRDHOUSE("Birdhouse run", "birdhouse", 50),
+	BIRDHOUSE("Birdhouse run", "birdhouse", 50, 0),
 	/** The Farming Guild's Hespori patch: one seed, 32 hours (OSRS Wiki). */
-	HESPORI("Hespori", "hespori patch", 1920);
+	HESPORI("Hespori", "hespori patch", 1920, 640);
 
 	private final String displayName;
 	private final String patch;
 	/** Growth time when the planted item isn't known (minutes). */
 	private final int defaultMinutes;
+	/** Length of this crop's farming tick (minutes); 0 = timed from planting instead. */
+	private final int tickMinutes;
 
 	private static final Map<String, RunType> ITEMS = new HashMap<>();
 	private static final Map<String, Integer> MINUTES = new HashMap<>();
@@ -34,10 +36,10 @@ public enum RunType
 		{
 			item(herb + " seed", HERB, 80);
 		}
-		// Growth times in minutes (OSRS Wiki farming tables).
+		// Growth times in minutes: growth ticks x tick length, as RuneLite's Time Tracking counts them.
 		item("hespori seed", HESPORI, 1920);
-		item("oak sapling", TREE, 200);
-		item("willow sapling", TREE, 280);
+		item("oak sapling", TREE, 160);
+		item("willow sapling", TREE, 240);
 		item("maple sapling", TREE, 320);
 		item("yew sapling", TREE, 400);
 		item("magic sapling", TREE, 480);
@@ -47,11 +49,12 @@ public enum RunType
 		}
 	}
 
-	RunType(String displayName, String patch, int defaultMinutes)
+	RunType(String displayName, String patch, int defaultMinutes, int tickMinutes)
 	{
 		this.displayName = displayName;
 		this.patch = patch;
 		this.defaultMinutes = defaultMinutes;
+		this.tickMinutes = tickMinutes;
 	}
 
 	private static void item(String name, RunType type, int minutes)
@@ -68,6 +71,11 @@ public enum RunType
 	public int getDefaultMinutes()
 	{
 		return defaultMinutes;
+	}
+
+	public int getTickMinutes()
+	{
+		return tickMinutes;
 	}
 
 	/** The run an item is planted on (by item name), or null if it isn't one we track. */

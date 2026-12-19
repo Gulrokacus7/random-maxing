@@ -5,52 +5,38 @@ import com.randommaxing.pathway.SwitchMode;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
-import java.awt.Graphics2D;
-import java.awt.GridLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.image.BufferedImage;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import javax.swing.BorderFactory;
-import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.SwingConstants;
-import net.runelite.api.Skill;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 
 /**
- * Pathways tab: Random Roll (the original system) on its own at the top, then every
- * Progression Pathway as an expandable card with description, settings and a
- * button to follow it.
+ * Paths tab: the path you follow with its options on top, then every other mode as one line that opens to
+ * an explanation and a Follow button. Combat skills and 99s are on the Settings tab.
  */
 final class PathwaysView extends JPanel
 {
 	private static final String RANDOM_ROLL = "RANDOM_ROLL";
 	private static final int TEXT_WIDTH = 160;
 
-	private final SkillIcons icons;
 	private final BiConsumer<String, SwitchMode> onSwitch;
 	private PanelSnapshot last;
 	private java.util.function.Consumer<PathSetup> onSetup = s -> { };
-	/** Unsaved Setup choices for the expanded card ({@link #draftFor}). */
-	private PathSetup draft;
-	private String draftFor;
-	/** Expanded card: a PathwayId name, RANDOM_ROLL, or null. */
+	/** The opened mode: a PathwayId name, RANDOM_ROLL, or null. */
 	private String expanded;
 
-	PathwaysView(SkillIcons icons, BiConsumer<String, SwitchMode> onSwitch)
+	PathwaysView(BiConsumer<String, SwitchMode> onSwitch)
 	{
-		this.icons = icons;
 		this.onSwitch = onSwitch;
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setOpaque(false);
@@ -82,156 +68,123 @@ final class PathwaysView extends JPanel
 			repaint();
 			return;
 		}
-		if (expanded == null)
-		{
-			expanded = snap.paths.activePathway == null ? RANDOM_ROLL : snap.paths.activePathway;
-		}
-
-		JLabel intro = UiKit.label(UiKit.wrap("Pick how your objectives are chosen. Your progress is kept when you switch.", TEXT_WIDTH), FontManager.getRunescapeFont(), UiKit.MUTED);
-		intro.setBorder(BorderFactory.createEmptyBorder(6, 2, 0, 0));
-		UiKit.stretch(intro);
-		add(intro);
+		PathwayId active = PathwayId.fromId(snap.paths.activePathway);
+		add(UiKit.sectionHeader("Your path"));
+		add(activeCard(snap, active));
 		if (snap.setupDraft != null)
 		{
 			JButton change = UiKit.button("Change path");
 			change.setToolTipText("Walks you through picking a path again: the path, its skills and the Collection Log.");
 			change.addActionListener(e -> SetupWizard.openPathChange(this, snap.setupDraft.copy(), snap.xp, f -> changed(snap, f)));
-			JPanel row = new JPanel(new BorderLayout());
-			row.setOpaque(false);
-			row.setBorder(BorderFactory.createEmptyBorder(8, 0, 2, 0));
-			row.add(change);
-			UiKit.stretch(row);
-			add(row);
+			add(UiKit.buttonRow(change));
 		}
 
 		add(UiKit.sectionHeader("Recommended"));
-		add(randomRollCard(snap));
-		add(Box.createVerticalStrut(3));
+		if (active != null)
+		{
+			add(modeRow(snap, null));
+		}
 		for (PathwayId id : PathwayId.recommended())
 		{
-			add(pathwayCard(snap, id));
-			add(Box.createVerticalStrut(3));
+			if (id != active)
+			{
+				add(modeRow(snap, id));
+			}
 		}
-
 		add(UiKit.sectionHeader("Other modes"));
 		for (PathwayId id : PathwayId.others())
 		{
-			add(pathwayCard(snap, id));
-			add(Box.createVerticalStrut(3));
+			if (id != active)
+			{
+				add(modeRow(snap, id));
+			}
 		}
 		revalidate();
 		repaint();
 	}
 
-	private JPanel randomRollCard(PanelSnapshot snap)
+	private static String name(PathwayId id)
 	{
-		boolean active = snap.paths.activePathway == null;
-		boolean open = RANDOM_ROLL.equals(expanded);
-		JPanel card = cardShell(active);
-		card.add(header(UiKit.badge(null, 22), "Random Roll", "The original random assignments.", active, RANDOM_ROLL));
-		addSaved(card, snap, null, active);
-		if (open)
-		{
-			card.add(paragraph("A random amount of XP in a random skill that isn't 99."));
-			card.add(subHeader("Settings"));
-			if (active)
-			{
-				Map<String, Object> o = snap.paths.options;
-				optCombo(card, "Objective type:", "mode", com.randommaxing.engine.RandomizationMode.values(), o.get("mode"));
-				optCombo(card, "Difficulty:", "difficulty", com.randommaxing.engine.Difficulty.values(), o.get("difficulty"));
-				card.add(line("XP amounts, levels and special challenges: Settings → Random Roll."));
-			}
-			else
-			{
-				card.add(line("Settings → Random Roll, XP amounts, Levels, Mixed mode, Special challenges"));
-			}
-			addSetup(card, snap, RANDOM_ROLL, false);
-			card.add(selectButton(snap, null, active));
-		}
+		return id == null ? "Random Roll" : id.getDisplayName();
+	}
+
+	private static String howItWorks(PathwayId id)
+	{
+		return id == null ? "A random amount of XP in a random skill that isn't 99." : id.getHowItWorks();
+	}
+
+	/** The path you follow: what it does and its options. */
+	private JPanel activeCard(PanelSnapshot snap, PathwayId id)
+	{
+		JPanel card = cardShell(true);
+		card.add(title(id, UiKit.ACTIVE));
+		card.add(paragraph(howItWorks(id)));
+		addOptions(card, snap, id);
 		UiKit.stretch(card);
 		return card;
 	}
 
-	private JPanel pathwayCard(PanelSnapshot snap, PathwayId id)
+	/** Another mode: its name, and once clicked what it does and a button to follow it. */
+	private JPanel modeRow(PanelSnapshot snap, PathwayId id)
 	{
-		boolean active = id.name().equals(snap.paths.activePathway);
-		boolean open = id.name().equals(expanded);
-		JPanel card = cardShell(active);
-		card.add(header(UiKit.badge(id, 22), id.getDisplayName(), id.getSummary(), active, id.name()));
-		addSaved(card, snap, id.name(), active);
-		if (open)
-		{
-			card.add(paragraph(id.getHowItWorks()));
-			card.add(subHeader("Settings"));
-			if (active)
-			{
-				addOptions(card, snap, id);
-			}
-			else
-			{
-				if (id.isClogPath())
-				{
-					clogLines(card, snap.paths.options);
-				}
-				for (String s : snap.paths.settings.getOrDefault(id, Collections.emptyList()))
-				{
-					card.add(line(s));
-				}
-				card.add(line("Follow this path to change these here."));
-			}
-			addSetup(card, snap, id.name(), id.isClogPath());
-			card.add(selectButton(snap, id.name(), active));
-		}
-		UiKit.stretch(card);
-		return card;
-	}
-
-	private JPanel cardShell(boolean active)
-	{
-		JPanel card = new JPanel();
-		card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-		card.setBackground(active ? new Color(48, 40, 24) : ColorScheme.DARKER_GRAY_COLOR);
-		card.setBorder(BorderFactory.createCompoundBorder(
-			BorderFactory.createMatteBorder(0, 3, 0, 0, active ? UiKit.ACTIVE : ColorScheme.DARKER_GRAY_COLOR),
-			BorderFactory.createEmptyBorder(6, 6, 6, 6)));
-		card.setAlignmentX(0f);
-		return card;
-	}
-
-	private JPanel header(JComponent badge, String name, String summary, boolean active, String key)
-	{
-		JPanel h = new JPanel(new BorderLayout(6, 0));
-		h.setOpaque(false);
-		JPanel b = new JPanel(new BorderLayout());
-		b.setOpaque(false);
-		b.add(badge, BorderLayout.NORTH);
-		h.add(b, BorderLayout.WEST);
-		JPanel text = new JPanel(new BorderLayout());
-		text.setOpaque(false);
-		JPanel top = new JPanel(new BorderLayout());
-		top.setOpaque(false);
-		top.add(UiKit.label(name, FontManager.getRunescapeBoldFont(), Color.WHITE), BorderLayout.WEST);
-		if (active)
-		{
-			top.add(UiKit.label("ACTIVE", FontManager.getRunescapeSmallFont(), UiKit.ACTIVE), BorderLayout.EAST);
-		}
-		text.add(top, BorderLayout.NORTH);
-		text.add(UiKit.label(UiKit.wrap(summary, TEXT_WIDTH - 28), FontManager.getRunescapeFont(), UiKit.MUTED), BorderLayout.CENTER);
-		h.add(text, BorderLayout.CENTER);
-		h.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		h.setToolTipText("Click for details");
-		h.addMouseListener(new MouseAdapter()
+		String key = id == null ? RANDOM_ROLL : id.name();
+		boolean open = key.equals(expanded);
+		JPanel card = cardShell(false);
+		JComponent title = title(id, Color.WHITE);
+		title.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		title.setToolTipText(UiKit.tooltip(name(id), howItWorks(id)));
+		title.addMouseListener(new MouseAdapter()
 		{
 			@Override
-			public void mouseClicked(MouseEvent e)
+			public void mousePressed(MouseEvent e)
 			{
-				expanded = key.equals(expanded) ? "" : key;
+				expanded = open ? null : key;
 				if (last != null)
 				{
 					update(last);
 				}
 			}
 		});
+		card.add(title);
+		String saved = snap.state.savedTitle(id == null ? null : id.name());
+		if (saved != null)
+		{
+			card.add(left(UiKit.label(UiKit.wrap("Saved: " + saved, TEXT_WIDTH - 2), FontManager.getRunescapeFont(), UiKit.GOLD)));
+		}
+		if (open)
+		{
+			card.add(paragraph(howItWorks(id)));
+			JButton follow = UiKit.button("Follow " + name(id));
+			follow.addActionListener(e -> choose(snap, id == null ? null : id.name()));
+			card.add(UiKit.buttonRow(follow));
+		}
+		UiKit.stretch(card);
+		JPanel gap = new JPanel(new BorderLayout());
+		gap.setOpaque(false);
+		gap.setBorder(BorderFactory.createEmptyBorder(0, 0, 3, 0));
+		gap.add(card);
+		UiKit.stretch(gap);
+		return gap;
+	}
+
+	private static JPanel cardShell(boolean active)
+	{
+		JPanel card = new JPanel();
+		card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+		card.setBackground(active ? new Color(48, 40, 24) : ColorScheme.DARKER_GRAY_COLOR);
+		card.setBorder(BorderFactory.createCompoundBorder(
+			BorderFactory.createMatteBorder(0, 3, 0, 0, active ? UiKit.ACTIVE : ColorScheme.DARKER_GRAY_COLOR),
+			BorderFactory.createEmptyBorder(active ? 6 : 4, 6, active ? 8 : 4, 6)));
+		card.setAlignmentX(0f);
+		return card;
+	}
+
+	private static JComponent title(PathwayId id, Color color)
+	{
+		JPanel h = new JPanel(new BorderLayout(6, 0));
+		h.setOpaque(false);
+		h.add(UiKit.badge(id, 22), BorderLayout.WEST);
+		h.add(UiKit.label(name(id), FontManager.getRunescapeBoldFont(), color), BorderLayout.CENTER);
 		UiKit.stretch(h);
 		return h;
 	}
@@ -243,53 +196,11 @@ final class PathwaysView extends JPanel
 		return left(l);
 	}
 
-	private static JComponent subHeader(String text)
-	{
-		return UiKit.subHeader(text);
-	}
-
-	/** "Saved: ..." on a mode's card when an objective is waiting there. */
-	private static void addSaved(JPanel card, PanelSnapshot snap, String id, boolean active)
-	{
-		String t = active ? null : snap.state.savedTitle(id);
-		if (t != null)
-		{
-			card.add(left(UiKit.label(UiKit.wrap("Saved: " + t, TEXT_WIDTH - 2), FontManager.getRunescapeFont(), UiKit.GOLD)));
-		}
-	}
-
-	private static JComponent line(String text)
-	{
-		return left(UiKit.label(UiKit.wrap("• " + text, TEXT_WIDTH - 2), FontManager.getRunescapeFont(), Color.WHITE));
-	}
-
 	private static JComponent left(JComponent c)
 	{
 		JPanel p = new JPanel(new BorderLayout());
 		p.setOpaque(false);
 		p.add(c, BorderLayout.WEST);
-		UiKit.stretch(p);
-		return p;
-	}
-
-	private JComponent selectButton(PanelSnapshot snap, String id, boolean active)
-	{
-		JButton b = UiKit.button(active ? "Currently following" : "Follow " + (id == null ? "Random Roll" : PathwayId.fromId(id).getDisplayName()));
-		boolean dirty = draft != null && snap.paths.setup != null && !same(draft, snap.paths.setup);
-		if (active && dirty)
-		{
-			b = UiKit.button("Save setup");
-			b.addActionListener(e -> onSetup.accept(draft.copy()));
-		}
-		else
-		{
-			b.setEnabled(!active);
-			b.addActionListener(e -> choose(snap, id));
-		}
-		JPanel p = new JPanel(new BorderLayout());
-		p.setOpaque(false);
-		p.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
-		p.add(b);
 		UiKit.stretch(p);
 		return p;
 	}
@@ -300,7 +211,12 @@ final class PathwaysView extends JPanel
 	private void addOptions(JPanel card, PanelSnapshot snap, PathwayId id)
 	{
 		Map<String, Object> o = snap.paths.options;
-		if (id.isClogPath())
+		if (id == null)
+		{
+			optCombo(card, "Objective type:", "mode", com.randommaxing.engine.RandomizationMode.values(), o.get("mode"));
+			rollSize(card, o);
+		}
+		else if (id.isClogPath())
 		{
 			optCombo(card, "Clog goal:", "skillClogScope", com.randommaxing.clog.SkillClogScope.values(), o.get("skillClogScope"));
 			optCheck(card, "Pets are required", "skillClogPets", o.get("skillClogPets"));
@@ -308,7 +224,7 @@ final class PathwaysView extends JPanel
 			if (id == PathwayId.SKILLING_CLOGS_XP)
 			{
 				optCombo(card, "Backup XP type:", "pathwayKind", com.randommaxing.pathway.ObjectiveKind.values(), o.get("pathwayKind"));
-				optCombo(card, "Difficulty:", "pathwayDifficulty", com.randommaxing.pathway.PathwayDifficulty.values(), o.get("pathwayDifficulty"));
+				pathSize(card, o, (com.randommaxing.pathway.ObjectiveKind) o.get("pathwayKind"));
 			}
 		}
 		else
@@ -317,7 +233,8 @@ final class PathwaysView extends JPanel
 			{
 				optCombo(card, "Objective type:", "pathwayKind", com.randommaxing.pathway.ObjectiveKind.values(), o.get("pathwayKind"));
 			}
-			optCombo(card, "Difficulty:", "pathwayDifficulty", com.randommaxing.pathway.PathwayDifficulty.values(), o.get("pathwayDifficulty"));
+			pathSize(card, o, com.randommaxing.pathway.PathwayInfo.ownKind(id) ? null
+				: (com.randommaxing.pathway.ObjectiveKind) o.get("pathwayKind"));
 			if (com.randommaxing.pathway.PathwayInfo.freeCount(id))
 			{
 				if (o.get("pathwayKind") == com.randommaxing.pathway.ObjectiveKind.MULTI_SKILL_XP)
@@ -329,30 +246,141 @@ final class PathwaysView extends JPanel
 					optCombo(card, "Skills per objective:", "skillsPerAssignment", new Integer[]{1, 2, 3}, o.get("skillsPerAssignment"));
 				}
 			}
-			boolean extra = false;
-			for (String s : snap.paths.settings.getOrDefault(id, Collections.emptyList()))
-			{
-				if (!s.startsWith("Objective type:") && !s.startsWith("Difficulty:") && !s.startsWith("Skills per assignment:"))
-				{
-					card.add(line(s));
-					extra = true;
-				}
-			}
-			if (extra)
-			{
-				card.add(line("More in Settings → Pathway rules."));
-			}
 		}
 	}
 
-	private static void clogLines(JPanel card, Map<String, Object> o)
+	/** Random Roll: how big objectives are, with the real amounts, and where to change your own. */
+	private void rollSize(JPanel card, Map<String, Object> o)
 	{
-		card.add(line("Clog goal: " + o.get("skillClogScope")));
-		card.add(line("Pets required: " + (Boolean.TRUE.equals(o.get("skillClogPets")) ? "yes" : "no")));
-		card.add(line("Rare items required: " + (Boolean.TRUE.equals(o.get("skillClogRare")) ? "yes" : "no")));
+		com.randommaxing.engine.RandomizationMode mode = (com.randommaxing.engine.RandomizationMode) o.get("mode");
+		if (mode == com.randommaxing.engine.RandomizationMode.MILESTONE)
+		{
+			return; // the next milestone is the size
+		}
+		boolean levels = mode == com.randommaxing.engine.RandomizationMode.LEVELS;
+		boolean fixed = mode == com.randommaxing.engine.RandomizationMode.FIXED_XP;
+		List<com.randommaxing.engine.Difficulty> sizes = new java.util.ArrayList<>(
+			java.util.Arrays.asList(com.randommaxing.engine.Difficulty.values()));
+		Object size = o.get("difficulty");
+		if (levels || fixed)
+		{
+			sizes.remove(com.randommaxing.engine.Difficulty.TABLE);
+			size = size == com.randommaxing.engine.Difficulty.TABLE ? com.randommaxing.engine.Difficulty.CUSTOM : size;
+		}
+		String mine = levels ? levelRange(o) : fixed ? String.valueOf(o.get("fixedIncrement")) : xpRange(o);
+		optCombo(card, "Size:", "difficulty", sizes.toArray(new com.randommaxing.engine.Difficulty[0]), size, d -> d.describe(mode, mine));
+		if (size == com.randommaxing.engine.Difficulty.TABLE)
+		{
+			tableButton(card, o);
+			return;
+		}
+		if (size == com.randommaxing.engine.Difficulty.CUSTOM)
+		{
+			if (fixed)
+			{
+				optCombo(card, "XP per objective:", "fixedIncrement", com.randommaxing.engine.FixedIncrement.values(), o.get("fixedIncrement"));
+			}
+			else
+			{
+				rangeButton(card, o, levels);
+			}
+		}
+		if (!levels)
+		{
+			optCheck(card, "Less XP below level 65", "levelScaledXp", o.get("levelScaledXp"));
+		}
+	}
+
+	/** Pathways: where the amounts come from, then easier or harder. {@code kind} null: the path decides its own. */
+	private void pathSize(JPanel card, Map<String, Object> o, com.randommaxing.pathway.ObjectiveKind kind)
+	{
+		if (kind != null)
+		{
+			switch (kind)
+			{
+				case NEXT_MILESTONE:
+				case RANDOM_MILESTONE:
+					return; // the milestone is the size
+				case FIXED_XP:
+					optCombo(card, "XP per objective:", "fixedIncrement", com.randommaxing.engine.FixedIncrement.values(), o.get("fixedIncrement"));
+					break;
+				case FIXED_LEVELS:
+					Integer[] counts = new Integer[98];
+					java.util.Arrays.setAll(counts, i -> i + 1);
+					optCombo(card, "Levels per objective:", "fixedLevels", counts, o.get("fixedLevels"));
+					break;
+				case RANDOM_LEVELS:
+					rangeButton(card, o, true);
+					break;
+				default:
+					optCombo(card, "XP amounts:", "levelScaledXp", new Boolean[]{true, false}, o.get("levelScaledXp"),
+						b -> b ? "By level (XP table)" : "My own: " + xpRange(o));
+					if (Boolean.FALSE.equals(o.get("levelScaledXp")))
+					{
+						rangeButton(card, o, false);
+					}
+					else
+					{
+						tableButton(card, o);
+					}
+			}
+		}
+		// Medium and Normal are the same, so only Normal is offered.
+		Object now = o.get("pathwayDifficulty");
+		com.randommaxing.pathway.PathwayDifficulty[] sizes = {
+			com.randommaxing.pathway.PathwayDifficulty.EASY, com.randommaxing.pathway.PathwayDifficulty.CUSTOM,
+			com.randommaxing.pathway.PathwayDifficulty.HARD, com.randommaxing.pathway.PathwayDifficulty.EXTREME};
+		boolean levels = kind == com.randommaxing.pathway.ObjectiveKind.FIXED_LEVELS || kind == com.randommaxing.pathway.ObjectiveKind.RANDOM_LEVELS;
+		optCombo(card, "Difficulty:", "pathwayDifficulty", sizes,
+			now == com.randommaxing.pathway.PathwayDifficulty.MEDIUM ? com.randommaxing.pathway.PathwayDifficulty.CUSTOM : now,
+			d -> levels ? d.toString().replace("the XP", "the levels") : d.toString());
+	}
+
+	private static int number(Map<String, Object> o, String key)
+	{
+		Object v = o.get(key);
+		return v instanceof Integer ? (Integer) v : 1;
+	}
+
+	private static String xpRange(Map<String, Object> o)
+	{
+		return com.randommaxing.engine.Skills.shortXp(number(o, "minXp")) + "-"
+			+ com.randommaxing.engine.Skills.shortXp(number(o, "maxXp")) + " XP";
+	}
+
+	private static String levelRange(Map<String, Object> o)
+	{
+		return number(o, "minLevels") + "-" + number(o, "maxLevels") + " levels";
+	}
+
+	private void tableButton(JPanel card, Map<String, Object> o)
+	{
+		JButton b = UiKit.smallButton("Edit XP table");
+		b.setToolTipText("See and change the XP for each skill level, or copy and paste a table.");
+		b.addActionListener(e -> XpTableEditor.open(this, (String) o.get("xpTable"), t -> onOption.accept("xpTable", t)));
+		card.add(UiKit.buttonsRow(b));
+	}
+
+	private void rangeButton(JPanel card, Map<String, Object> o, boolean levels)
+	{
+		String lo = levels ? "minLevels" : "minXp";
+		String hi = levels ? "maxLevels" : "maxXp";
+		JButton b = UiKit.smallButton(levels ? "Edit: " + levelRange(o) : "Edit my amounts");
+		b.addActionListener(e -> XpTableEditor.askRange(this, levels ? "Levels per objective" : "XP per objective",
+			number(o, lo), number(o, hi), levels ? 98 : com.randommaxing.engine.Skills.MAX_XP, (a, z) ->
+			{
+				onOption.accept(lo, a);
+				onOption.accept(hi, z);
+			}));
+		card.add(UiKit.buttonsRow(b));
 	}
 
 	private <E> void optCombo(JPanel card, String label, String key, E[] values, Object current)
+	{
+		optCombo(card, label, key, values, current, String::valueOf);
+	}
+
+	private <E> void optCombo(JPanel card, String label, String key, E[] values, Object current, java.util.function.Function<E, String> text)
 	{
 		JLabel l = UiKit.label(label, FontManager.getRunescapeFont(), Color.WHITE);
 		l.setBorder(BorderFactory.createEmptyBorder(4, 0, 1, 0));
@@ -363,6 +391,16 @@ final class PathwaysView extends JPanel
 			c.setSelectedItem(current);
 		}
 		UiKit.styleCombo(c);
+		javax.swing.ListCellRenderer<? super E> base = c.getRenderer();
+		c.setRenderer((list, value, index, selected, focus) ->
+		{
+			java.awt.Component x = base.getListCellRendererComponent(list, value, index, selected, focus);
+			if (value != null && x instanceof JLabel)
+			{
+				((JLabel) x).setText(text.apply(value));
+			}
+			return x;
+		});
 		c.addActionListener(e ->
 		{
 			Object v = c.getSelectedItem();
@@ -380,7 +418,7 @@ final class PathwaysView extends JPanel
 
 	private void optCheck(JPanel card, String label, String key, Object current)
 	{
-		javax.swing.JCheckBox c = check(label, Boolean.TRUE.equals(current));
+		javax.swing.JCheckBox c = UiKit.check(label, Boolean.TRUE.equals(current));
 		c.addActionListener(e -> onOption.accept(key, c.isSelected()));
 		card.add(left(c));
 	}
@@ -394,141 +432,12 @@ final class PathwaysView extends JPanel
 		onOption.accept("skillClogScope", f.clogScope);
 		onOption.accept("skillClogPets", f.clogPets);
 		onOption.accept("skillClogRare", f.clogRare);
-		draft = f.setup.copy();
-		draftFor = f.pathway == null ? RANDOM_ROLL : f.pathway;
-		expanded = draftFor;
-		if (java.util.Objects.equals(f.pathway, snap.paths.activePathway))
-		{
-			onSetup.accept(draft.copy());
-		}
-		else
+		expanded = null;
+		onSetup.accept(f.setup.copy());
+		if (!java.util.Objects.equals(f.pathway, snap.paths.activePathway))
 		{
 			choose(snap, f.pathway);
 		}
-	}
-
-	// ------------------------------------------------------------ setup
-
-	/** Combat and 99 choices for this pathway, saved when it's followed (or with Save setup). */
-	private void addSetup(JPanel card, PanelSnapshot snap, String key, boolean clogs)
-	{
-		if (snap.paths.setup == null)
-		{
-			return;
-		}
-		if (!key.equals(draftFor) || draft == null)
-		{
-			draft = snap.paths.setup.copy();
-			draftFor = key;
-		}
-		card.add(subHeader("Setup"));
-
-		javax.swing.JCheckBox combat = check("Include combat skills", draft.includeCombat);
-		combat.setToolTipText("Attack, Strength, Defence, Hitpoints, Ranged and Magic. Prayer and Slayer are always in.");
-		combat.addActionListener(e ->
-		{
-			draft.includeCombat = combat.isSelected();
-			refresh();
-		});
-		card.add(left(combat));
-
-		card.add(left(UiKit.label(clogs ? "Skills at 99 (clogs only):" : "Skills at 99:", FontManager.getRunescapeFont(), Color.WHITE)));
-		javax.swing.JComboBox<com.randommaxing.MaxedSkills> mode = new javax.swing.JComboBox<>(com.randommaxing.MaxedSkills.values());
-		mode.setSelectedItem(clogs ? draft.clogMaxed : draft.maxed);
-		UiKit.styleCombo(mode);
-		mode.addActionListener(e ->
-		{
-			com.randommaxing.MaxedSkills m = (com.randommaxing.MaxedSkills) mode.getSelectedItem();
-			if (clogs)
-			{
-				draft.clogMaxed = m;
-			}
-			else
-			{
-				draft.maxed = m;
-			}
-			refresh();
-		});
-		JPanel modeRow = new JPanel(new BorderLayout());
-		modeRow.setOpaque(false);
-		modeRow.add(mode);
-		UiKit.stretch(modeRow);
-		card.add(modeRow);
-
-		com.randommaxing.MaxedSkills m = clogs ? draft.clogMaxed : draft.maxed;
-		java.util.Set<Skill> chosen = clogs ? draft.clogChosen : draft.maxedChosen;
-		if (m == com.randommaxing.MaxedSkills.CHOSEN)
-		{
-			List<Skill> nines = new java.util.ArrayList<>();
-			for (Skill s : com.randommaxing.engine.Skills.TRAINABLE)
-			{
-				if (com.randommaxing.engine.Skills.isMaxed(com.randommaxing.engine.Skills.xp(snap.xp, s)))
-				{
-					nines.add(s);
-				}
-			}
-			if (nines.isEmpty())
-			{
-				card.add(line("You have no 99s yet."));
-			}
-			else
-			{
-				JPanel grid = new JPanel(new GridLayout(0, 2, 2, 0));
-				grid.setOpaque(false);
-				for (Skill s : nines)
-				{
-					javax.swing.JCheckBox c = check(s.getName(), chosen.contains(s));
-					c.addActionListener(e ->
-					{
-						if (c.isSelected())
-						{
-							chosen.add(s);
-						}
-						else
-						{
-							chosen.remove(s);
-						}
-						refresh();
-					});
-					grid.add(c);
-				}
-				UiKit.stretch(grid);
-				card.add(grid);
-			}
-		}
-		else if (m == com.randommaxing.MaxedSkills.ALL)
-		{
-			card.add(line(clogs ? "99s with missing clogs can be picked." : "99s stay in rotation, counting XP towards 200M."));
-		}
-	}
-
-	private static javax.swing.JCheckBox check(String text, boolean on)
-	{
-		return UiKit.check(text, on);
-	}
-
-	private void refresh()
-	{
-		if (last != null)
-		{
-			update(last);
-		}
-	}
-
-	private static boolean same(PathSetup a, PathSetup b)
-	{
-		return a.includeCombat == b.includeCombat && a.maxed == b.maxed && a.clogMaxed == b.clogMaxed
-			&& a.maxedChosen.equals(b.maxedChosen) && a.clogChosen.equals(b.clogChosen);
-	}
-
-	/** Saves this card's setup, then switches. */
-	private void go(String id, SwitchMode mode)
-	{
-		if (draft != null)
-		{
-			onSetup.accept(draft.copy());
-		}
-		onSwitch.accept(id, mode);
 	}
 
 	/** Asks what to do with the active objective, then switches. */
@@ -538,7 +447,7 @@ final class PathwaysView extends JPanel
 		if (snap.state.getCurrent() == null)
 		{
 			// Nothing to ask about; a CLog Based Skilling goal (if any) is saved for later.
-			go(id, SwitchMode.SAVE);
+			onSwitch.accept(id, SwitchMode.SAVE);
 			return;
 		}
 		String waiting = snap.state.savedTitle(id);
@@ -554,15 +463,15 @@ final class PathwaysView extends JPanel
 			"Random Maxing", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
 		if (answer == 0)
 		{
-			go(id, SwitchMode.SAVE);
+			onSwitch.accept(id, SwitchMode.SAVE);
 		}
 		else if (answer == 1)
 		{
-			go(id, SwitchMode.KEEP);
+			onSwitch.accept(id, SwitchMode.KEEP);
 		}
 		else if (answer == 2)
 		{
-			go(id, SwitchMode.ABANDON);
+			onSwitch.accept(id, SwitchMode.ABANDON);
 		}
 	}
 }

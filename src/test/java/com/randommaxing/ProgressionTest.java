@@ -85,7 +85,7 @@ public class ProgressionTest
 		for (int i = 0; i < 3; i++)
 		{
 			Objective o = single(Skill.FISHING, xp.get(Skill.FISHING), 50_000);
-			o.addActiveMillis(60_000);
+			o.addStretch(60_000, 0);
 			ProgressionService.assign(st, o);
 			xp.put(Skill.FISHING, xp.get(Skill.FISHING) + 50_000);
 			CompletedObjective c = ProgressionService.complete(st, xp, 5000);
@@ -167,7 +167,7 @@ public class ProgressionTest
 		xp.put(Skill.CONSTRUCTION, 10_000);
 		ProgressionService.complete(st, xp, 999);
 		Objective active = single(Skill.RUNECRAFT, 2_000_000, 87_432);
-		active.addActiveMillis(4321);
+		active.addStretch(4321, 0);
 		ProgressionService.assign(st, active);
 
 		ProgressionState back = gson.fromJson(gson.toJson(st), ProgressionState.class);

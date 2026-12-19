@@ -1,5 +1,6 @@
 package com.randommaxing.ui;
 
+import com.randommaxing.model.Objective;
 import com.randommaxing.model.ProgressionState;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -30,6 +31,12 @@ public final class PanelSnapshot
 	public final LogPanelData log;
 	/** Bonus objectives; null when off or logged out. */
 	public BonusPanelData bonus;
+	/** The fine-tuning options of the Settings tab, in order. */
+	public java.util.List<FineOption> fine = java.util.Collections.emptyList();
+	/** Config key to value, for the Settings tab (also filled when logged out). */
+	public final Map<String, Object> settings = new java.util.HashMap<>();
+	/** Copies of the bank loadouts, in order (empty while logged out). */
+	public java.util.List<com.randommaxing.loadout.Loadout> loadouts = Collections.emptyList();
 	/** Set while the first-run setup hasn't been completed. */
 	public FirstRun firstRun;
 	/** Your current choices as a setup draft (for Change path); always filled when logged in. */
@@ -80,18 +87,13 @@ public final class PanelSnapshot
 	}
 
 	/**
-	 * XP per hour on the active objective: XP gained since assignment over logged-in time on it.
+	 * XP per hour on the active objective: XP gained while logged in here over the time spent on it.
 	 * Returns 0 until at least a minute has been spent, so early numbers don't swing wildly.
 	 */
 	public long xpPerHour()
 	{
-		long millis = currentObjectiveMillis();
-		if (state == null || state.getCurrent() == null || millis < 60_000)
-		{
-			return 0;
-		}
-		long gained = state.getCurrent().getProgressXp(xp);
-		return Math.round(gained * 3_600_000.0 / millis);
+		Objective o = state == null ? null : state.getCurrent();
+		return o == null ? 0 : o.xpPerHour(o.getProgressXp(xp), liveMillis);
 	}
 
 	/** Estimated logged-in time left at the current XP/hr, or -1 if unknown. */

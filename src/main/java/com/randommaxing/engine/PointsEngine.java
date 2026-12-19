@@ -1,53 +1,44 @@
 package com.randommaxing.engine;
 
 import com.randommaxing.model.PointsState;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 
 /**
- * Slayer-style points. Earned from objectives (with streak milestones like Slayer's every 10th/50th/
- * 100th task), bonus objectives, skilling clogs and pathway milestones; spent on streak-safe skips,
- * choosing the next skill and one-time unlocks.
+ * Points are a score: they only go up. Earned from objectives (with streak milestones like Slayer's every
+ * 10th/50th/100th task), bonus objectives, Collection Log objectives and pathway milestones.
  */
 public final class PointsEngine
 {
 	public static final int OBJECTIVE = 10;
 	public static final int BONUS = 15;
-	public static final int BONUS_UNLOCKED = 25;
 	public static final int SKILL_CLOG = 25;
 	public static final int LOG_OBJECTIVE = 10;
 	public static final int PATHWAY_MILESTONE = 100;
 
-	public static final int SKIP_COST = 30;
-	public static final int CHOOSE_NEXT_COST = 75;
+	/** Days of totals kept (the panel shows today and the last 7 days). */
+	static final int DAYS_KEPT = 31;
 
-	/** One-time purchases. */
-	public enum Unlock
+	/** What points came from. */
+	public enum Source
 	{
-		BIGGER_BONUSES("Bigger bonus payouts", 400, "Bonus objectives pay 25 points instead of 15");
+		OBJECTIVE("Objectives"),
+		STREAK("Streak bonuses"),
+		BONUS("Bonus objectives"),
+		CLOG("Collection Log"),
+		MILESTONE("Bosses and chapters");
 
-		private final String title;
-		private final int cost;
-		private final String description;
+		private final String label;
 
-		Unlock(String title, int cost, String description)
+		Source(String label)
 		{
-			this.title = title;
-			this.cost = cost;
-			this.description = description;
+			this.label = label;
 		}
 
-		public String getTitle()
+		public String getLabel()
 		{
-			return title;
-		}
-
-		public int getCost()
-		{
-			return cost;
-		}
-
-		public String getDescription()
-		{
-			return description;
+			return label;
 		}
 	}
 
@@ -84,58 +75,81 @@ public final class PointsEngine
 		return OBJECTIVE;
 	}
 
-	public static int forBonus(PointsState p)
-	{
-		return p.getUnlocks().contains(Unlock.BIGGER_BONUSES.name()) ? BONUS_UNLOCKED : BONUS;
-	}
-
-	public static void earn(PointsState p, int amount, String reason, long now)
+	public static void earn(PointsState p, int amount, Source source, String reason, long now)
 	{
 		if (amount <= 0)
 		{
 			return;
 		}
-		p.setBalance(p.getBalance() + amount);
+		upgrade(p);
 		p.setEarned(p.getEarned() + amount);
-		record(p, amount, reason, now);
-	}
-
-	/** Spends if the balance allows; false (nothing changes) otherwise. */
-	public static boolean spend(PointsState p, int cost, String reason, long now)
-	{
-		if (cost < 0 || p.getBalance() < cost)
-		{
-			return false;
-		}
-		p.setBalance(p.getBalance() - cost);
-		p.setSpent(p.getSpent() + cost);
-		record(p, -cost, reason, now);
-		return true;
-	}
-
-	public static void refund(PointsState p, int amount, String reason, long now)
-	{
-		p.setBalance(p.getBalance() + amount);
-		p.setSpent(Math.max(0, p.getSpent() - amount));
-		record(p, amount, reason, now);
-	}
-
-	public static boolean buy(PointsState p, Unlock u, long now)
-	{
-		if (p.getUnlocks().contains(u.name()) || !spend(p, u.getCost(), "Unlock: " + u.getTitle(), now))
-		{
-			return false;
-		}
-		p.getUnlocks().add(u.name());
-		return true;
-	}
-
-	private static void record(PointsState p, int amount, String reason, long now)
-	{
+		p.getSources().merge(source.name(), amount, Integer::sum);
+		addToDay(p, amount, now);
 		p.getLog().add(new PointsState.PointsEntry(now, amount, reason));
 		while (p.getLog().size() > PointsState.LOG_LIMIT)
 		{
 			p.getLog().remove(0);
 		}
+	}
+
+	private static void addToDay(PointsState p, int amount, long at)
+	{
+		String day = day(at).toString();
+		int total = p.getDays().merge(day, amount, Integer::sum);
+		if (total > p.getBestDayPoints())
+		{
+			p.setBestDay(day, total);
+		}
+		// yyyy-MM-dd sorts by date.
+		while (p.getDays().size() > DAYS_KEPT)
+		{
+			p.getDays().remove(p.getDays().firstKey());
+		}
+	}
+
+	private static LocalDate day(long at)
+	{
+		return Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate();
+	}
+
+	/** Points earned in the last {@code days} days, today included. */
+	public static int lastDays(PointsState p, int days, long now)
+	{
+		String from = day(now).minusDays(days - 1L).toString();
+		return p.getDays().tailMap(from).values().stream().mapToInt(Integer::intValue).sum();
+	}
+
+	/** Points from before sources were kept. */
+	public static int earlier(PointsState p)
+	{
+		return Math.max(0, p.getEarned() - p.getSources().values().stream().mapToInt(Integer::intValue).sum());
+	}
+
+	/**
+	 * Saves from when points could be spent: the score is everything ever earned, so spent points count again.
+	 * Days and sources are filled in from the recent history; spends and refunds leave it.
+	 */
+	public static void upgrade(PointsState p)
+	{
+		if (p.hasSources())
+		{
+			return;
+		}
+		p.getLog().removeIf(e -> e.getAmount() <= 0 || e.getReason() == null || e.getReason().startsWith("Refund: "));
+		for (PointsState.PointsEntry e : p.getLog())
+		{
+			p.getSources().merge(sourceOf(e).name(), e.getAmount(), Integer::sum);
+			addToDay(p, e.getAmount(), e.getAt());
+		}
+		// Even with nothing to fill in, it's done.
+		p.getSources();
+	}
+
+	private static Source sourceOf(PointsState.PointsEntry e)
+	{
+		String r = e.getReason();
+		return r.startsWith("Bonus: ") ? Source.BONUS
+			: r.startsWith("Objective") ? e.getAmount() > OBJECTIVE ? Source.STREAK : Source.OBJECTIVE
+			: r.startsWith("Skilling clog") || r.startsWith("Collection Log") ? Source.CLOG : Source.MILESTONE;
 	}
 }

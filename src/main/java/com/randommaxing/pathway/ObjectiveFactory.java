@@ -26,6 +26,7 @@ public class ObjectiveFactory
 
 	public Objective build(Selection sel, PathwaySettings s, Map<Skill, Integer> xp, long now)
 	{
+		scaling.setTable(s.xpTable);
 		ObjectiveKind kind = sel.forcedKind != null ? sel.forcedKind : s.kind;
 		double size = sel.sizeMultiplier * s.difficulty.roll(rng);
 		int capXp = sel.levelCap >= Skills.MAX_LEVEL ? Skills.MAX_XP : Skills.xpForLevel(sel.levelCap);

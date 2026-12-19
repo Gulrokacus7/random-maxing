@@ -18,7 +18,7 @@ import net.runelite.api.Skill;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 
-/** Skill-by-skill overview: level, XP to 99, objectives completed, progress toward 99. */
+/** The skill table on the Stats tab: level, XP to 99, objectives completed, progress toward 99. */
 final class SkillsView extends JPanel
 {
 	private final SkillIcons icons;
@@ -54,7 +54,7 @@ final class SkillsView extends JPanel
 		}
 
 		add(UiKit.sectionHeader("Skills (" + Skills.TRAINABLE.size() + ")"));
-		JLabel note = UiKit.label(UiKit.wrap("Bar: progress toward 99.", 165), FontManager.getRunescapeFont(), UiKit.MUTED);
+		JLabel note = UiKit.label(UiKit.wrap("Bar: your XP out of the XP for 99.", 165), FontManager.getRunescapeFont(), UiKit.MUTED);
 		note.setBorder(BorderFactory.createEmptyBorder(0, 2, 6, 0));
 		UiKit.stretch(note);
 		add(note);
@@ -92,23 +92,23 @@ final class SkillsView extends JPanel
 			maxed ? UiKit.COMPLETE : UiKit.TEXT);
 		JLabel obj = UiKit.label(String.valueOf(count), FontManager.getRunescapeFont(), UiKit.TEXT);
 
-		double norm = snap.paths == null ? Math.min(1.0, xp / (double) Skills.MAX_XP) : snap.paths.normalized.getOrDefault(skill, 0.0);
+		double norm = Math.min(1.0, xp / (double) Skills.MAX_XP);
 		JPanel center = new JPanel(new GridLayout(2, 1, 0, 2));
 		center.setOpaque(false);
 		center.add(columns(name, lvl, left, obj));
 		JPanel barRow = new JPanel(new BorderLayout(4, 0));
 		barRow.setOpaque(false);
 		barRow.add(UiKit.bar(Math.round(norm * 1000), 1000, maxed ? UiKit.COMPLETE : active ? UiKit.ACTIVE : ColorScheme.MEDIUM_GRAY_COLOR, 4));
-		JLabel pct = UiKit.label(Math.round(norm * 100) + "%", FontManager.getRunescapeFont(), UiKit.MUTED);
+		JLabel pct = UiKit.label((int) Math.floor(norm * 100) + "%", FontManager.getRunescapeFont(), UiKit.MUTED);
 		pct.setPreferredSize(new Dimension(34, 10));
 		pct.setHorizontalAlignment(SwingConstants.RIGHT);
 		barRow.add(pct, BorderLayout.EAST);
 		center.add(barRow);
 		row.add(center, BorderLayout.CENTER);
 
-		row.setToolTipText(String.format("<html><b>%s</b><br>XP: %s<br>XP to 99: %s<br>Normalized progress: %s<br>Objectives completed: %d%s</html>",
+		row.setToolTipText(String.format("<html><b>%s</b><br>XP: %s<br>XP to 99: %s<br>Of the way to 99: %s<br>Objectives completed: %d%s</html>",
 			skill.getName(), UiKit.num(xp), UiKit.num(Skills.xpToMax(xp)), UiKit.percent(norm), count,
-			enabled ? "" : "<br><i>Excluded in settings</i>"));
+			enabled ? "" : "<br><i>Not being trained (Settings tab)</i>"));
 		UiKit.stretch(row);
 		return row;
 	}

@@ -15,110 +15,91 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import net.runelite.api.Skill;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 
-/** Statistics and the objective history. */
+/** Points, statistics, the skill table and the objective history. */
 final class StatsView extends JPanel
 {
 	private static final int HISTORY_ROWS = 50;
 
 	private final SkillIcons icons;
-	private final Runnable onReset;
-	private Runnable onFullReset = () -> { };
+	private final SkillsView skills;
 
-	void setOnFullReset(Runnable r)
-	{
-		onFullReset = r;
-	}
-
-	StatsView(SkillIcons icons, Runnable onReset)
+	StatsView(SkillIcons icons)
 	{
 		this.icons = icons;
-		this.onReset = onReset;
+		this.skills = new SkillsView(icons);
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setOpaque(false);
 	}
 
-	private PointsActions pointsActions = PointsActions.NONE;
+	/** Skill icons that fit beside a history row's text. */
+	private static final int HISTORY_ICONS = 4;
 
-	void setPointsActions(PointsActions a)
-	{
-		pointsActions = a == null ? PointsActions.NONE : a;
-	}
+	/** Room for a reason beside its points. */
+	private static final int REASON_WIDTH = 165;
 
-	/** Slayer-style points: balance, how to earn, what to spend on, recent transactions. */
+	private static final java.time.format.DateTimeFormatter DAY = java.time.format.DateTimeFormatter.ofPattern("MMM d");
+
+	/** The points score: total, recent days, where it came from and the latest gains. */
 	private void addPoints(PanelSnapshot snap)
 	{
 		com.randommaxing.model.PointsState p = snap.state.getPoints();
+		long now = System.currentTimeMillis();
 		add(UiKit.sectionHeader("Points"));
 		JPanel card = UiKit.card();
 		card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-		card.add(stat("Balance", UiKit.num(p.getBalance())));
-		card.add(stat("Earned / spent", UiKit.num(p.getEarned()) + " / " + UiKit.num(p.getSpent())));
-		int streak = snap.state.getCurrentStreak();
-		int next10 = (streak / 10 + 1) * 10;
-		card.add(stat("Next streak bonus", "#" + next10 + ": +" + com.randommaxing.engine.PointsEngine.forObjective(next10)));
-		card.add(Box.createVerticalStrut(4));
-		card.add(UiKit.small(UiKit.wrap("10 per objective, more for streaks and bonuses.", 150)));
-		card.add(Box.createVerticalStrut(6));
-
-		String chosen = p.getChosenNext();
-		if (chosen != null)
+		card.add(UiKit.statRow("Total", UiKit.num(p.getEarned()), UiKit.GOLD));
+		card.add(stat("Today", UiKit.num(com.randommaxing.engine.PointsEngine.lastDays(p, 1, now))));
+		card.add(stat("Last 7 days", UiKit.num(com.randommaxing.engine.PointsEngine.lastDays(p, 7, now))));
+		if (p.getBestDay() != null)
 		{
-			card.add(UiKit.small("Next objective: " + Skill.valueOf(chosen).getName()));
+			card.add(stat("Best day", UiKit.num(p.getBestDayPoints()) + " (" + java.time.LocalDate.parse(p.getBestDay()).format(DAY) + ")"));
 		}
-		else
+		int next10 = (snap.state.getCurrentStreak() / 10 + 1) * 10;
+		card.add(stat("At a streak of " + next10, "+" + com.randommaxing.engine.PointsEngine.forObjective(next10)));
+		if (p.getEarned() > 0)
 		{
-			javax.swing.JComboBox<String> pick = new javax.swing.JComboBox<>();
-			for (Skill s : Skills.TRAINABLE)
+			card.add(UiKit.subHeader("From"));
+			for (com.randommaxing.engine.PointsEngine.Source s : com.randommaxing.engine.PointsEngine.Source.values())
 			{
-				if (snap.enabledSkills.contains(s))
+				int n = p.getSources().getOrDefault(s.name(), 0);
+				if (n > 0)
 				{
-					pick.addItem(s.getName());
+					card.add(stat(s.getLabel(), UiKit.num(n)));
 				}
 			}
-			UiKit.styleCombo(pick);
-			pick.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, pick.getPreferredSize().height));
-			JButton choose = UiKit.button("Choose next skill (" + com.randommaxing.engine.PointsEngine.CHOOSE_NEXT_COST + ")");
-			choose.setEnabled(p.getBalance() >= com.randommaxing.engine.PointsEngine.CHOOSE_NEXT_COST && pick.getItemCount() > 0);
-			choose.addActionListener(e ->
+			int earlier = com.randommaxing.engine.PointsEngine.earlier(p);
+			if (earlier > 0)
 			{
-				Object sel = pick.getSelectedItem();
-				for (Skill s : Skills.TRAINABLE)
-				{
-					if (s.getName().equals(sel))
-					{
-						pointsActions.chooseNext(s);
-					}
-				}
-			});
-			card.add(pick);
-			card.add(Box.createVerticalStrut(3));
-			card.add(choose);
-		}
-		for (com.randommaxing.engine.PointsEngine.Unlock u : com.randommaxing.engine.PointsEngine.Unlock.values())
-		{
-			card.add(Box.createVerticalStrut(4));
-			boolean owned = p.getUnlocks().contains(u.name());
-			JButton b = UiKit.button(owned ? u.getTitle() + " \u2713" : u.getTitle() + " (" + u.getCost() + ")");
-			b.setToolTipText(u.getDescription());
-			b.setEnabled(!owned && p.getBalance() >= u.getCost());
-			b.addActionListener(e -> pointsActions.buy(u));
-			card.add(b);
+				card.add(stat("Earlier", UiKit.num(earlier)));
+			}
 		}
 		List<com.randommaxing.model.PointsState.PointsEntry> log = p.getLog();
 		if (!log.isEmpty())
 		{
-			card.add(Box.createVerticalStrut(6));
-			for (int i = log.size() - 1, n = 0; i >= 0 && n < 8; i--, n++)
+			card.add(UiKit.subHeader("Latest"));
+			for (int i = log.size() - 1, n = 0; i >= 0 && n < 5; i--, n++)
 			{
 				com.randommaxing.model.PointsState.PointsEntry e = log.get(i);
-				card.add(UiKit.statRow(e.getReason(), (e.getAmount() > 0 ? "+" : "") + e.getAmount(),
-					e.getAmount() > 0 ? new Color(90, 200, 90) : UiKit.TEXT));
+				JPanel row = new JPanel(new BorderLayout(6, 0));
+				row.setOpaque(false);
+				row.setBorder(BorderFactory.createEmptyBorder(3, 0, 3, 0));
+				JLabel reason = UiKit.label(e.getReason(), FontManager.getRunescapeFont(), UiKit.TEXT);
+				if (reason.getPreferredSize().width > REASON_WIDTH)
+				{
+					// Too long for one line: wrap it, so it doesn't run under the points.
+					reason.setText(UiKit.wrap(e.getReason(), REASON_WIDTH * 3 / 4));
+				}
+				row.add(reason, BorderLayout.CENTER);
+				JLabel amount = UiKit.label("+" + e.getAmount(), FontManager.getRunescapeFont(),
+					new Color(90, 200, 90));
+				amount.setVerticalAlignment(javax.swing.SwingConstants.TOP);
+				row.add(amount, BorderLayout.EAST);
+				card.add(row);
 			}
 		}
 		for (java.awt.Component c : card.getComponents())
@@ -192,23 +173,9 @@ final class StatsView extends JPanel
 			addBonusStats(snap.bonus.state);
 		}
 
-		add(UiKit.sectionHeader("Objectives by skill"));
-		JPanel bySkill = new JPanel(new java.awt.GridLayout(0, 4, 2, 2));
-		bySkill.setOpaque(false);
-		for (Skill s : Skills.TRAINABLE)
-		{
-			int c = st.getSkillObjectiveCounts().getOrDefault(s.name(), 0);
-			JLabel l = new JLabel(String.valueOf(c), icons.small(s), javax.swing.SwingConstants.LEFT);
-			l.setFont(FontManager.getRunescapeFont());
-			l.setForeground(c > 0 ? Color.WHITE : UiKit.MUTED);
-			l.setToolTipText(s.getName() + ": " + c + " objective" + (c == 1 ? "" : "s"));
-			bySkill.add(l);
-		}
-		JPanel bsWrap = new JPanel(new BorderLayout());
-		bsWrap.setOpaque(false);
-		bsWrap.add(bySkill, BorderLayout.NORTH);
-		UiKit.stretch(bsWrap);
-		add(bsWrap);
+		skills.update(snap);
+		UiKit.stretch(skills);
+		add(skills);
 
 		add(UiKit.sectionHeader("History"));
 		List<CompletedObjective> history = st.getHistory();
@@ -225,27 +192,6 @@ final class StatsView extends JPanel
 			add(historyRow(history.get(i), number));
 		}
 
-		add(Box.createVerticalStrut(12));
-		JButton reset = UiKit.danger("Reset\u2026");
-		reset.addActionListener(e ->
-		{
-			Object[] options = {"Delete my progress", "Reset everything", "Cancel"};
-			int answer = JOptionPane.showOptionDialog(this,
-				"<html><body style='width:260px'><b>Delete my progress</b>: this account's objectives, history, points, "
-					+ "bonus timers and Collection Log tracking. Settings stay.<br><br>"
-					+ "<b>Reset everything</b>: all settings back to default, and progress deleted for every account.<br><br>"
-					+ "Either way the setup shows again. This can't be undone.</body></html>",
-				"Random Maxing", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, options, options[2]);
-			if (answer == 0)
-			{
-				onReset.run();
-			}
-			else if (answer == 1)
-			{
-				onFullReset.run();
-			}
-		});
-		add(UiKit.buttonRow(reset));
 		revalidate();
 		repaint();
 	}
@@ -362,8 +308,16 @@ final class StatsView extends JPanel
 
 		JPanel iconsRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 0));
 		iconsRow.setOpaque(false);
+		int shown = 0;
 		for (String name : c.getSkills())
 		{
+			if (shown == HISTORY_ICONS && c.getSkills().size() > HISTORY_ICONS + 1)
+			{
+				// The rest are in the tooltip: more icons would run under the text beside them.
+				iconsRow.add(UiKit.label("+" + (c.getSkills().size() - shown), FontManager.getRunescapeSmallFont(), UiKit.MUTED));
+				break;
+			}
+			shown++;
 			try
 			{
 				Skill s = Skill.valueOf(name);

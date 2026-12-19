@@ -24,6 +24,8 @@ public class GeneratorSettings
 	 * it on from the "Smaller objectives at low levels" setting.
 	 */
 	public boolean levelScaling = false;
+	/** Set for "By level" sizes: XP amounts come from this table ({@link RandomRollSizes}); null otherwise. */
+	public XpTable xpTable;
 	public int minLevels = 1;
 	public int maxLevels = 3;
 

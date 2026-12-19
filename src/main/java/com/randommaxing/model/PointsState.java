@@ -1,32 +1,25 @@
 package com.randommaxing.model;
 
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
+import java.util.TreeMap;
 
-/** Slayer-style points: balance, totals, unlocks, a chosen next skill and recent transactions. */
+/** The points score: total, where it came from, totals per day and the latest gains. */
 public class PointsState
 {
 	public static final int LOG_LIMIT = 30;
 
-	private int balance;
+	/** Everything ever earned: the score. */
 	private int earned;
-	private int spent;
-	private Set<String> unlocks = new HashSet<>();
-	/** Skill name for the next objective, bought with points; null = none. */
-	private String chosenNext;
+	/** Points per source (PointsEngine.Source names); null in saves from before sources were kept. */
+	private Map<String, Integer> sources;
+	/** Points per day (yyyy-MM-dd), the latest ones. */
+	private TreeMap<String, Integer> days;
+	private String bestDay;
+	private int bestDayPoints;
 	private List<PointsEntry> log = new ArrayList<>();
-
-	public int getBalance()
-	{
-		return balance;
-	}
-
-	public void setBalance(int balance)
-	{
-		this.balance = balance;
-	}
 
 	public int getEarned()
 	{
@@ -38,33 +31,44 @@ public class PointsState
 		this.earned = earned;
 	}
 
-	public int getSpent()
+	public boolean hasSources()
 	{
-		return spent;
+		return sources != null;
 	}
 
-	public void setSpent(int spent)
+	public Map<String, Integer> getSources()
 	{
-		this.spent = spent;
-	}
-
-	public Set<String> getUnlocks()
-	{
-		if (unlocks == null)
+		if (sources == null)
 		{
-			unlocks = new HashSet<>();
+			sources = new HashMap<>();
 		}
-		return unlocks;
+		return sources;
 	}
 
-	public String getChosenNext()
+	public TreeMap<String, Integer> getDays()
 	{
-		return chosenNext;
+		if (days == null)
+		{
+			days = new TreeMap<>();
+		}
+		return days;
 	}
 
-	public void setChosenNext(String chosenNext)
+	/** The day with the most points (yyyy-MM-dd), or null. */
+	public String getBestDay()
 	{
-		this.chosenNext = chosenNext;
+		return bestDay;
+	}
+
+	public int getBestDayPoints()
+	{
+		return bestDayPoints;
+	}
+
+	public void setBestDay(String day, int points)
+	{
+		bestDay = day;
+		bestDayPoints = points;
 	}
 
 	public List<PointsEntry> getLog()
@@ -76,7 +80,7 @@ public class PointsState
 		return log;
 	}
 
-	/** One earn (+) or spend (-). */
+	/** One gain. */
 	public static class PointsEntry
 	{
 		private long at;

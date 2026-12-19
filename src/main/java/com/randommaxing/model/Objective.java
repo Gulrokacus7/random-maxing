@@ -22,6 +22,10 @@ public class Objective
 	private long assignedAt;
 	/** Logged-in time spent on this objective, flushed at logout, completion and shutdown. */
 	private long activeMillis;
+	/** For XP/hr: XP gained and time spent while counting, and the progress XP when the current stretch began. */
+	private long rateXp;
+	private long rateMillis;
+	private long rateMark;
 	/** Pathway id that generated this objective; null = Random Roll. */
 	private String pathway;
 	/** Difficulty label in effect when generated (pathways only). */
@@ -78,12 +82,30 @@ public class Objective
 		return activeMillis;
 	}
 
-	public void addActiveMillis(long millis)
+	/** Counting starts (again) at this progress: XP gained before it, like on another client, isn't in XP/hr. */
+	public void startStretch(long progressXp)
+	{
+		rateMark = progressXp;
+	}
+
+	/** Adds a stretch of logged-in time that ended at this progress. */
+	public void addStretch(long millis, long progressXp)
 	{
 		if (millis > 0)
 		{
 			activeMillis += millis;
+			rateMillis += millis;
+			rateXp += Math.max(0, progressXp - rateMark);
 		}
+		rateMark = progressXp;
+	}
+
+	/** XP per hour, with {@code liveMillis} of time not added yet; 0 in the first minute. */
+	public long xpPerHour(long progressXp, long liveMillis)
+	{
+		long millis = rateMillis + liveMillis;
+		long gained = rateXp + Math.max(0, progressXp - rateMark);
+		return millis < 60_000 ? 0 : Math.round(gained * 3_600_000.0 / millis);
 	}
 
 	public String getPathway()

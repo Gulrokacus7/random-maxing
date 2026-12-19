@@ -21,6 +21,8 @@ public class PathwaySettings
 	public int minXp = 50_000;
 	/** Smaller XP objectives for low-level skills (the shared table in XpScaling); the plugin sets it from config. */
 	public boolean levelScaling = false;
+	/** XP amounts by level, used while levelScaling is on. */
+	public com.randommaxing.engine.XpTable xpTable = com.randommaxing.engine.XpTable.DEFAULT;
 	public int maxXp = 250_000;
 	public int fixedLevels = 1;
 	public int minLevels = 1;

@@ -45,6 +45,31 @@ public class BonusState
 	{
 		acknowledgedId = id;
 	}
+
+	/** Farming Guild patches as you last saw them: patch name -> "value:epoch seconds". */
+	private Map<String, String> guildPatches;
+	/** The farming contract right now (worked out while you play, not saved). */
+	private transient FarmContract.Status contract;
+
+	public Map<String, String> getGuildPatches()
+	{
+		if (guildPatches == null)
+		{
+			guildPatches = new HashMap<>();
+		}
+		return guildPatches;
+	}
+
+	public FarmContract.Status getContract()
+	{
+		return contract;
+	}
+
+	public void setContract(FarmContract.Status contract)
+	{
+		this.contract = contract;
+	}
+
 	private String lastChallengeKind;
 	private int lastQuestId = -1;
 
@@ -307,6 +332,8 @@ public class BonusState
 		BonusState s = new BonusState();
 		s.runCount = new HashMap<>(getRunCount());
 		s.patchesKnown = new HashMap<>(getPatchesKnown());
+		s.guildPatches = new HashMap<>(getGuildPatches());
+		s.contract = contract;
 		s.current = current == null ? null : current.copy();
 		for (BonusObjective b : getQueue())
 		{

@@ -33,6 +33,10 @@ public class BonusObjective
 	/** Same, for the second part (birdhouses in a herb + birdhouse run). */
 	private long lastPlantAt2;
 
+	/** Farming contracts: the crop asked for, and whether it's ready to hand in. */
+	private String crop;
+	private boolean handIn;
+
 	/** A run with an unknown patch count finishes this long after your last planting. */
 	public static final long LEARN_FINISH_MS = 10 * 60_000L;
 
@@ -68,6 +72,37 @@ public class BonusObjective
 		return b;
 	}
 
+	/** A farming contract at its current step. */
+	static BonusObjective contract(FarmContract.Status c, long now)
+	{
+		BonusObjective b = new BonusObjective();
+		b.kind = BonusKind.FARM_CONTRACT;
+		b.trigger = BonusTrigger.READY;
+		b.required = 1;
+		b.offeredAt = now;
+		b.id = newId(b.kind, now);
+		b.contractStep(c);
+		return b;
+	}
+
+	void contractStep(FarmContract.Status c)
+	{
+		crop = c.crop;
+		handIn = c.step == FarmContract.Step.HAND_IN;
+		title = "Farming contract: " + c.text;
+	}
+
+	void contractHandedIn()
+	{
+		done = required;
+		title = "Farming contract" + (crop == null ? "" : " (" + crop + ")");
+	}
+
+	boolean isHandIn()
+	{
+		return handIn;
+	}
+
 	/** "plant 5 herb patches", or "plant all your herb patches" when the count isn't known yet. */
 	private static String what(RunType t, int n)
 	{
@@ -85,7 +120,7 @@ public class BonusObjective
 	/** Brings a run's counts down to what's possible (4 birdhouses, 10 herb patches...) and retitles it. */
 	void capPatches()
 	{
-		if (getCategory() != BonusCategory.TIMED)
+		if (runs().isEmpty())
 		{
 			return;
 		}
@@ -260,6 +295,10 @@ public class BonusObjective
 			int need = targetXp - startXp;
 			return need <= 0 ? 1 : Math.max(0, Math.min(1, (Skills.xp(xp, Skill.valueOf(skill)) - startXp) / (double) need));
 		}
+		if (kind == BonusKind.FARM_CONTRACT && handIn && done < required)
+		{
+			return 0.9;
+		}
 		if (isLearning())
 		{
 			return done + done2 > 0 ? 0.5 : 0;
@@ -281,6 +320,10 @@ public class BonusObjective
 		if (kind == BonusKind.RAID || kind == BonusKind.COMBAT_TASK || kind == BonusKind.QUEST)
 		{
 			return done >= required ? "Done" : "Not yet";
+		}
+		if (kind == BonusKind.FARM_CONTRACT)
+		{
+			return done >= 1 ? "Done" : handIn ? "Ready to hand in" : crop == null ? "No contract" : "In progress";
 		}
 		if (kind == BonusKind.HESPORI_RUN)
 		{
@@ -321,7 +364,7 @@ public class BonusObjective
 	 */
 	boolean resetGrown(BonusState st, long now)
 	{
-		if (getCategory() != BonusCategory.TIMED)
+		if (runs().isEmpty())
 		{
 			return false;
 		}
@@ -397,6 +440,8 @@ public class BonusObjective
 		b.id = id;
 		b.questId = questId;
 		b.questName = questName;
+		b.crop = crop;
+		b.handIn = handIn;
 		b.started = started;
 		return b;
 	}

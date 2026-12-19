@@ -19,12 +19,13 @@ import net.runelite.client.ui.PluginPanel;
 import net.runelite.client.ui.components.materialtabs.MaterialTab;
 import net.runelite.client.ui.components.materialtabs.MaterialTabGroup;
 
-/** Sidebar panel: title and tabs (Home / Paths / Skills / Stats / Log). Updated only via {@link #update}. */
+/** Sidebar panel: title and tabs (Home / Paths / Log / Stats / Settings). Updated only via {@link #update}. */
 public class RandomMaxingPanel extends PluginPanel
 {
 	private final ObjectiveView objectiveView;
-	private final SkillsView skillsView;
 	private final StatsView statsView;
+	private final SettingsView settingsView;
+	private final Runnable onShowSettings;
 	private final PathwaysView pathwaysView;
 	private final CollectionLogView logView;
 	private final JLabel subtitle;
@@ -47,9 +48,9 @@ public class RandomMaxingPanel extends PluginPanel
 		SkillIcons icons = new SkillIcons(iconManager);
 		objectiveView = new ObjectiveView(icons, onNext, onReroll, logActions, itemIcons);
 		logView = new CollectionLogView(logActions, itemIcons);
-		skillsView = new SkillsView(icons);
-		statsView = new StatsView(icons, onReset);
-		pathwaysView = new PathwaysView(icons, onSwitch);
+		statsView = new StatsView(icons);
+		settingsView = new SettingsView(onReset);
+		pathwaysView = new PathwaysView(onSwitch);
 
 		JPanel header = new JPanel(new BorderLayout());
 		header.setOpaque(false);
@@ -64,16 +65,18 @@ public class RandomMaxingPanel extends PluginPanel
 		display.setOpaque(false);
 		MaterialTabGroup tabs = new MaterialTabGroup(display);
 		tabs.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
-		// The tabs don't fit the default flow layout at sidebar width; use one even row.
-		tabs.setLayout(new java.awt.GridLayout(1, 0, 0, 0));
+		// The tabs don't fit the default flow layout at sidebar width; use one row.
+		tabs.setLayout(new TabRow());
 		MaterialTab objectiveTab = tab("Home", tabs, scroll(objectiveView));
 		tabs.addTab(objectiveTab);
 		MaterialTab pathsTab = tab("Paths", tabs, scroll(pathwaysView));
 		tabs.addTab(pathsTab);
 		objectiveView.setOnShowPaths(() -> tabs.select(pathsTab));
-		tabs.addTab(tab("Skills", tabs, scroll(skillsView)));
-		tabs.addTab(tab("Stats", tabs, scroll(statsView)));
 		tabs.addTab(tab("Log", tabs, scroll(logView)));
+		tabs.addTab(tab("Stats", tabs, scroll(statsView)));
+		MaterialTab settingsTab = tab("Settings", tabs, scroll(settingsView));
+		tabs.addTab(settingsTab);
+		onShowSettings = () -> tabs.select(settingsTab);
 		tabs.select(objectiveTab);
 
 		JPanel top = new JPanel(new BorderLayout());
@@ -84,6 +87,44 @@ public class RandomMaxingPanel extends PluginPanel
 		add(top, BorderLayout.NORTH);
 		add(display, BorderLayout.CENTER);
 		update(PanelSnapshot.loggedOut());
+	}
+
+	/** Switches to the Settings tab. */
+	public void showSettings()
+	{
+		onShowSettings.run();
+	}
+
+	/** One row across the panel: each tab gets its label's width plus an equal share of what's left. */
+	private static final class TabRow extends java.awt.GridLayout
+	{
+		TabRow()
+		{
+			super(1, 0, 0, 0);
+		}
+
+		@Override
+		public void layoutContainer(java.awt.Container parent)
+		{
+			java.awt.Insets in = parent.getInsets();
+			int n = parent.getComponentCount();
+			int width = parent.getWidth() - in.left - in.right;
+			int wanted = 0;
+			for (java.awt.Component c : parent.getComponents())
+			{
+				wanted += c.getPreferredSize().width;
+			}
+			int x = 0;
+			int used = 0;
+			for (int i = 0; i < n; i++)
+			{
+				java.awt.Component c = parent.getComponent(i);
+				used += c.getPreferredSize().width;
+				int right = used + (width - wanted) * (i + 1) / n;
+				c.setBounds(in.left + x, in.top, right - x, parent.getHeight() - in.top - in.bottom);
+				x = right;
+			}
+		}
 	}
 
 	/** Five tabs share ~225px: the small font keeps every label whole. */
@@ -146,8 +187,8 @@ public class RandomMaxingPanel extends PluginPanel
 			subtitle.setText(snap.maxed ? "Maxed!" : done + " objective" + (done == 1 ? "" : "s") + " completed");
 		}
 		objectiveView.update(snap);
-		skillsView.update(snap);
 		statsView.update(snap);
+		settingsView.update(snap);
 		pathwaysView.update(snap);
 		logView.update(snap);
 	}
@@ -254,13 +295,6 @@ public class RandomMaxingPanel extends PluginPanel
 		g.setTransform(t);
 	}
 
-	/** Points buttons (skip, choose next skill, unlocks). */
-	public void setPointsActions(PointsActions a)
-	{
-		objectiveView.setPointsActions(a);
-		statsView.setPointsActions(a);
-	}
-
 	public void setPathSetupHandler(java.util.function.Consumer<PathSetup> onSetup)
 	{
 		pathwaysView.setOnSetup(onSetup);
@@ -285,7 +319,13 @@ public class RandomMaxingPanel extends PluginPanel
 
 	public void setFullReset(Runnable r)
 	{
-		statsView.setOnFullReset(r);
+		settingsView.setOnFullReset(r);
+	}
+
+	/** Settings and run timers changed on the Settings tab. */
+	public void setSettingsActions(SettingsActions a)
+	{
+		settingsView.setActions(a);
 	}
 
 	/** "Start tracking now" on the bonus card. */

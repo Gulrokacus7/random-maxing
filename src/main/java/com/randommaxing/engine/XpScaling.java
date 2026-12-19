@@ -7,7 +7,8 @@ import net.runelite.api.Experience;
  * The one place XP objective sizes come from (pathways and XP bursts). Picks a range from the skill's
  * level (or virtual level past 99), draws one target from it, and applies the caps.
  *
- * <p>To rebalance, edit the tables below; nothing else needs to change.
+ * <p>To rebalance, edit the tables below; nothing else needs to change. Players can replace them with
+ * their own {@link XpTable}.
  *
  * <pre>
  * Before 99 (by current real level)     After 99 (by virtual level, maxed skills only)
@@ -71,6 +72,7 @@ public final class XpScaling
 	}
 
 	private final Random rng;
+	private XpTable table = XpTable.DEFAULT;
 	private int last = -1;
 
 	public XpScaling(Random rng)
@@ -78,7 +80,13 @@ public final class XpScaling
 		this.rng = rng;
 	}
 
-	/** The range for a skill with {@code xp}: by real level below 99, by virtual level from 99 on. */
+	/** The player's own table, or the built-in one. */
+	public void setTable(XpTable table)
+	{
+		this.table = table == null ? XpTable.DEFAULT : table;
+	}
+
+	/** The built-in range for a skill with {@code xp}: by real level below 99, by virtual level from 99 on. */
 	public static Range rangeFor(int xp)
 	{
 		if (xp >= Skills.MAX_XP)
@@ -114,13 +122,13 @@ public final class XpScaling
 	 */
 	public int target(int xp, double size)
 	{
-		return capped(xp, draw(rangeFor(xp), size));
+		return capped(xp, draw(table.rangeFor(xp), size));
 	}
 
 	/** An XP burst: the same level range with its top cut to {@code factor}, capped. */
 	public int burst(int xp, double factor)
 	{
-		return capped(xp, draw(rangeFor(xp).scaled(factor), 1.0));
+		return capped(xp, draw(table.rangeFor(xp).scaled(factor), 1.0));
 	}
 
 	/** One draw from a range, scaled by {@code size}, rounded to a tidy number. */

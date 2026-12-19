@@ -76,7 +76,7 @@ public class PanelPreview
 		{
 			Objective o = gen.generate(gs, xp, st.getRecentSkills(), System.currentTimeMillis() - 3_600_000L * (20 - i));
 			ProgressionService.assign(st, o);
-			o.addActiveMillis(600_000 + rng.nextInt(3_000_000));
+			o.addStretch(600_000 + rng.nextInt(3_000_000), o.getProgressXp(xp));
 			for (ObjectiveTask t : o.getTasks())
 			{
 				xp.put(t.getSkill(), Math.max(xp.get(t.getSkill()), t.getTargetXp()));
@@ -89,7 +89,7 @@ public class PanelPreview
 		xp.put(Skill.AGILITY, 5_000_000 + 48_250);
 		ObjectiveTask agility = new ObjectiveTask(Skill.AGILITY, 5_000_000, 5_125_000, 0);
 		ProgressionService.assign(st, new Objective(ObjectiveType.XP_RANGE, "Gain 125,000 XP", Collections.singletonList(agility), 1, false, 0));
-		st.getCurrent().addActiveMillis(1_740_000);
+		st.getCurrent().addStretch(1_740_000, st.getCurrent().getProgressXp(xp));
 		renderAll(icons, snapshot(st, xp, false), out, "single");
 
 		// Multi-skill challenge.
@@ -135,17 +135,34 @@ public class PanelPreview
 		duo.setPathway("HARMONIZED");
 		duo.setDifficulty("Hard");
 		duo.setTag("Linked to Mining");
-		duo.addActiveMillis(1_500_000);
+		duo.addStretch(1_500_000, duo.getProgressXp(xp));
 		st5.setCurrent(duo);
 		renderOne(new ObjectiveView(icons, () -> { }, () -> { }), snapshot(st5, xp, false), new File(out, "pathway-objective.png"));
-		PathwaysView pv = new PathwaysView(icons, (a2, b2) -> { });
+		PathwaysView pv = new PathwaysView((a2, b2) -> { });
 		pv.update(withOptions(snapshot(st5, xp, false)));
 		paintNatural(pv, new File(out, "paths-tab.png"));
 		String was = st5.getActivePathway();
 		st5.setActivePathway("SKILLING_CLOGS");
-		PathwaysView pvc = new PathwaysView(icons, (a2, b2) -> { });
+		PathwaysView pvc = new PathwaysView((a2, b2) -> { });
 		pvc.update(withOptions(snapshot(st5, xp, false)));
 		paintNatural(pvc, new File(out, "paths-tab-clog.png"));
+		st5.setActivePathway(null);
+		for (com.randommaxing.engine.Difficulty d : new com.randommaxing.engine.Difficulty[]{
+			com.randommaxing.engine.Difficulty.CUSTOM, com.randommaxing.engine.Difficulty.TABLE})
+		{
+			PanelSnapshot roll = withOptions(snapshot(st5, xp, false));
+			roll.paths.options.put("difficulty", d);
+			PathwaysView pvr = new PathwaysView((a2, b2) -> { });
+			pvr.update(roll);
+			paintNatural(pvr, new File(out, "paths-roll-" + d.name().toLowerCase() + ".png"));
+		}
+		XpTableEditor editor = new XpTableEditor("", t -> { }, () -> { });
+		editor.load("1-50: 5-6");
+		Dimension size = editor.getPreferredSize();
+		editor.setSize(size);
+		layout(editor);
+		layout(editor);
+		paint(editor, size.width, size.height, new File(out, "xp-table.png"));
 		st5.setActivePathway(was);
 		SetupWizard pw = new SetupWizard(new FirstRun(), xp, x -> { }, () -> { }, true);
 		for (int i = 0; i < SetupWizard.PATH_STEPS.length; i++)
@@ -193,12 +210,71 @@ public class PanelPreview
 		bs.getCompletedByKind().put("QUEST", 2);
 		bs.getSnoozedByKind().put("HERB_RUN", 2);
 		bs.getIgnoredByKind().put("RAID", 1);
+		com.randommaxing.engine.PointsEngine.earn(st5.getPoints(), 15, com.randommaxing.engine.PointsEngine.Source.BONUS,
+			"Bonus: Herb + birdhouse run: plant 10 herb patches and set 4 birdhouses", bnow);
+		com.randommaxing.engine.PointsEngine.earn(st5.getPoints(), 50, com.randommaxing.engine.PointsEngine.Source.STREAK, "Objective (streak 20)", bnow);
 		PanelSnapshot bsnap = snapshot(st5, xp, false);
 		bsnap.bonus = new BonusPanelData(true, bs, bnow, 15);
+		BonusPanelData waiting = new BonusPanelData(true, new com.randommaxing.bonus.BonusState(), bnow, 15);
+		waiting.settings = new com.randommaxing.bonus.BonusSettings();
+		waiting.settings.timed = true;
+		waiting.settings.kinds = java.util.EnumSet.of(com.randommaxing.bonus.BonusKind.HERB_RUN, com.randommaxing.bonus.BonusKind.BIRDHOUSE_RUN,
+			com.randommaxing.bonus.BonusKind.FARM_AND_BIRDHOUSE);
+		waiting.state.getReadyAt().put("HERB", bnow + 240_000);
+		waiting.state.getReadyAt().put("BIRDHOUSE", bnow - 1000);
+		waiting.state.getReadyAt().put("TREE", bnow + 5_760_000);
+		BonusPanelData normal = bsnap.bonus;
+		bsnap.bonus = waiting;
+		renderOne(new ObjectiveView(icons, () -> { }, () -> { }), bsnap, new File(out, "bonus-waiting.png"));
+		bsnap.bonus = normal;
 		renderOne(new ObjectiveView(icons, () -> { }, () -> { }), bsnap, new File(out, "bonus-card.png"));
-		StatsView bstats = new StatsView(icons, () -> { });
+		StatsView bstats = new StatsView(icons);
 		bstats.update(bsnap);
 		paintNatural(bstats, new File(out, "bonus-stats.png"));
+		for (String k : new String[]{"bonusOverlay", "chatMessage", "notify", "autoNext", "showXpRate", "bonusTimedEnabled", "bonusHerbRuns",
+			"bonusTreeRuns", "bonusBirdhouseRuns", "bonusRunsTogether", "bonusChallengesEnabled", "bonusQuests", "bonusSkillBursts", "bonusBetween"})
+		{
+			bsnap.settings.put(k, true);
+		}
+		bsnap.settings.put("bonusHerbPatches", 10);
+		bsnap.settings.put("logMode", com.randommaxing.clog.LogMode.COMBINED);
+		bsnap.settings.put("logCombinedChance", 25);
+		bsnap.settings.put("bonusBox", com.randommaxing.bonus.BonusBoxMode.SEPARATE);
+		bsnap.settings.put("glowColor", com.randommaxing.bonus.GlowColor.RED);
+		bsnap.settings.put("glowStrength", com.randommaxing.bonus.GlowStrength.BRIGHT);
+		bsnap.settings.put("bonusGroupingMinutes", 30);
+		bsnap.settings.put("bonusChallengeFrequency", 5);
+		bsnap.settings.put("bonusBurstSize", 25);
+		for (Skill s : Skills.TRAINABLE)
+		{
+			bsnap.settings.put("enable" + s.getName(), s != Skill.SAILING);
+		}
+		bsnap.settings.put("maxedSkills", com.randommaxing.MaxedSkills.CHOSEN);
+		bsnap.settings.put("maxedChosen", EnumSet.of(Skill.ATTACK));
+		for (String k : new String[]{"bankLoadouts", "loadoutMain", "loadoutBonus", "collectionLog", "logChat", "logNotify", "markUnsyncedPages"})
+		{
+			bsnap.settings.put(k, true);
+		}
+		com.randommaxing.loadout.Loadout herb = new com.randommaxing.loadout.Loadout("Herb run");
+		herb.getLinks().add("BONUS:HERB_RUN");
+		herb.put(952, "Spade", 1);
+		herb.put(5343, "Seed dibber", 1);
+		herb.put(5295, "Ranarr seed", 8);
+		herb.put(21483, "Ultracompost", 8);
+		com.randommaxing.loadout.Loadout fish = new com.randommaxing.loadout.Loadout("Fishing");
+		bsnap.loadouts = java.util.Arrays.asList(herb, fish);
+		LoadoutEditor le = new LoadoutEditor(herb, l -> { }, () -> { }, () -> { });
+		Dimension leSize = le.getPreferredSize();
+		le.setSize(leSize);
+		layout(le);
+		layout(le);
+		paint(le, leSize.width, leSize.height, new File(out, "loadout-editor.png"));
+		SettingsView settings = new SettingsView(() -> { });
+		bsnap.fine = SettingsViewTest.fine(bsnap.settings);
+		settings.update(bsnap);
+		paintNatural(settings, new File(out, "settings-tab.png"));
+		settings.openAdvanced();
+		paintNatural(settings, new File(out, "settings-advanced.png"));
 		wd.pathway = "SKILLING_CLOGS";
 		wd.clogScope = com.randommaxing.clog.SkillClogScope.ONE_ACTIVITY;
 		wz.show(3);
@@ -236,6 +312,45 @@ public class PanelPreview
 			og.dispose();
 			javax.imageio.ImageIO.write(img, "png", new File(out, ack ? "bonus-box-ack.png" : "bonus-box.png"));
 		}
+		int gx = 0;
+		java.awt.image.BufferedImage glows = new java.awt.image.BufferedImage(660, 110, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+		java.awt.Graphics2D gg = glows.createGraphics();
+		gg.setColor(new java.awt.Color(70, 90, 50));
+		gg.fillRect(0, 0, 660, 110);
+		for (com.randommaxing.bonus.GlowStrength strength : com.randommaxing.bonus.GlowStrength.values())
+		{
+			com.randommaxing.bonus.BonusOverlay.View v = new com.randommaxing.bonus.BonusOverlay.View("Timed activity",
+				"Herb + birdhouse run: plant 10 herb patches and set 4 birdhouses", "0/10 herbs", false);
+			v.glowColor = com.randommaxing.bonus.GlowColor.RED;
+			v.glowStrength = strength;
+			// Draw near the top of the pulse.
+			while (Math.sin(System.currentTimeMillis() / 300.0) < 0.9)
+			{
+				Thread.sleep(10);
+			}
+			java.awt.Graphics2D one = (java.awt.Graphics2D) gg.create();
+			one.translate(15 + 220 * gx++, 10);
+			new com.randommaxing.bonus.BonusOverlay(() -> v).render(one);
+			one.dispose();
+		}
+		gg.dispose();
+		javax.imageio.ImageIO.write(glows, "png", new File(out, "glow-red.png"));
+		java.util.Map<com.randommaxing.bonus.GuildCrops.Patch, com.randommaxing.bonus.FarmContract.Seen> seen = new java.util.EnumMap<>(com.randommaxing.bonus.GuildCrops.Patch.class);
+		int[][] guild = {{0, 33}, {1, 60}, {2, 3}, {3, 28}, {6, 14}};
+		for (int[] g : guild)
+		{
+			seen.put(com.randommaxing.bonus.GuildCrops.Patch.values()[g[0]], new com.randommaxing.bonus.FarmContract.Seen(g[1], bnow));
+		}
+		com.randommaxing.bonus.BonusState cs = new com.randommaxing.bonus.BonusState();
+		com.randommaxing.bonus.BonusSettings cset = new com.randommaxing.bonus.BonusSettings();
+		cset.timed = true;
+		com.randommaxing.bonus.FarmContract.update(cset, cs, com.randommaxing.bonus.FarmContract.status(46, false, true, seen, m -> 31, bnow), bnow, 1, new java.util.HashSet<>());
+		com.randommaxing.bonus.BonusEngine.refresh(cset, cs, xp, bnow, 1, new java.util.HashSet<>());
+		PanelSnapshot csnap = snapshot(st5, xp, false);
+		csnap.bonus = new BonusPanelData(true, cs, bnow, 15);
+		ObjectiveView cview = new ObjectiveView(icons, () -> { }, () -> { });
+		cview.openGuildPatches();
+		renderOne(cview, csnap, new File(out, "contract-card.png"));
 		PanelSnapshot cd = snapshot(st5, xp, false);
 		cd.state.setCurrent(null);
 		cd.clogDone = new ClogDoneData(java.util.Arrays.asList("Agility", "Fishing"));
@@ -249,14 +364,11 @@ public class PanelPreview
 		list.setForeground(java.awt.Color.WHITE);
 		list.setSelectedIndex(1);
 		paintNatural(list, new File(out, "pathway-menu.png"));
-		StatsView sv5 = new StatsView(icons, () -> { });
+		StatsView sv5 = new StatsView(icons);
 		st5.getPathwayCompleted().put("HARMONIZED", 4);
 		st5.getPathwayXp().put("HARMONIZED", 512_000L);
 		sv5.update(snapshot(st5, xp, false));
 		paintNatural(sv5, new File(out, "pathway-stats.png"));
-		SkillsView skv5 = new SkillsView(icons);
-		skv5.update(snapshot(st5, xp, false));
-		paintNatural(skv5, new File(out, "pathway-skills.png"));
 
 		// Collection Log tab with sample data.
 		{
@@ -332,6 +444,14 @@ public class PanelPreview
 		o.put("pathwayDifficulty", com.randommaxing.pathway.PathwayDifficulty.CUSTOM);
 		o.put("skillsPerAssignment", 1);
 		o.put("multiSkillCount", 3);
+		o.put("levelScaledXp", true);
+		o.put("minXp", 50_000);
+		o.put("maxXp", 250_000);
+		o.put("minLevels", 1);
+		o.put("maxLevels", 3);
+		o.put("fixedIncrement", com.randommaxing.engine.FixedIncrement.XP_50K);
+		o.put("fixedLevels", 1);
+		o.put("xpTable", "");
 		o.put("skillClogScope", com.randommaxing.clog.SkillClogScope.values()[0]);
 		o.put("skillClogPets", false);
 		o.put("skillClogRare", false);
@@ -366,10 +486,7 @@ public class PanelPreview
 	private static void renderAll(SkillIcons icons, PanelSnapshot snap, File out, String name) throws Exception
 	{
 		renderOne(new ObjectiveView(icons, () -> { }, () -> { }), snap, new File(out, name + "-objective.png"));
-		SkillsView sv = new SkillsView(icons);
-		sv.update(snap);
-		paintNatural(sv, new File(out, name + "-skills.png"));
-		StatsView stv = new StatsView(icons, () -> { });
+		StatsView stv = new StatsView(icons);
 		stv.update(snap);
 		paintNatural(stv, new File(out, name + "-stats.png"));
 	}
@@ -386,10 +503,12 @@ public class PanelPreview
 		holder.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		holder.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 10, 10, 10));
 		holder.add(c, java.awt.BorderLayout.NORTH);
-		holder.setSize(new Dimension(PluginPanel.PANEL_WIDTH + 20, 2000));
+		// The scroll bar takes some of the width in the client.
+		int width = PluginPanel.PANEL_WIDTH + 20 - 9;
+		holder.setSize(new Dimension(width, 2000));
 		layout(holder);
 		int h = c.getPreferredSize().height + 20;
-		paint(holder, PluginPanel.PANEL_WIDTH + 20, h, file);
+		paint(holder, width, h, file);
 	}
 
 	private static void layout(java.awt.Component c)

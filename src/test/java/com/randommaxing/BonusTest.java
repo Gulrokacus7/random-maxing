@@ -113,6 +113,66 @@ public class BonusTest
 	}
 
 	@Test
+	public void cropsAreReadyOnTheAccountsFarmingTick()
+	{
+		// From a real account: offset 31, last herb planted 20:20:57, Time Tracking says done at 21:29.
+		long planted = 1797643257287L;
+		BonusState st = new BonusState();
+		BonusEngine.onPlant(st, RunType.HERB, "Ranarr seed", planted, 30 * MIN, 31);
+		assertEquals(Long.valueOf(1797647340000L), st.getReadyAt().get("HERB"));
+
+		for (RunType t : new RunType[]{RunType.HERB, RunType.TREE, RunType.FRUIT_TREE, RunType.HESPORI})
+		{
+			BonusState a = new BonusState();
+			BonusEngine.onPlant(a, t, null, planted, 30 * MIN, 31);
+			long early = planted + t.getDefaultMinutes() * MIN - a.getReadyAt().get(t.name());
+			assertTrue(t + " at most one tick sooner", early >= 0 && early < t.getTickMinutes() * MIN);
+			assertEquals(t + " on a tick", 0, (a.getReadyAt().get(t.name()) + 31 * MIN) % (t.getTickMinutes() * MIN));
+		}
+
+		// Birdhouses run from when they're seeded; an unknown offset keeps the full growth time.
+		BonusState b = new BonusState();
+		BonusEngine.onPlant(b, RunType.BIRDHOUSE, null, planted, 30 * MIN, 31);
+		assertEquals(Long.valueOf(planted + 50 * MIN), b.getReadyAt().get("BIRDHOUSE"));
+		BonusEngine.onPlant(b, RunType.HERB, "Ranarr seed", planted, 30 * MIN, TimedActivities.UNKNOWN_OFFSET);
+		assertEquals(Long.valueOf(planted + 80 * MIN), b.getReadyAt().get("HERB"));
+	}
+
+	@Test
+	public void timersCanBeEdited()
+	{
+		BonusState st = new BonusState();
+		BonusSettings s = timed();
+		java.util.Set<String> session = new java.util.HashSet<>();
+		long now = 10_000 * MIN;
+
+		// Time left, then ready now: offered, even after being ignored.
+		BonusEngine.setReadyIn(st, RunType.TREE, 45, now, session);
+		assertEquals(Long.valueOf(now + 45 * MIN), st.getReadyAt().get("TREE"));
+		assertNull(refresh(s, st, now));
+		session.add("TREE");
+		BonusEngine.setReadyIn(st, RunType.TREE, 0, now, session);
+		assertTrue(session.isEmpty());
+		assertEquals(BonusKind.TREE_RUN, refresh(s, st, now).getKind());
+
+		// "I just did it" keeps the crop's growth time, removes the run on show and pays nothing.
+		st.getCycleMs().put("TREE", 480 * MIN);
+		BonusEngine.setJustDone(st, RunType.TREE, now, TimedActivities.UNKNOWN_OFFSET, session);
+		assertNull(st.getCurrent());
+		assertEquals(0, st.getCompleted());
+		assertEquals(Long.valueOf(now + 480 * MIN), st.getReadyAt().get("TREE"));
+		assertNull(refresh(s, st, now + 479 * MIN));
+		assertNotNull(refresh(s, st, now + 480 * MIN));
+
+		// Cleared: nothing until the next planting.
+		BonusEngine.clearTimer(st, RunType.TREE, now + 480 * MIN, session);
+		assertNull(st.getCurrent());
+		assertNull(refresh(s, st, now + 5000 * MIN));
+		BonusEngine.onPlant(st, RunType.TREE, "Magic sapling", now + 5000 * MIN);
+		assertEquals(Long.valueOf(now + 5480 * MIN), st.getReadyAt().get("TREE"));
+	}
+
+	@Test
 	public void groupedPlantingsAreOneRunReadyWithTheSlowestPatch()
 	{
 		BonusState st = new BonusState();
@@ -131,7 +191,7 @@ public class BonusTest
 
 		// Planted well after the window: a new run with its own timer.
 		BonusEngine.onPlant(st, RunType.TREE, "Oak sapling", ten + 600 * MIN);
-		assertEquals(Long.valueOf(ten + 800 * MIN), st.getReadyAt().get("TREE"));
+		assertEquals(Long.valueOf(ten + 760 * MIN), st.getReadyAt().get("TREE"));
 
 		// The window can be set.
 		BonusState st2 = new BonusState();
@@ -248,20 +308,25 @@ public class BonusTest
 		assertEquals(BonusKind.FARM_AND_BIRDHOUSE, b.getKind());
 		assertTrue(st.getQueue().isEmpty());
 
-		// Combined only (single runs off): still comes up when both are ready.
-		BonusSettings only = timed();
-		only.kinds = EnumSet.of(BonusKind.FARM_AND_BIRDHOUSE);
+		// Also when they were planted hours apart.
 		BonusState st2 = new BonusState();
 		BonusEngine.onPlant(st2, RunType.HERB, "Ranarr seed", 0);
 		BonusEngine.onPlant(st2, RunType.BIRDHOUSE, null, 300 * MIN);
-		assertNull(refresh(only, st2, 320 * MIN));
-		assertEquals(BonusKind.FARM_AND_BIRDHOUSE, refresh(only, st2, 350 * MIN).getKind());
+		assertNull(refresh(s, st2, 320 * MIN));
+		assertEquals(RunType.BIRDHOUSE, TimedActivities.waitsFor(st2, s, RunType.HERB, 320 * MIN));
+		assertNull("that one is still growing itself", TimedActivities.waitsFor(st2, s, RunType.BIRDHOUSE, 90 * MIN));
+		assertEquals(BonusKind.FARM_AND_BIRDHOUSE, refresh(s, st2, 350 * MIN).getKind());
 
-		// Planted hours apart with singles on: separate trips, so each comes up on its own.
+		// Not timed together, or with birdhouses off: each on its own.
+		BonusSettings apart = timed();
+		BonusSettings herbsOnly = timed();
+		herbsOnly.kinds = EnumSet.of(BonusKind.HERB_RUN, BonusKind.FARM_AND_BIRDHOUSE);
+		assertFalse(herbsOnly.allows(BonusKind.FARM_AND_BIRDHOUSE));
 		BonusState st3 = new BonusState();
 		BonusEngine.onPlant(st3, RunType.HERB, "Ranarr seed", 0);
 		BonusEngine.onPlant(st3, RunType.BIRDHOUSE, null, 300 * MIN);
-		assertEquals(BonusKind.HERB_RUN, refresh(s, st3, 100 * MIN).getKind());
+		assertEquals(BonusKind.HERB_RUN, refresh(herbsOnly, st3.copy(), 100 * MIN).getKind());
+		assertEquals(BonusKind.HERB_RUN, refresh(apart, st3, 100 * MIN).getKind());
 	}
 
 	@Test

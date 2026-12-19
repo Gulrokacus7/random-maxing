@@ -356,18 +356,6 @@ final class ObjectiveView extends JPanel
 		});
 		card.add(fullWidth(reroll));
 
-		// Paid skip: keeps the streak, like a Slayer points skip.
-		int balance = snap.state.getPoints().getBalance();
-		JButton skip = UiKit.button("Skip for " + com.randommaxing.engine.PointsEngine.SKIP_COST + " points (keeps streak)");
-		skip.setToolTipText("You have " + balance + " points");
-		skip.setEnabled(balance >= com.randommaxing.engine.PointsEngine.SKIP_COST);
-		skip.addActionListener(e -> pointsActions.skip());
-		card.add(Box.createVerticalStrut(4));
-		card.add(fullWidth(skip));
-		String chosen = snap.state.getPoints().getChosenNext();
-		card.add(Box.createVerticalStrut(4));
-		card.add(UiKit.small("Points: " + UiKit.num(balance) + (chosen == null ? "" : " \u00b7 next skill: " + Skill.valueOf(chosen).getName())));
-
 		UiKit.stretch(card);
 		return card;
 	}
@@ -428,6 +416,9 @@ final class ObjectiveView extends JPanel
 		card.add(row("XP to max", UiKit.num(remaining), Color.WHITE));
 		card.add(row("Objectives completed", UiKit.num(snap.state.getTotalCompleted()), Color.WHITE));
 		card.add(row("Current streak", String.valueOf(snap.state.getCurrentStreak()), Color.WHITE));
+		com.randommaxing.model.PointsState points = snap.state.getPoints();
+		int today = com.randommaxing.engine.PointsEngine.lastDays(points, 1, System.currentTimeMillis());
+		card.add(row("Points", UiKit.num(points.getEarned()) + (today > 0 ? " (+" + UiKit.num(today) + " today)" : ""), Color.WHITE));
 		UiKit.stretch(card);
 		return card;
 	}
@@ -557,13 +548,6 @@ final class ObjectiveView extends JPanel
 	}
 
 	/** Card for the current Collection Log objective, shared by Home and the Log tab. */
-	private PointsActions pointsActions = PointsActions.NONE;
-
-	void setPointsActions(PointsActions a)
-	{
-		pointsActions = a == null ? PointsActions.NONE : a;
-	}
-
 	private java.util.function.Consumer<com.randommaxing.bonus.BonusAction> onBonusAction = a -> { };
 	private java.util.function.IntConsumer onHunt = id -> { };
 	private Runnable onStartRuns = () -> { };
@@ -605,22 +589,31 @@ final class ObjectiveView extends JPanel
 		com.randommaxing.bonus.BonusState st = snap.bonus.state;
 		com.randommaxing.bonus.BonusObjective b = st.getCurrent();
 		long now = snap.bonus.now;
-		java.util.List<String> timers = new java.util.ArrayList<>();
+		java.util.List<String[]> timers = new java.util.ArrayList<>();
+		com.randommaxing.bonus.BonusSettings on = snap.bonus.settings;
 		for (com.randommaxing.bonus.RunType t : com.randommaxing.bonus.RunType.values())
 		{
 			Long ready = st.getReadyAt().get(t.name());
-			if (ready != null)
+			if (ready != null && (on == null || on.allows(com.randommaxing.bonus.BonusKind.forRun(t))))
 			{
 				long left = ready - now;
 				String crop = t == com.randommaxing.bonus.RunType.HERB ? "Herbs" : t == com.randommaxing.bonus.RunType.TREE ? "Trees"
 					: t == com.randommaxing.bonus.RunType.BIRDHOUSE ? "Birdhouses" : t == com.randommaxing.bonus.RunType.HESPORI ? "Hespori"
 					: "Fruit trees";
 				Long snoozed = st.getSnoozedUntil().get(t.name());
-				timers.add(crop + (left > 0 ? " in " + UiKit.duration(left)
-					: snoozed != null && snoozed > now ? " ready (snoozed " + UiKit.duration(snoozed - now) + ")" : " ready"));
+				com.randommaxing.bonus.RunType waits = on == null ? null : com.randommaxing.bonus.TimedActivities.waitsFor(st, on, t, now);
+				timers.add(new String[]{crop, left > 0 ? UiKit.duration(left)
+					: snoozed != null && snoozed > now ? "snoozed " + UiKit.duration(snoozed - now)
+					: waits != null ? "waiting for " + (waits == com.randommaxing.bonus.RunType.HERB ? "herbs" : "birdhouses") : "ready"});
 			}
 		}
-		if (b == null && timers.isEmpty() && st.getQueue().isEmpty())
+		com.randommaxing.bonus.FarmContract.Status contract = st.getContract();
+		if (contract != null && (contract.step == com.randommaxing.bonus.FarmContract.Step.GROWING
+			|| contract.step == com.randommaxing.bonus.FarmContract.Step.BUSY))
+		{
+			timers.add(new String[]{"Contract", contract.text + ", " + UiKit.duration(Math.max(0, contract.readyAt - now))});
+		}
+		if (b == null && timers.isEmpty() && st.getQueue().isEmpty() && contract == null)
 		{
 			// Nothing to show yet: say what starts it, so an empty panel doesn't look broken.
 			if (snap.bonus.timedOn)
@@ -668,7 +661,8 @@ final class ObjectiveView extends JPanel
 				card.add(CollectionLogView.row("Progress", progress));
 			}
 			card.add(CollectionLogView.bar((long) Math.round(b.fraction(snap.xp) * 1000), 1000));
-			long cycle = 0;
+			boolean farmContract = b.getKind() == com.randommaxing.bonus.BonusKind.FARM_CONTRACT;
+			long cycle = farmContract ? com.randommaxing.bonus.FarmContract.SNOOZE_MS : 0;
 			if (timed)
 			{
 				long readySince = 0;
@@ -709,7 +703,8 @@ final class ObjectiveView extends JPanel
 
 			JButton snooze = UiKit.smallButton(timed ? "Snooze " + UiKit.duration(cycle) : "Snooze");
 			snooze.setToolTipText(timed
-				? UiKit.tooltip("Snooze", "Not now. It comes back after one growth cycle if the run is still waiting. "
+				? UiKit.tooltip("Snooze", (farmContract ? "Not now. It comes back in an hour. "
+					: "Not now. It comes back after one growth cycle if the run is still waiting. ")
 					+ "Your planting times aren't changed. No points, not a dismissal.")
 				: UiKit.tooltip("Snooze", "Not now. Another challenge can turn up later, but not this kind straight away. "
 					+ "No points, not a dismissal."));
@@ -760,9 +755,69 @@ final class ObjectiveView extends JPanel
 		if (!timers.isEmpty())
 		{
 			card.add(Box.createVerticalStrut(4));
-			card.add(CollectionLogView.text(String.join(" \u00b7 ", timers), UiKit.TEXT));
+			JPanel rows = new JPanel(new GridLayout(0, 1, 0, 2));
+			rows.setOpaque(false);
+			rows.setAlignmentX(0f);
+			for (String[] t : timers)
+			{
+				JPanel row = new JPanel(new java.awt.BorderLayout(6, 0));
+				row.setOpaque(false);
+				row.add(UiKit.label(t[0], FontManager.getRunescapeSmallFont(), UiKit.MUTED), java.awt.BorderLayout.WEST);
+				row.add(UiKit.label(t[1], FontManager.getRunescapeSmallFont(), t[1].equals("ready") ? UiKit.ACTIVE : UiKit.TEXT),
+					java.awt.BorderLayout.EAST);
+				rows.add(row);
+			}
+			rows.setMaximumSize(new Dimension(Integer.MAX_VALUE, rows.getPreferredSize().height));
+			card.add(rows);
+		}
+		if (contract != null)
+		{
+			addGuildPatches(card, contract, now);
 		}
 		add(card);
+	}
+
+	private boolean guildOpen;
+
+	/** What's in each Farming Guild patch, folded away until clicked. */
+	private void addGuildPatches(JPanel card, com.randommaxing.bonus.FarmContract.Status c, long now)
+	{
+		JPanel list = new JPanel(new GridLayout(0, 1, 0, 2));
+		list.setOpaque(false);
+		list.setAlignmentX(0f);
+		for (com.randommaxing.bonus.FarmContract.PatchInfo p : c.patches)
+		{
+			boolean ready = p.readyAt > 0 && p.readyAt <= now;
+			String text = p.readyAt == 0 ? p.text : p.text + (ready ? ", ready" : ", " + UiKit.duration(p.readyAt - now));
+			JPanel row = new JPanel(new java.awt.BorderLayout(6, 0));
+			row.setOpaque(false);
+			row.add(UiKit.label(p.label, FontManager.getRunescapeSmallFont(), p.forContract ? UiKit.GOLD : UiKit.MUTED),
+				java.awt.BorderLayout.WEST);
+			row.add(UiKit.label(text, FontManager.getRunescapeSmallFont(), ready ? UiKit.ACTIVE : UiKit.TEXT),
+				java.awt.BorderLayout.EAST);
+			list.add(row);
+		}
+		list.setMaximumSize(new Dimension(Integer.MAX_VALUE, list.getPreferredSize().height));
+		list.setVisible(guildOpen);
+		JButton toggle = UiKit.smallButton(guildOpen ? "Guild patches \u25B4" : "Guild patches \u25BE");
+		toggle.setToolTipText(UiKit.tooltip("Guild patches",
+			"What's growing in the Farming Guild. A crop that's ready can finish your next contract straight away."));
+		toggle.addActionListener(e ->
+		{
+			guildOpen = !guildOpen;
+			list.setVisible(guildOpen);
+			toggle.setText(guildOpen ? "Guild patches \u25B4" : "Guild patches \u25BE");
+			card.revalidate();
+		});
+		card.add(Box.createVerticalStrut(4));
+		card.add(UiKit.buttonsRow(toggle));
+		card.add(Box.createVerticalStrut(3));
+		card.add(list);
+	}
+
+	void openGuildPatches()
+	{
+		guildOpen = true;
 	}
 
 	private boolean confirm(String text)

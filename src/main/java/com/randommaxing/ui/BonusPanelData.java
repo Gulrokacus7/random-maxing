@@ -16,6 +16,9 @@ public class BonusPanelData
 	public final boolean timedOn;
 	public final boolean challengesOn;
 
+	/** The bonus settings, for which timers to show; null = all of them. */
+	public com.randommaxing.bonus.BonusSettings settings;
+
 	public BonusPanelData(boolean enabled, BonusState state, long now, int points)
 	{
 		this(enabled, state, now, points, true, false);
