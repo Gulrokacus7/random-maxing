@@ -3,6 +3,7 @@ package com.randommaxing.bonus;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -238,10 +239,87 @@ public final class TimedActivities
 		return ready != null && ready > now && s.allows(BonusKind.FARM_AND_BIRDHOUSE) ? other : null;
 	}
 
+	/** When a run comes up, with its snooze; 0 = not known, or ignored for now. */
+	private static long comesUp(BonusState st, String key, Long ready, long mainKey, Set<String> session)
+	{
+		Long ignoredFor = st.getIgnoredForObjective().get(key);
+		if (ready == null || session.contains(key) || (ignoredFor != null && ignoredFor == mainKey))
+		{
+			return 0;
+		}
+		return Math.max(ready, st.getSnoozedUntil().getOrDefault(key, 0L));
+	}
+
+	/**
+	 * The timed activities that aren't open yet but come up within {@code minutes}, soonest first, as a
+	 * short note: "Ready soon: herbs in 25m, trees in 40m". Null when there are none.
+	 */
+	public static String soon(BonusSettings s, BonusState st, int minutes, long now, long mainKey, Set<String> session)
+	{
+		if (!s.timed || minutes <= 0)
+		{
+			return null;
+		}
+		Set<RunType> covered = EnumSet.noneOf(RunType.class);
+		boolean contractOpen = false;
+		for (BonusObjective b : st.open())
+		{
+			covered.addAll(b.runs());
+			contractOpen |= b.getKind() == BonusKind.FARM_CONTRACT;
+		}
+		List<Object[]> found = new ArrayList<>();
+		long herbs = comesUp(st, RunType.HERB.name(), st.getReadyAt().get(RunType.HERB.name()), mainKey, session);
+		long birds = comesUp(st, RunType.BIRDHOUSE.name(), st.getReadyAt().get(RunType.BIRDHOUSE.name()), mainKey, session);
+		if (s.allows(BonusKind.FARM_AND_BIRDHOUSE) && st.getReadyAt().containsKey(RunType.HERB.name())
+			&& st.getReadyAt().containsKey(RunType.BIRDHOUSE.name())
+			&& !covered.contains(RunType.HERB) && !covered.contains(RunType.BIRDHOUSE))
+		{
+			// They come up together, once the slower one is ready.
+			covered.add(RunType.HERB);
+			covered.add(RunType.BIRDHOUSE);
+			if (herbs > 0 && birds > 0)
+			{
+				found.add(new Object[]{Math.max(herbs, birds), "herbs + birdhouses"});
+			}
+		}
+		for (RunType t : RunType.values())
+		{
+			BonusKind k = BonusKind.forRun(t);
+			if (k != null && s.allows(k) && !covered.contains(t))
+			{
+				String name = t == RunType.HERB ? "herbs" : t == RunType.BIRDHOUSE ? "birdhouses" : t == RunType.TREE ? "trees"
+					: t == RunType.FRUIT_TREE ? "fruit trees" : "Hespori";
+				found.add(new Object[]{comesUp(st, t.name(), st.getReadyAt().get(t.name()), mainKey, session), name});
+			}
+		}
+		FarmContract.Status c = st.getContract();
+		if (c != null && !contractOpen && s.allows(BonusKind.FARM_CONTRACT) && c.step != FarmContract.Step.NONE)
+		{
+			found.add(new Object[]{comesUp(st, BonusKind.FARM_CONTRACT.name(), c.readyAt, mainKey, session), "farming contract"});
+		}
+		for (Map.Entry<String, Long> g : st.getGuildTimers().entrySet())
+		{
+			found.add(new Object[]{comesUp(st, BonusKind.GUILD_PATCHES.name(), g.getValue(), mainKey, session), "guild " + g.getKey()});
+		}
+		found.removeIf(f -> (long) f[0] <= now || (long) f[0] > now + minutes * 60_000L);
+		if (found.isEmpty())
+		{
+			return null;
+		}
+		found.sort(java.util.Comparator.comparingLong(f -> (long) f[0]));
+		List<String> parts = new ArrayList<>();
+		for (Object[] f : found)
+		{
+			long m = ((long) f[0] - now + 59_999) / 60_000;
+			parts.add(f[1] + " in " + (m < 60 ? m + "m" : m % 60 == 0 ? m / 60 + "h" : m / 60 + "h " + m % 60 + "m"));
+		}
+		return "Ready soon: " + String.join(", ", parts);
+	}
+
 	/** Snooze: not offered again for one full growth cycle. Planting times are left alone. */
 	static void snooze(BonusState st, BonusObjective b, long now)
 	{
-		if (b.getKind() == BonusKind.FARM_CONTRACT)
+		if (b.getKind() == BonusKind.FARM_CONTRACT || b.getKind() == BonusKind.GUILD_PATCHES)
 		{
 			st.getSnoozedUntil().put(b.getKind().name(), now + FarmContract.SNOOZE_MS);
 		}

@@ -603,4 +603,34 @@ public class LoadoutTest
 			}
 		}
 	}
+
+	@Test
+	public void everyOpenBonusGetsItsOwnLineAndItems()
+	{
+		Loadout herbs = of(2, 3);
+		Loadout contract = of(3, 4);
+		LoadoutView v = LoadoutView.ofAll(Collections.singleton(of(1, 2)),
+			Arrays.asList(Collections.singleton(herbs), Collections.<Loadout>emptyList(), Collections.singleton(contract)));
+		assertEquals("the one without items has its line", 3, v.sections().size());
+		assertTrue(v.sections().get(1).isEmpty());
+		assertEquals(1, v.sections().get(0).line);
+		assertEquals(3, v.sections().get(1).line);
+		assertEquals(4, v.sections().get(2).line);
+		LoadoutView one = LoadoutView.ofAll(Collections.<Loadout>emptyList(), Arrays.asList(null, null, Collections.singleton(contract)));
+		assertEquals("only the picked one", 1, one.sections().size());
+		assertEquals("still knows which bonus it is", 2, one.sections().get(0).index);
+		List<Integer> spots = v.spots(LoadoutItem::getId);
+		assertEquals(Arrays.asList(1, 2), spots.subList(0, 2));
+		assertEquals(Arrays.asList(2, 3), spots.subList(16, 18));
+		assertEquals("in both bonuses, shown in both", Arrays.asList(3, 4), spots.subList(40, 42));
+		assertEquals(4, v.itemsAt(41).get(1).getId());
+		assertEquals(1, v.itemsAt(0).get(0).getId());
+		// Moving the one in the second bonus leaves the first alone.
+		assertTrue(v.move(3, 40, 44, false));
+		List<Integer> after = LoadoutView.ofAll(Collections.<Loadout>emptyList(),
+			Arrays.asList(Collections.singleton(herbs), Collections.singleton(contract))).spots(LoadoutItem::getId);
+		assertEquals(Arrays.asList(2, 3), after.subList(8, 10));
+		assertEquals(3, (int) after.get(28));
+		assertFalse("not into another bonus", v.move(4, 41, 17, false));
+	}
 }

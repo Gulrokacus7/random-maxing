@@ -838,6 +838,13 @@ public interface RandomMaxingConfig extends Config
 		return com.randommaxing.bonus.GlowStrength.NORMAL;
 	}
 
+	@ConfigItem(keyName = "bonusSoonMinutes", name = "Ready soon note", position = 8, hidden = true,
+		description = "While a bonus is on show, also mention runs that will be ready within this many minutes. 0 = off.")
+	default int bonusSoonMinutes()
+	{
+		return 60;
+	}
+
 	// Before 1.2 one "bonusEnabled" switch covered both systems; RandomMaxingPlugin moves it to the two switches below.
 
 	@ConfigItem(keyName = "bonusTimedEnabled", name = "Timed activities", position = 0, hidden = true,
@@ -881,6 +888,41 @@ public interface RandomMaxingConfig extends Config
 	default boolean bonusFarmContracts()
 	{
 		return false;
+	}
+
+	@ConfigItem(keyName = "bonusGuildPatches", name = "Guild patches", position = 4, hidden = true,
+		description = "Remind me when the Farming Guild patches I picked are ready")
+	default boolean bonusGuildPatches()
+	{
+		return false;
+	}
+
+	@ConfigItem(keyName = "bonusGuildPatchList", name = "Guild patches to follow", position = 4, hidden = true,
+		description = "Which Farming Guild patches to follow")
+	default java.util.Set<com.randommaxing.bonus.GuildCrops.Patch> bonusGuildPatchList()
+	{
+		return com.randommaxing.bonus.GuildPatches.CHOICES;
+	}
+
+	@ConfigItem(keyName = "bonusGuildRegrow", name = "Guild patches to follow as they regrow", position = 4, hidden = true,
+		description = "Guild patches to bring up each time they're full again, not only when newly grown")
+	default java.util.Set<com.randommaxing.bonus.GuildCrops.Patch> bonusGuildRegrow()
+	{
+		return com.randommaxing.bonus.GuildPatches.REGROWS;
+	}
+
+	@ConfigItem(keyName = "bonusContractWithRuns", name = "Farming contracts with my runs", position = 4, hidden = true,
+		description = "A contract waits and comes up beside the next farm or birdhouse run")
+	default boolean bonusContractWithRuns()
+	{
+		return false;
+	}
+
+	@ConfigItem(keyName = "bonusGuildWithRuns", name = "Guild patches with my runs", position = 4, hidden = true,
+		description = "Ready guild patches wait and come up beside the next farm or birdhouse run")
+	default boolean bonusGuildWithRuns()
+	{
+		return true;
 	}
 
 	@ConfigItem(keyName = "bonusBirdhouseRuns", name = "Birdhouse runs", position = 4, hidden = true,

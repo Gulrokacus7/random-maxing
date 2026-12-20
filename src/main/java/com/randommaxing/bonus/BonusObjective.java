@@ -37,6 +37,10 @@ public class BonusObjective
 	private String crop;
 	private boolean handIn;
 
+	/** Farming Guild patches: the ones still to do, and the ones done. */
+	private java.util.List<String> guildLeft;
+	private java.util.List<String> guildDone;
+
 	/** A run with an unknown patch count finishes this long after your last planting. */
 	public static final long LEARN_FINISH_MS = 10 * 60_000L;
 
@@ -72,6 +76,30 @@ public class BonusObjective
 		return b;
 	}
 
+	/**
+	 * A herb run or a birdhouse run already under way becomes the two together, keeping what's been done.
+	 * {@code other} is the other run if it was open too, else null.
+	 */
+	static BonusObjective join(BonusObjective one, BonusObjective other, int patches, int birdhouses, long now)
+	{
+		BonusObjective herbs = one.kind == BonusKind.HERB_RUN ? one : other;
+		BonusObjective birds = one.kind == BonusKind.BIRDHOUSE_RUN ? one : other;
+		BonusObjective b = farmAndBirdhouse(one.trigger, herbs != null ? herbs.required : patches,
+			birds != null ? birds.required : birdhouses, now);
+		if (herbs != null)
+		{
+			b.done = herbs.done;
+			b.lastPlantAt = herbs.lastPlantAt;
+		}
+		if (birds != null)
+		{
+			b.done2 = birds.done;
+			b.lastPlantAt2 = birds.lastPlantAt;
+		}
+		b.started = one.started;
+		return b;
+	}
+
 	/** A farming contract at its current step. */
 	static BonusObjective contract(FarmContract.Status c, long now)
 	{
@@ -83,6 +111,63 @@ public class BonusObjective
 		b.id = newId(b.kind, now);
 		b.contractStep(c);
 		return b;
+	}
+
+	/** Farming Guild patches that are ready. */
+	static BonusObjective guildPatches(java.util.List<String> ready, long now)
+	{
+		BonusObjective b = new BonusObjective();
+		b.kind = BonusKind.GUILD_PATCHES;
+		b.trigger = BonusTrigger.READY;
+		b.offeredAt = now;
+		b.id = newId(b.kind, now);
+		b.guildLeft = new java.util.ArrayList<>();
+		b.guildDone = new java.util.ArrayList<>();
+		b.guildAdd(ready);
+		return b;
+	}
+
+	/** The patches still to do (a copy). */
+	java.util.List<String> guildLeft()
+	{
+		return guildLeft == null ? new java.util.ArrayList<>() : new java.util.ArrayList<>(guildLeft);
+	}
+
+	void guildAdd(java.util.List<String> ready)
+	{
+		for (String p : ready)
+		{
+			if (!guildLeft.contains(p) && !guildDone.contains(p))
+			{
+				guildLeft.add(p);
+			}
+		}
+		guildCount();
+	}
+
+	void guildDone(String p)
+	{
+		guildLeft.remove(p);
+		guildDone.add(p);
+		guildCount();
+	}
+
+	void guildDrop(String p)
+	{
+		guildLeft.remove(p);
+		guildCount();
+	}
+
+	private void guildCount()
+	{
+		done = guildDone.size();
+		required = done + guildLeft.size();
+		java.util.List<String> names = new java.util.ArrayList<>();
+		for (String p : guildLeft.isEmpty() ? guildDone : guildLeft)
+		{
+			names.add(GuildPatches.name(GuildCrops.Patch.valueOf(p)));
+		}
+		title = "Farming Guild patches: " + String.join(", ", names);
 	}
 
 	void contractStep(FarmContract.Status c)
@@ -347,6 +432,22 @@ public class BonusObjective
 		done2++;
 	}
 
+	/** You said this part of the run is finished. Returns true if none of its plantings were seen. */
+	boolean markDone(RunType part, long now)
+	{
+		if (kind == BonusKind.FARM_AND_BIRDHOUSE && part == RunType.BIRDHOUSE)
+		{
+			done2 = Math.max(done2, required2);
+			boolean unseen = lastPlantAt2 == 0;
+			lastPlantAt2 = unseen ? now : lastPlantAt2;
+			return unseen;
+		}
+		done = Math.max(done, required);
+		boolean unseen = lastPlantAt == 0;
+		lastPlantAt = unseen ? now : lastPlantAt;
+		return unseen;
+	}
+
 	void plantedAt(long now)
 	{
 		lastPlantAt = now;
@@ -442,6 +543,8 @@ public class BonusObjective
 		b.questName = questName;
 		b.crop = crop;
 		b.handIn = handIn;
+		b.guildLeft = guildLeft == null ? null : new java.util.ArrayList<>(guildLeft);
+		b.guildDone = guildDone == null ? null : new java.util.ArrayList<>(guildDone);
 		b.started = started;
 		return b;
 	}

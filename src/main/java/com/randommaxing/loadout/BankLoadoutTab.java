@@ -98,6 +98,9 @@ public class BankLoadoutTab
 	private static final int ITEMS_X = 51;
 	private static final int SPOT_W = 48;
 	private static final int SPOT_H = 36;
+	/** The line above a bonus, and the button on it that goes through the bonuses. */
+	private static final int LINE_W = SPOT_W * LoadoutView.PER_ROW - 16;
+	private static final int FLIP_W = 52;
 	private static final int ORANGE = 0xFF981F;
 	private static final int WHITE = 0xFFFFFF;
 	private static final int GOLD = 0xFFC828;
@@ -109,8 +112,8 @@ public class BankLoadoutTab
 		/** The loadouts, or null while logged out. */
 		LoadoutState loadouts();
 
-		/** The bonus on show, or null. */
-		BonusObjective bonus();
+		/** The open bonuses, the main one first. */
+		List<BonusObjective> bonuses();
 
 		/** Skills of the main objective. */
 		Collection<Skill> mainSkills();
@@ -176,6 +179,9 @@ public class BankLoadoutTab
 	/** {@link #NOW}, a box's link, or null when our view isn't open. */
 	private String view;
 	private LoadoutView content;
+	/** The open bonuses, in the order they show, and the id of the only one to show (null = all of them). */
+	private List<BonusObjective> bonuses = Collections.emptyList();
+	private String onlyBonus;
 	private List<Integer> spots = Collections.emptyList();
 	/** Loadout item to the bank item standing for it. */
 	private Map<Integer, Integer> shown = Collections.emptyMap();
@@ -777,8 +783,20 @@ public class BankLoadoutTab
 		LoadoutState st = host.loadouts();
 		if (NOW.equals(view))
 		{
-			content = LoadoutView.of(host.showMain() ? LoadoutLinks.forSkills(st, host.mainSkills()) : Collections.emptyList(),
-				host.showBonus() ? LoadoutLinks.forBonus(st, host.bonus()) : Collections.emptyList());
+			List<BonusObjective> open = new ArrayList<>(host.showBonus() ? host.bonuses() : Collections.emptyList());
+			if (open.stream().allMatch(b -> LoadoutLinks.forBonus(st, b).stream().allMatch(l -> l.getItems().isEmpty())))
+			{
+				// Bonus items aren't used at all: no lines for them.
+				open.clear();
+			}
+			bonuses = open;
+			if (open.stream().noneMatch(b -> b.getId() != null && b.getId().equals(onlyBonus)))
+			{
+				// It's finished or snoozed: back to all of them.
+				onlyBonus = null;
+			}
+			content = LoadoutView.ofAll(host.showMain() ? LoadoutLinks.forSkills(st, host.mainSkills()) : Collections.emptyList(),
+				open.stream().map(b -> onlyBonus == null || onlyBonus.equals(b.getId()) ? LoadoutLinks.forBonus(st, b) : null).collect(Collectors.toList()));
 		}
 		else
 		{
@@ -855,7 +873,7 @@ public class BankLoadoutTab
 			return null;
 		}
 		Integer id = itemManager.canonicalize(bankItem);
-		for (LoadoutItem i : spot < v.bonusStart() ? v.main : v.bonus)
+		for (LoadoutItem i : v.itemsAt(spot))
 		{
 			if (id.equals(shown.get(i.getId())))
 			{
@@ -878,13 +896,23 @@ public class BankLoadoutTab
 		int x = at.getX() + ITEMS_X;
 		int top = at.getY() - lowered;
 		boolean now = !setup && NOW.equals(view) && content != null;
-		int line = now ? content.lineRow() : -1;
-		int lineY = at.getY() + line * SPOT_H - items.getScrollY();
-		boolean lineShows = line >= 0 && lineY >= at.getY() && lineY + SPOT_H <= at.getY() + items.getHeight();
-		BonusObjective bonus = now ? host.bonus() : null;
+		// The lines in sight: their place, and the bonus under each.
+		Map<Integer, Integer> lines = new LinkedHashMap<>();
+		if (now)
+		{
+			for (LoadoutView.Section s : content.sections())
+			{
+				int lineY = at.getY() + s.line * SPOT_H - items.getScrollY();
+				if (s.index < bonuses.size() && lineY >= at.getY() && lineY + SPOT_H <= at.getY() + items.getHeight())
+				{
+					lines.put(lineY, s.index);
+				}
+			}
+		}
 
-		List<Object> look = new ArrayList<>(Arrays.asList(setup, hide, view, x, top, width, lineShows ? lineY : -1,
-			now && content.isEmpty(), now ? new HashSet<>(host.mainSkills()) : null, bonus == null ? null : bonus.getTitle()));
+		List<Object> look = new ArrayList<>(Arrays.asList(setup, hide, view, x, top, width, lines, onlyBonus,
+			now && content.isEmpty(), now ? new HashSet<>(host.mainSkills()) : null,
+			now ? bonuses.stream().map(BankLoadoutTab::name).collect(Collectors.toList()) : null));
 		if (setup)
 		{
 			st.getLoadouts().forEach(l -> look.add(l.copy()));
@@ -908,21 +936,76 @@ public class BankLoadoutTab
 					.setXTextAlignment(WidgetTextAlignment.CENTER);
 			}
 		}
-		else if (now && content.isEmpty())
+		else if (now && content.isEmpty() && content.sections().isEmpty())
 		{
 			String skills = host.mainSkills().stream().map(Skill::getName).collect(Collectors.joining(" or "));
 			text("Nothing set up for " + (skills.isEmpty() ? "this objective" : skills) + " yet. Right-click the dice and choose Set up.",
 				x, at.getY() + 10, width, SPOT_H, WHITE, FontID.PLAIN_12);
 		}
-		else if (lineShows)
+		else
 		{
-			Widget w = next(rects, usedRects++, WidgetType.RECTANGLE);
-			w.setFilled(true);
-			w.setTextColor(ORANGE);
-			w.setOpacity(120);
-			place(w, x, lineY + 10, SPOT_W * LoadoutView.PER_ROW - 16, 1);
-			text(bonus == null ? "Bonus" : "Bonus: " + bonus.getTitle().split(": ")[0], x, lineY + 14, width, 16, ORANGE, FontID.PLAIN_12);
+			int first = now && !content.sections().isEmpty() ? content.sections().get(0).index : -1;
+			lines.forEach((lineY, index) ->
+			{
+				Widget w = next(rects, usedRects++, WidgetType.RECTANGLE);
+				w.setFilled(true);
+				w.setTextColor(ORANGE);
+				w.setOpacity(120);
+				place(w, x, lineY + 10, LINE_W, 1);
+				boolean none = content.sections().stream().anyMatch(s -> s.index == index && s.isEmpty());
+				text("Bonus: " + name(bonuses.get(index)) + (none ? " (no items set up yet)" : ""), x, lineY + 14, LINE_W - FLIP_W, 16, ORANGE, FontID.PLAIN_12);
+				if (index == first && bonuses.size() > 1)
+				{
+					flipButton(x + LINE_W - FLIP_W, lineY + 14);
+				}
+			});
 		}
+	}
+
+	/** "Herb + birdhouse run" */
+	private static String name(BonusObjective b)
+	{
+		return b.getTitle().split(": ")[0];
+	}
+
+	/** Goes through the bonuses: all of them, then each by itself. Right-click to pick one. */
+	private void flipButton(int x, int y)
+	{
+		int at = -1;
+		for (int i = 0; i < bonuses.size(); i++)
+		{
+			at = bonuses.get(i).getId() != null && bonuses.get(i).getId().equals(onlyBonus) ? i : at;
+		}
+		int next = at + 1 < bonuses.size() ? at + 1 : -1;
+		List<String> options = new ArrayList<>();
+		options.add(next < 0 ? "Show all bonuses" : "Show only " + name(bonuses.get(next)));
+		List<Integer> picks = new ArrayList<>(Collections.singletonList(next));
+		for (int i = -1; i < bonuses.size() && options.size() < 9; i++)
+		{
+			if (i != next && i != at)
+			{
+				options.add(i < 0 ? "Show all bonuses" : "Show only " + name(bonuses.get(i)));
+				picks.add(i);
+			}
+		}
+		Widget w = next(rects, usedRects++, WidgetType.RECTANGLE);
+		w.setFilled(true);
+		w.setTextColor(WHITE);
+		w.setOpacity(225);
+		w.setNoClickThrough(true);
+		w.setName("");
+		List<BonusObjective> shownNow = bonuses;
+		actions(w, n ->
+		{
+			if (n >= 0 && n < picks.size())
+			{
+				onlyBonus = picks.get(n) < 0 ? null : shownNow.get(picks.get(n)).getId();
+				refresh();
+			}
+		}, options.toArray(new String[0]));
+		place(w, x, y, FLIP_W, 16);
+		text(at < 0 ? "All " + bonuses.size() : (at + 1) + " of " + bonuses.size(), x, y, FLIP_W, 16, WHITE, FontID.PLAIN_11)
+			.setXTextAlignment(WidgetTextAlignment.CENTER);
 	}
 
 	/** True in setup with no box open, unless the player wants to see the bank to drag things from it. */
@@ -1122,6 +1205,8 @@ public class BankLoadoutTab
 				return ItemID.HESPORI_SEED;
 			case FARM_CONTRACT:
 				return ItemID.SEEDBOX;
+			case GUILD_PATCHES:
+				return ItemID.SPADE;
 			case FARM_AND_BIRDHOUSE:
 				return ItemID.BIRDHOUSE_OAK;
 			case RAID:

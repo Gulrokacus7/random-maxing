@@ -47,6 +47,10 @@ public final class BonusOverlay extends Overlay
 		public final String title;
 		public final String progress;
 		public final boolean acknowledged;
+		/** The other activities that are ready too: title and progress of each. */
+		public List<String[]> more = Collections.emptyList();
+		/** "Ready soon: herbs in 25m", or null. */
+		public String soon;
 		/** The glow of a new bonus. */
 		public GlowColor glowColor = GlowColor.GOLD;
 		public GlowStrength glowStrength = GlowStrength.NORMAL;
@@ -78,6 +82,7 @@ public final class BonusOverlay extends Overlay
 
 	static final int WIDTH = 190;
 	private static final int PAD = 6;
+	private static final int GAP = 4;
 	private static final int ICON = 28;
 	private static final int SKILL = 16;
 	private static final Color BG = new Color(30, 30, 30, 215);
@@ -135,7 +140,19 @@ public final class BonusOverlay extends Overlay
 
 		int skillW = v.skillIcons.isEmpty() ? 0 : Math.min(3, v.skillIcons.size()) * (SKILL + 2) + 2;
 		List<String> mainLines = v.mainTitle == null ? Collections.emptyList() : wrap(v.mainTitle, big, inner - skillW);
-		List<String> bonusLines = v.category == null ? Collections.emptyList() : wrap(v.title, big, inner);
+		List<List<String>> bonusTitles = new ArrayList<>();
+		List<String> bonusProgress = new ArrayList<>();
+		if (v.category != null)
+		{
+			bonusTitles.add(wrap(v.title, big, inner));
+			bonusProgress.add(v.progress);
+			for (String[] m : v.more)
+			{
+				bonusTitles.add(wrap(m[0], big, inner));
+				bonusProgress.add(m[1]);
+			}
+		}
+		List<String> soonLines = v.category == null || v.soon == null ? Collections.emptyList() : wrap(v.soon, small, inner);
 		int perRow = Math.max(1, inner / (ICON + 2));
 		int iconRows = v.icons.isEmpty() ? 0 : (v.icons.size() + perRow - 1) / perRow;
 
@@ -147,8 +164,12 @@ public final class BonusOverlay extends Overlay
 		}
 		if (v.category != null)
 		{
-			h += (v.mainTitle != null ? 8 : 0) + small.getHeight() + bonusLines.size() * big.getHeight() + small.getHeight()
-				+ (v.glowing() ? small.getHeight() : 0);
+			h += (v.mainTitle != null ? 8 : 0) + small.getHeight() + (v.glowing() ? small.getHeight() : 0);
+			for (List<String> t : bonusTitles)
+			{
+				h += t.size() * big.getHeight() + small.getHeight();
+			}
+			h += (bonusTitles.size() - 1) * GAP + (soonLines.isEmpty() ? 0 : GAP + soonLines.size() * small.getHeight());
 		}
 		h += PAD;
 
@@ -226,15 +247,29 @@ public final class BonusOverlay extends Overlay
 				g.drawLine(PAD, y, WIDTH - PAD, y);
 				y += 5;
 			}
-			y = header(g, small, "BONUS \u00b7 " + v.category.toUpperCase(), y);
-			y = lines(g, big, bonusLines, GOLD, y, PAD);
-			g.setFont(FontManager.getRunescapeSmallFont());
-			g.setColor(Color.WHITE);
-			g.drawString(v.progress, PAD, y + small.getAscent());
-			y += small.getHeight();
+			y = header(g, small, v.more.isEmpty() ? "BONUS \u00b7 " + v.category.toUpperCase() : "BONUS \u00b7 " + bonusTitles.size() + " READY", y);
+			for (int i = 0; i < bonusTitles.size(); i++)
+			{
+				y = lines(g, big, bonusTitles.get(i), GOLD, y + (i > 0 ? GAP : 0), PAD);
+				g.setFont(FontManager.getRunescapeSmallFont());
+				g.setColor(Color.WHITE);
+				g.drawString(bonusProgress.get(i), PAD, y + small.getAscent());
+				y += small.getHeight();
+			}
+			Color quiet = v.glowing() && v.glowStrength.fill > 0 ? Color.WHITE : MUTED;
+			if (!soonLines.isEmpty())
+			{
+				y += GAP;
+				g.setColor(quiet);
+				for (String l : soonLines)
+				{
+					g.drawString(l, PAD, y + small.getAscent());
+					y += small.getHeight();
+				}
+			}
 			if (v.glowing())
 			{
-				g.setColor(v.glowStrength.fill > 0 ? Color.WHITE : MUTED);
+				g.setColor(quiet);
 				g.drawString("Click to stop the glow", PAD, y + small.getAscent());
 			}
 		}

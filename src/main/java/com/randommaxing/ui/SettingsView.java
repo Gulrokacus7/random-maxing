@@ -155,11 +155,22 @@ final class SettingsView extends JPanel
 		check(card, s, "bonusTimedEnabled", "Remind me when they're ready", null);
 		if (on(s, "bonusTimedEnabled"))
 		{
+			soonField(card, s);
 			card.add(UiKit.subHeader("Runs"));
 			Set<RunType> used = EnumSet.noneOf(RunType.class);
 			for (BonusKind k : SetupWizard.TIMED_ORDER)
 			{
-				check(card, s, k.getConfigKey(), k.getLabel(), k == BonusKind.FARM_CONTRACT ? "What to plant for Guildmaster Jane, when it's ready, and when to hand it in." : null);
+				check(card, s, k.getConfigKey(), k.getLabel(), k == BonusKind.FARM_CONTRACT ? "What to plant for Guildmaster Jane, when it's ready, and when to hand it in."
+					: k == BonusKind.GUILD_PATCHES ? "Farming Guild patches you pick, when they're ready. The herb patch is part of your herb run." : null);
+				if (k == BonusKind.FARM_CONTRACT && on(s, k.getConfigKey()))
+				{
+					withRuns(card, s, "bonusContractWithRuns", "Show it with my next farm or birdhouse run",
+						"A contract you can work on waits and comes up beside that run. Off: it comes up by itself.");
+				}
+				if (k == BonusKind.GUILD_PATCHES && on(s, k.getConfigKey()))
+				{
+					guildPatches(card, s);
+				}
 				if (on(s, k.getConfigKey()))
 				{
 					used.addAll(k.runs());
@@ -215,6 +226,118 @@ final class SettingsView extends JPanel
 			}
 		}
 		finish(card);
+	}
+
+	/** Which guild patches to follow, and whether they come up with a run. */
+	private void guildPatches(JPanel card, Map<String, Object> s)
+	{
+		Set<?> saved = (Set<?>) s.get("bonusGuildPatchList");
+		Set<com.randommaxing.bonus.GuildCrops.Patch> picked = EnumSet.noneOf(com.randommaxing.bonus.GuildCrops.Patch.class);
+		for (com.randommaxing.bonus.GuildCrops.Patch p : com.randommaxing.bonus.GuildPatches.CHOICES)
+		{
+			if (saved != null && saved.contains(p))
+			{
+				picked.add(p);
+			}
+			JCheckBox c = UiKit.check(p.label, picked.contains(p));
+			c.setBorder(BorderFactory.createEmptyBorder(0, 18, 0, 0));
+			JComponent when = com.randommaxing.bonus.GuildPatches.REGROWS.contains(p) ? regrow(s, p) : null;
+			c.addActionListener(e ->
+			{
+				if (when != null)
+				{
+					when.setVisible(c.isSelected());
+					card.revalidate();
+				}
+				if (c.isSelected())
+				{
+					picked.add(p);
+				}
+				else
+				{
+					picked.remove(p);
+				}
+				setQuietly("bonusGuildPatchList", picked.isEmpty() ? EnumSet.noneOf(com.randommaxing.bonus.GuildCrops.Patch.class) : EnumSet.copyOf(picked));
+			});
+			card.add(UiKit.fill(c));
+			if (when != null)
+			{
+				when.setVisible(c.isSelected());
+				card.add(UiKit.fill(when));
+			}
+		}
+		withRuns(card, s, "bonusGuildWithRuns", "Show them with my next farm or birdhouse run",
+			"Ready patches wait and come up beside that run. Off: they come up by themselves as soon as they're ready.");
+	}
+
+	private void withRuns(JPanel card, Map<String, Object> s, String key, String text, String tip)
+	{
+		JCheckBox with = UiKit.check(UiKit.wrap(text, TEXT_WIDTH - 44), on(s, key));
+		with.setToolTipText(tip);
+		with.setBorder(BorderFactory.createEmptyBorder(2, 18, 2, 0));
+		with.addActionListener(e -> setQuietly(key, with.isSelected()));
+		card.add(UiKit.fill(with));
+	}
+
+	/** For a patch that grows back: bring it up each time it's full, or only when a new one has grown. */
+	private JComponent regrow(Map<String, Object> s, com.randommaxing.bonus.GuildCrops.Patch p)
+	{
+		Set<?> saved = (Set<?>) s.get("bonusGuildRegrow");
+		JComboBox<String> c = new JComboBox<>(new String[]{"Each time it's full", "Only newly grown"});
+		c.setSelectedIndex(saved == null || saved.contains(p) ? 0 : 1);
+		UiKit.styleCombo(c);
+		c.setToolTipText("It grows back after you pick it. Follow that too, or only a new one you planted?");
+		c.addActionListener(e ->
+		{
+			Set<com.randommaxing.bonus.GuildCrops.Patch> next = EnumSet.noneOf(com.randommaxing.bonus.GuildCrops.Patch.class);
+			Set<?> now = (Set<?>) (drawnSettings == null ? s : drawnSettings).get("bonusGuildRegrow");
+			for (com.randommaxing.bonus.GuildCrops.Patch o : com.randommaxing.bonus.GuildPatches.REGROWS)
+			{
+				if (o == p ? c.getSelectedIndex() == 0 : now == null || now.contains(o))
+				{
+					next.add(o);
+				}
+			}
+			setQuietly("bonusGuildRegrow", next);
+		});
+		JPanel row = new JPanel(new java.awt.BorderLayout());
+		row.setOpaque(false);
+		row.setBorder(BorderFactory.createEmptyBorder(1, 36, 3, 0));
+		row.add(c);
+		return row;
+	}
+
+	/** How far ahead the box mentions a run: typed in minutes ("2h" works too). */
+	private void soonField(JPanel card, Map<String, Object> s)
+	{
+		String key = "bonusSoonMinutes";
+		javax.swing.JTextField c = new javax.swing.JTextField(String.valueOf(number(s, key)));
+		c.setToolTipText("<html><body style='width:200px'>When a run is ready, the box also says what else will be ready "
+			+ "within this many minutes. 0 = off.</body></html>");
+		Runnable save = () ->
+		{
+			int typed = parseMinutes(c.getText());
+			if (typed < 0)
+			{
+				c.setText(String.valueOf(number(s, key)));
+			}
+			else if (typed != number(s, key))
+			{
+				s.put(key, typed);
+				c.setText(String.valueOf(typed));
+				setQuietly(key, typed);
+			}
+		};
+		c.addActionListener(e -> save.run());
+		c.addFocusListener(new java.awt.event.FocusAdapter()
+		{
+			@Override
+			public void focusLost(java.awt.event.FocusEvent e)
+			{
+				save.run();
+			}
+		});
+		row(card, "Note what's ready soon (minutes)", c.getToolTipText(), c, 50);
 	}
 
 	private void challenges(Map<String, Object> s)

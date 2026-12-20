@@ -69,6 +69,26 @@ public class BonusController
 		return state;
 	}
 
+	/** Bonuses you've been told about this login, so each is announced once. */
+	private final java.util.Set<String> announced = new java.util.HashSet<>();
+
+	/** The open bonuses you haven't been told about yet; they count as announced from now on. */
+	public List<BonusObjective> newlyOpen()
+	{
+		List<BonusObjective> out = state.open();
+		out.forEach(BonusObjective::ensureId);
+		out.removeIf(b -> !announced.add(b.getId()));
+		return out;
+	}
+
+	/** The open bonuses to show. One that came up inside a raid isn't announced, or shown, until you're out. */
+	public List<BonusObjective> shown()
+	{
+		List<BonusObjective> out = state.open();
+		out.removeIf(b -> !announced.contains(b.getId()));
+		return out;
+	}
+
 	public java.util.Set<String> getSessionIgnored()
 	{
 		return sessionIgnored;
@@ -98,7 +118,9 @@ public class BonusController
 		// A (new) login session: nothing is ignored "until logout" any more.
 		sessionIgnored.clear();
 		// An unfinished bonus glows again, even if it was clicked last time.
-		state.setAcknowledgedId(null);
+		state.getAcknowledged().clear();
+		announced.clear();
+		state.open().forEach(b -> announced.add(b.getId()));
 		lastPlantables = null;
 		pending.clear();
 		lastBirdhouse.clear();

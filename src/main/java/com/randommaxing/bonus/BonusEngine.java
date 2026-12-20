@@ -56,6 +56,7 @@ public class BonusEngine
 		Set<String> session)
 	{
 		prune(s, st, now, mainKey);
+		BonusObjective joined = joinRuns(s, st, now, mainKey, session);
 		for (BonusObjective b : TimedActivities.due(s, st, now, mainKey, session))
 		{
 			st.getQueue().add(timedCount(st.getQueue()), b);
@@ -76,7 +77,55 @@ public class BonusEngine
 			st.setCurrent(next);
 			return next;
 		}
-		return null;
+		return joined != null && joined == st.getCurrent() ? joined : null;
+	}
+
+	/**
+	 * Herbs and birdhouses are timed together, but one of them is already open on its own (from before
+	 * that was turned on, say): once the other is ready too, the open run becomes both. Otherwise the
+	 * open one would keep the other from ever coming up. Returns the new run, or null.
+	 */
+	private static BonusObjective joinRuns(BonusSettings s, BonusState st, long now, long mainKey, Set<String> session)
+	{
+		if (!s.timed || !s.allows(BonusKind.FARM_AND_BIRDHOUSE))
+		{
+			return null;
+		}
+		List<BonusObjective> open = new ArrayList<>();
+		if (st.getCurrent() != null)
+		{
+			open.add(st.getCurrent());
+		}
+		open.addAll(st.getQueue());
+		open.removeIf(b -> b.getKind() != BonusKind.HERB_RUN && b.getKind() != BonusKind.BIRDHOUSE_RUN);
+		if (open.isEmpty())
+		{
+			return null;
+		}
+		BonusObjective one = open.get(0);
+		BonusObjective other = open.stream().filter(b -> b.getKind() != one.getKind()).findFirst().orElse(null);
+		RunType missing = one.getKind() == BonusKind.HERB_RUN ? RunType.BIRDHOUSE : RunType.HERB;
+		if (other == null && !TimedActivities.canOffer(st, missing, now, mainKey, session))
+		{
+			return null;
+		}
+		BonusObjective both = BonusObjective.join(one, other, s.patchesFor(RunType.HERB, st), s.patchesFor(RunType.BIRDHOUSE, st), now);
+		if (st.getCurrent() == one)
+		{
+			st.setCurrent(both);
+		}
+		else
+		{
+			st.getQueue().set(st.getQueue().indexOf(one), both);
+		}
+		if (other != null)
+		{
+			st.getQueue().remove(other);
+		}
+		st.getReadyOffered().add(RunType.HERB.name());
+		st.getReadyOffered().add(RunType.BIRDHOUSE.name());
+		log.debug("Random Maxing: open run now covers both: {}", both.getTitle());
+		return both;
 	}
 
 	private static void prune(BonusSettings s, BonusState st, long now, long mainKey)
@@ -185,6 +234,24 @@ public class BonusEngine
 	{
 		TimedActivities.setReadyIn(st, type, minutes, now);
 		timerEdited(st, type, now, session);
+	}
+
+	/**
+	 * You said part of an open run is finished (the plugin missed some of it). Its timer keeps going from
+	 * your last planting, or starts now if none was seen. Returns false if the run isn't open any more.
+	 */
+	public static boolean markDone(BonusState st, String id, RunType part, long now, int offsetMinutes)
+	{
+		BonusObjective b = st.open().stream().filter(x -> id.equals(x.getId())).findFirst().orElse(null);
+		if (b == null || !b.runs().contains(part))
+		{
+			return false;
+		}
+		if (b.markDone(part, now))
+		{
+			TimedActivities.setJustDone(st, part, now, offsetMinutes);
+		}
+		return true;
 	}
 
 	/** You said you just did a run the plugin didn't see. No points: only real plantings pay. */
@@ -341,7 +408,18 @@ public class BonusEngine
 	 */
 	public static boolean act(BonusAction action, BonusState st, long now, long mainKey, Set<String> session)
 	{
-		BonusObjective b = st.getCurrent();
+		return act(action, st, st.getCurrent(), now, mainKey, session);
+	}
+
+	/** The same for any open bonus, by its id. Returns false if it isn't open any more. */
+	public static boolean act(BonusAction action, String id, BonusState st, long now, long mainKey, Set<String> session)
+	{
+		BonusObjective b = st.open().stream().filter(x -> id.equals(x.getId())).findFirst().orElse(null);
+		return act(action, st, b, now, mainKey, session);
+	}
+
+	private static boolean act(BonusAction action, BonusState st, BonusObjective b, long now, long mainKey, Set<String> session)
+	{
 		if (b == null)
 		{
 			return false;
@@ -377,7 +455,14 @@ public class BonusEngine
 			default:
 				return false;
 		}
-		st.setCurrent(null);
+		if (b == st.getCurrent())
+		{
+			st.setCurrent(null);
+		}
+		else
+		{
+			st.getQueue().remove(b);
+		}
 		log.debug("Random Maxing: bonus {}: {}", action, b.getTitle());
 		return true;
 	}

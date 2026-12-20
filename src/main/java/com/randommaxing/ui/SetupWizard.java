@@ -460,7 +460,7 @@ final class SetupWizard
 
 	static final BonusKind[] TIMED_ORDER = {
 		BonusKind.HERB_RUN, BonusKind.BIRDHOUSE_RUN, BonusKind.TREE_RUN, BonusKind.FRUIT_TREE_RUN, BonusKind.HESPORI_RUN,
-		BonusKind.FARM_CONTRACT};
+		BonusKind.FARM_CONTRACT, BonusKind.GUILD_PATCHES};
 	static final String TOGETHER = "Time herbs and birdhouses together";
 	static final String TOGETHER_TIP = "One reminder when both are ready. Off: one for each.";
 	static final BonusKind[] CHALLENGE_ORDER = {BonusKind.QUEST, BonusKind.RAID, BonusKind.COMBAT_TASK, BonusKind.SKILL_BURST};

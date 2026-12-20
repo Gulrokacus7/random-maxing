@@ -173,6 +173,11 @@ final class StatsView extends JPanel
 			addBonusStats(snap.bonus.state);
 		}
 
+		if (snap.harvest != null)
+		{
+			addHarvest(snap.harvest);
+		}
+
 		skills.update(snap);
 		UiKit.stretch(skills);
 		add(skills);
@@ -245,6 +250,32 @@ final class StatsView extends JPanel
 	}
 
 	/** Bonus objectives: totals, then per kind (timed activities and random challenges apart). */
+	private void addHarvest(com.randommaxing.harvest.HarvestLog h)
+	{
+		add(UiKit.sectionHeader("Harvested"));
+		JPanel card = UiKit.card();
+		card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+		card.add(h.getSince() == 0 ? stat("Nothing yet", "")
+			: stat("Counting since", new SimpleDateFormat("MMM d, yyyy").format(new Date(h.getSince()))));
+		for (com.randommaxing.harvest.Produce.Group g : com.randommaxing.harvest.Produce.Group.values())
+		{
+			if (h.of(g) > 0)
+			{
+				card.add(UiKit.subHeader(g.label + ": " + UiKit.num(h.of(g))));
+				java.util.Arrays.stream(com.randommaxing.harvest.Produce.values()).filter(p -> p.group == g && h.of(p) > 0)
+					.sorted((a, b) -> Integer.compare(h.of(b), h.of(a))).forEach(p -> card.add(stat(p.label, UiKit.num(h.of(p)))));
+			}
+		}
+		if (h.getBirdhouses() > 0)
+		{
+			card.add(UiKit.subHeader("Birdhouses: " + UiKit.num(h.getBirdhouses())));
+			card.add(stat("Nests", UiKit.num(h.getNests())));
+			card.add(stat("Feathers", UiKit.num(h.getFeathers())));
+		}
+		UiKit.stretch(card);
+		add(card);
+	}
+
 	private void addBonusStats(com.randommaxing.bonus.BonusState b)
 	{
 		add(UiKit.sectionHeader("Bonus objectives"));

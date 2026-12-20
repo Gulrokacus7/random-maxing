@@ -21,7 +21,7 @@ public final class GuildCrops
 	enum Type
 	{
 		ALLOTMENT(false), FLOWER(false), HERB(false), BUSH(true), TREE(true), FRUIT_TREE(true), CACTUS(true), CELASTRUS(true),
-		REDWOOD(true);
+		REDWOOD(true), COMPOST(false);
 
 		final boolean healthCheck;
 
@@ -43,7 +43,8 @@ public final class GuildCrops
 		TREE(7905, Type.TREE, "Tree"),
 		FRUIT_TREE(7909, Type.FRUIT_TREE, "Fruit tree"),
 		CELASTRUS(7910, Type.CELASTRUS, "Celastrus"),
-		REDWOOD(7907, Type.REDWOOD, "Redwood");
+		REDWOOD(7907, Type.REDWOOD, "Redwood"),
+		COMPOST(7912, Type.COMPOST, "Compost bin");
 
 		public final int varbit;
 		final Type type;
@@ -70,6 +71,9 @@ public final class GuildCrops
 		final int contract;
 		final int tickMinutes;
 		final int stages;
+		/** Minutes to grow one item back (0 = it doesn't), and the harvest stage of a full patch. */
+		final int regrowMinutes;
+		final int full;
 
 		private Crop(String[] f)
 		{
@@ -79,6 +83,8 @@ public final class GuildCrops
 			contract = Integer.parseInt(f[4]);
 			tickMinutes = Integer.parseInt(f[5]);
 			stages = Integer.parseInt(f[6]);
+			regrowMinutes = f.length > 8 ? Integer.parseInt(f[7]) : 0;
+			full = f.length > 8 ? Integer.parseInt(f[8]) - 1 : 0;
 		}
 
 		/** "ranarr", "potatoes", "oak tree". */

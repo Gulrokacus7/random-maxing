@@ -1,6 +1,6 @@
 # Random Maxing: systems and build
 
-Developer notes on how each system works. Written 2026-12-17 for version 1.3.0; some details may lag behind the code.
+Developer notes on how each system works. Written 2026-12-17 for version 1.3.1; some details may lag behind the code.
 
 ## Build
 
@@ -9,9 +9,9 @@ Developer notes on how each system works. Written 2026-12-17 for version 1.3.0; 
 | Plugin | `com.randommaxing.RandomMaxingPlugin`, display name "Random Maxing" |
 | Toolchain | Java 11, Gradle 8.10 wrapper, Lombok |
 | RuneLite | `net.runelite:client` `latest.release` (1.13.10 when last resolved) |
-| Size | 114 source files, ~23,800 lines; 17 test files, ~5,400 lines |
-| Tests | 204, all passing: PathwayTest 37, BonusTest 36, LoadoutTest 29, CollectionLogTest 28, ObjectiveGeneratorTest 17, XpScalingTest 16, ProgressionTest 10, FarmContractTest 9, XpTableTest 5, PointsTest 4, LevelScalingTest 3, SettingsViewTest 4, XpRateTest 3, ClogSheetTest 2, RandomRollGoldenTest 1 |
-| Settings | 132 options, all on the panel's Settings or Paths tab or set by the plugin, and hidden on RuneLite's page. That page only has a note and a link that opens the Settings tab (`settingsNote`, `openSettingsTab`). The 56 options with a `section` are listed under **Advanced** at the bottom of the Settings tab, built from RuneLite's config descriptor (`FineOption`, `SettingsView.FINE`) |
+| Size | 118 source files, ~25,500 lines; 20 test files, ~6,000 lines |
+| Tests | 223, all passing: PathwayTest 37, BonusTest 40, LoadoutTest 30, CollectionLogTest 28, ObjectiveGeneratorTest 17, XpScalingTest 16, ProgressionTest 10, FarmContractTest 12, GuildPatchesTest 6, HarvestTrackerTest 5, XpTableTest 5, PointsTest 4, LevelScalingTest 3, SettingsViewTest 4, XpRateTest 3, ClogSheetTest 2, RandomRollGoldenTest 1 |
+| Settings | 138 options, all on the panel's Settings or Paths tab or set by the plugin, and hidden on RuneLite's page. That page only has a note and a link that opens the Settings tab (`settingsNote`, `openSettingsTab`). The 56 options with a `section` are listed under **Advanced** at the bottom of the Settings tab, built from RuneLite's config descriptor (`FineOption`, `SettingsView.FINE`) |
 | Run | `./gradlew run` starts a dev client; `./gradlew test` runs the suite |
 
 Packages:
@@ -25,6 +25,7 @@ Packages:
 | `clog` | 17 | Collection Log structure, tracking, sync, objectives, skill links |
 | `bonus` | 20 | Bonus objectives: timed activities, farming contracts, random challenges, quest eligibility, planting detection, the game boxes |
 | `loadout` | 10 | Bank loadouts: saved items, what they're for, the dice tab in the bank |
+| `harvest` | 3 | Counts what you harvest. Crops: inventory gains in the same tick as Farming XP. Herbs going into an open herb sack: one per XP drop at a herb patch, told apart by XP (the last herb also pays the planting XP). Birdhouses: the game's message |
 | `ui` | 24 | Side panel (Home, Paths, Log, Stats and Settings tabs) and the setup window |
 
 Logic and RuneLite are kept apart. Every engine (`ObjectiveGenerator`, `PathwayEngine`, `LogEngine`/`LogTracker`, `BonusEngine`) is plain Java that takes settings snapshots and returns results, which is why it can be tested without a game client. Only the plugin and the `*Controller` classes touch the client, config manager or events.
@@ -127,7 +128,7 @@ Optional extras shown in their own card on Home. They never replace, delay or ch
 
 **Code.** `TimedActivities` (timers, readiness, timed snooze), `RandomChallenges` (rolls, kind choice, repeat and cooldown rules), `QuestEligibility` (pure quest filter), `QuestReader` (RuneLite side of quests), `BonusEngine` (coordinates both: queue, progress, completion, the actions), `BonusController` (RuneLite side: saving, planting detection, the "until logout" set). All but the two RuneLite classes are plain Java and unit tested.
 
-**Queue.** One bonus is on show; the rest wait. Timed activities wait ahead of challenges, and a waiting timed activity takes the slot from a challenge on show (the challenge waits with its progress kept), so a ready run is never stuck behind an old challenge. There is at most one challenge, and one that has waited 2 hours is dropped. A bonus whose kind or system is turned off is removed (its run can be offered again if turned back on). Plantings count towards a waiting run too, and a run finished while waiting still pays.
+**Queue.** One bonus is the main one on show (`current`); the rest are in the queue. Timed activities in the queue are ready too, so they are shown beside it (`BonusState.open()`), each with its own progress, announcement, snooze and ignore; only challenges really wait. The bank's dice tab follows the main one. While something is open, the box also notes what comes up within `bonusSoonMinutes` (`TimedActivities.soon`, 0 = off). If herbs and birdhouses are timed together but one is already open alone, it becomes the combined run once the other is ready (`BonusEngine.joinRuns`). A contract's snooze ends when it is handed in. `GuildPatches` follows the picked Farming Guild patches from the same sightings as contracts (`contractTick`): one bonus lists the grown or dead ones, each is done once harvested, checked, cleared or seen freshly planted, and one that turns out not to be ready is dropped without paying. With `bonusGuildWithRuns` it is only offered while a run is open. The herb patch is left to herb runs. Bush, cactus and fruit tree have a choice (`bonusGuildRegrow`): due when all produce is back (regrow minutes and harvest stages are in `guild-crops.txt`) or only when newly grown; a partly picked one stays listed until it's empty. The big compost bin is a patch of type `COMPOST`. `bonusContractWithRuns` holds contracts back the same way. `BonusEngine.markDone` is the **I did this** button: it fills one part of a run and starts that timer only if no planting was seen. Timed activities wait ahead of challenges, and a waiting timed activity takes the slot from a challenge on show (the challenge waits with its progress kept), so a ready run is never stuck behind an old challenge. There is at most one challenge, and one that has waited 2 hours is dropped. A bonus whose kind or system is turned off is removed (its run can be offered again if turned back on). Plantings count towards a waiting run too, and a run finished while waiting still pays.
 
 **Actions** (completing is detected from the game, never claimed by a button):
 
@@ -199,7 +200,7 @@ A score that only goes up; there is nothing to spend it on. Saved inside the acc
 | `Loadout`, `LoadoutItem`, `LoadoutState` | Saved data: name, items (id, name, amount, exact, note, spot, more spots for repeats), links, preferred, on/off, order |
 | `LoadoutLinks` | What a loadout is for, as stable text keys (`SKILL:`, `BONUS:`, `ACTIVITY:`, `OBJECTIVE:`). The most specific match wins; a skill only counts for an XP burst |
 | `LoadoutStock` | Which bank item stands for a loadout item |
-| `LoadoutView` | What the open view holds: objective items, the line, bonus items, and which spot each gets. An item in both parts shows in both |
+| `LoadoutView` | What the open view holds: objective items, then a line and items for each open bonus, and which spot each gets. An item in several parts shows in each. A bonus without items still gets its line, unless none of the open ones has any. With two or more open, the button on the first line shows all of them or one at a time (`BankLoadoutTab.onlyBonus`, not saved) |
 | `GearLayout` | Where imported gear, inventory and pouch runes go |
 | `TabColumn` | Where the dice and the tag tabs go |
 | `BankLoadoutTab` | The dice, setup mode and the view |
@@ -233,6 +234,7 @@ Saved per RuneScape profile in the `randommaxing` config group, so account switc
 
 - `progress`: objectives, history, pathway memory.
 - `collectionlog`: entries, synced pages, log objective.
+- `harvest`: harvest counts. Time on the objective is saved about once a minute while you play.
 - `loadouts`: bank loadouts. A save that can't be read is copied to `loadoutsUnreadable` before starting fresh.
 - `bonus`: bonus on show, the queue, run timers, guild patches, snoozes, objective ignores, paid-out ids, totals. ("Ignore until logout" is never saved.)
 

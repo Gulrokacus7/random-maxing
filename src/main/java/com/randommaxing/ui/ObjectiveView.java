@@ -548,7 +548,7 @@ final class ObjectiveView extends JPanel
 	}
 
 	/** Card for the current Collection Log objective, shared by Home and the Log tab. */
-	private java.util.function.Consumer<com.randommaxing.bonus.BonusAction> onBonusAction = a -> { };
+	private java.util.function.BiConsumer<com.randommaxing.bonus.BonusAction, String> onBonusAction = (a, id) -> { };
 	private java.util.function.IntConsumer onHunt = id -> { };
 	private Runnable onStartRuns = () -> { };
 	private java.util.function.BiConsumer<Integer, Boolean> onOptional = (id, opt) -> { };
@@ -574,9 +574,9 @@ final class ObjectiveView extends JPanel
 		onHunt = c == null ? id -> { } : c;
 	}
 
-	void setBonusAction(java.util.function.Consumer<com.randommaxing.bonus.BonusAction> c)
+	void setBonusAction(java.util.function.BiConsumer<com.randommaxing.bonus.BonusAction, String> c)
 	{
-		onBonusAction = c == null ? a -> { } : c;
+		onBonusAction = c == null ? (a, id) -> { } : c;
 	}
 
 	static final String IGNORE_OBJECTIVE_CONFIRM = "Ignore this bonus objective until your current main objective is completed?";
@@ -613,7 +613,13 @@ final class ObjectiveView extends JPanel
 		{
 			timers.add(new String[]{"Contract", contract.text + ", " + UiKit.duration(Math.max(0, contract.readyAt - now))});
 		}
-		if (b == null && timers.isEmpty() && st.getQueue().isEmpty() && contract == null)
+		for (java.util.Map.Entry<String, Long> g : st.getGuildTimers().entrySet())
+		{
+			long left = g.getValue() - now;
+			timers.add(new String[]{"Guild " + g.getKey(), left > 0 ? UiKit.duration(left) : "ready"});
+		}
+		java.util.List<com.randommaxing.bonus.FarmContract.PatchInfo> patches = contract != null ? contract.patches : st.getGuildView();
+		if (b == null && timers.isEmpty() && st.getQueue().isEmpty() && patches == null)
 		{
 			// Nothing to show yet: say what starts it, so an empty panel doesn't look broken.
 			if (snap.bonus.timedOn)
@@ -643,109 +649,31 @@ final class ObjectiveView extends JPanel
 		}
 		add(UiKit.sectionHeader("Bonus objective"));
 		JPanel card = CollectionLogView.card();
-		if (b != null)
+		java.util.List<com.randommaxing.bonus.BonusObjective> open = st.open();
+		for (int i = 0; i < open.size(); i++)
 		{
-			boolean timed = b.getCategory() == com.randommaxing.bonus.BonusCategory.TIMED;
-			card.add(UiKit.label(b.getCategory().getLabel().toUpperCase(), FontManager.getRunescapeSmallFont(), UiKit.ACTIVE));
-			JLabel title = UiKit.label(UiKit.wrap(b.getTitle(), TEXT_WIDTH), FontManager.getRunescapeFont(), UiKit.GOLD);
-			UiKit.stretch(title);
-			card.add(title);
-			String progress = b.progressText(snap.xp);
-			if (progress.length() > 16)
+			if (i > 0)
 			{
-				// Too long to sit beside the label: its own line.
-				card.add(CollectionLogView.text("Progress: " + progress, UiKit.TEXT));
+				add(card);
+				add(Box.createVerticalStrut(6));
+				card = CollectionLogView.card();
 			}
-			else
-			{
-				card.add(CollectionLogView.row("Progress", progress));
-			}
-			card.add(CollectionLogView.bar((long) Math.round(b.fraction(snap.xp) * 1000), 1000));
-			boolean farmContract = b.getKind() == com.randommaxing.bonus.BonusKind.FARM_CONTRACT;
-			long cycle = farmContract ? com.randommaxing.bonus.FarmContract.SNOOZE_MS : 0;
-			if (timed)
-			{
-				long readySince = 0;
-				for (com.randommaxing.bonus.RunType t : b.runs())
-				{
-					readySince = Math.max(readySince, st.getReadyAt().getOrDefault(t.name(), 0L));
-					cycle = Math.max(cycle, com.randommaxing.bonus.TimedActivities.cycleMs(st, t));
-				}
-				if (readySince > 0 && readySince <= now)
-				{
-					card.add(CollectionLogView.row("Ready for", UiKit.duration(now - readySince)));
-				}
-			}
-			else
-			{
-				card.add(CollectionLogView.row("Came up", b.getTrigger().getLabel().toLowerCase()));
-			}
-			card.add(CollectionLogView.row("Reward", "+" + snap.bonus.points + " points"));
-			if (b.isLearning())
-			{
-				// Count not known yet: ask, instead of only counting the run.
-				card.add(Box.createVerticalStrut(4));
-				card.add(CollectionLogView.text("How many do you do per run? Not sure: this run counts them.", UiKit.MUTED));
-				for (com.randommaxing.bonus.RunType t : b.runs())
-				{
-					if (b.unknown(t))
-					{
-						JPanel row = new JPanel(new GridLayout(1, 2, 6, 0));
-						row.setOpaque(false);
-						row.add(UiKit.label(SetupWizard.patchNoun(t) + ":", FontManager.getRunescapeSmallFont(), UiKit.TEXT));
-						row.add(SetupWizard.patchCombo(t, 0, n -> onPatchCount.accept(t, n)));
-						row.setAlignmentX(0f);
-						row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
-						card.add(row);
-					}
-				}
-			}
-
-			JButton snooze = UiKit.smallButton(timed ? "Snooze " + UiKit.duration(cycle) : "Snooze");
-			snooze.setToolTipText(timed
-				? UiKit.tooltip("Snooze", (farmContract ? "Not now. It comes back in an hour. "
-					: "Not now. It comes back after one growth cycle if the run is still waiting. ")
-					+ "Your planting times aren't changed. No points, not a dismissal.")
-				: UiKit.tooltip("Snooze", "Not now. Another challenge can turn up later, but not this kind straight away. "
-					+ "No points, not a dismissal."));
-			snooze.addActionListener(e -> onBonusAction.accept(com.randommaxing.bonus.BonusAction.SNOOZE));
-
-			// Both ignores behind one button, so the card stays short.
-			JButton ignore = UiKit.smallButton("Ignore \u25BE");
-			ignore.setToolTipText(UiKit.tooltip("Ignore", "Hide it until your next objective, or until you log out."));
-			javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
-			javax.swing.JMenuItem untilObjective = new javax.swing.JMenuItem("Until my next objective");
-			untilObjective.setToolTipText("Hidden until your current main objective is done and a new one starts."
-				+ (timed ? " The run timer keeps going; if it's still ready then, it comes back." : ""));
-			untilObjective.addActionListener(e ->
-			{
-				if (confirm(IGNORE_OBJECTIVE_CONFIRM))
-				{
-					onBonusAction.accept(com.randommaxing.bonus.BonusAction.IGNORE_FOR_OBJECTIVE);
-				}
-			});
-			javax.swing.JMenuItem untilLogout = new javax.swing.JMenuItem("Until I log out");
-			untilLogout.setToolTipText("Not again this login. Next time you log in it can come back if it's still due.");
-			untilLogout.addActionListener(e ->
-			{
-				if (confirm(IGNORE_SESSION_CONFIRM))
-				{
-					onBonusAction.accept(com.randommaxing.bonus.BonusAction.IGNORE_FOR_SESSION);
-				}
-			});
-			menu.add(untilObjective);
-			menu.add(untilLogout);
-			ignore.addActionListener(e -> menu.show(ignore, 0, ignore.getHeight()));
-			card.add(UiKit.buttonsRow(snooze, ignore));
+			fillBonus(card, open.get(i), snap);
+		}
+		if (!open.isEmpty())
+		{
+			card.add(Box.createVerticalStrut(2));
 		}
 		else
 		{
 			card.add(CollectionLogView.text("No bonus objective right now.", UiKit.MUTED));
 		}
-		if (!st.getQueue().isEmpty())
+		java.util.List<com.randommaxing.bonus.BonusObjective> waiting = new java.util.ArrayList<>(st.getQueue());
+		waiting.removeAll(open);
+		if (!waiting.isEmpty())
 		{
 			java.util.List<String> names = new java.util.ArrayList<>();
-			for (com.randommaxing.bonus.BonusObjective q : st.getQueue())
+			for (com.randommaxing.bonus.BonusObjective q : waiting)
 			{
 				names.add(q.getTitle());
 			}
@@ -770,22 +698,154 @@ final class ObjectiveView extends JPanel
 			rows.setMaximumSize(new Dimension(Integer.MAX_VALUE, rows.getPreferredSize().height));
 			card.add(rows);
 		}
-		if (contract != null)
+		if (patches != null)
 		{
-			addGuildPatches(card, contract, now);
+			addGuildPatches(card, patches, now);
 		}
 		add(card);
+	}
+
+	/** One bonus: what to do, its progress, and its snooze and ignore buttons. */
+	private void fillBonus(JPanel card, com.randommaxing.bonus.BonusObjective b, PanelSnapshot snap)
+	{
+		com.randommaxing.bonus.BonusState st = snap.bonus.state;
+		long now = snap.bonus.now;
+		boolean timed = b.getCategory() == com.randommaxing.bonus.BonusCategory.TIMED;
+		card.add(UiKit.label(b.getCategory().getLabel().toUpperCase(), FontManager.getRunescapeSmallFont(), UiKit.ACTIVE));
+		JLabel title = UiKit.label(UiKit.wrap(b.getTitle(), TEXT_WIDTH), FontManager.getRunescapeFont(), UiKit.GOLD);
+		UiKit.stretch(title);
+		card.add(title);
+		String progress = b.progressText(snap.xp);
+		if (progress.length() > 16)
+		{
+			// Too long to sit beside the label: its own line.
+			card.add(CollectionLogView.text("Progress: " + progress, UiKit.TEXT));
+		}
+		else
+		{
+			card.add(CollectionLogView.row("Progress", progress));
+		}
+		card.add(CollectionLogView.bar((long) Math.round(b.fraction(snap.xp) * 1000), 1000));
+		boolean farmContract = b.getKind() == com.randommaxing.bonus.BonusKind.FARM_CONTRACT || b.getKind() == com.randommaxing.bonus.BonusKind.GUILD_PATCHES;
+		long cycle = farmContract ? com.randommaxing.bonus.FarmContract.SNOOZE_MS : 0;
+		if (timed)
+		{
+			long readySince = 0;
+			for (com.randommaxing.bonus.RunType t : b.runs())
+			{
+				readySince = Math.max(readySince, st.getReadyAt().getOrDefault(t.name(), 0L));
+				cycle = Math.max(cycle, com.randommaxing.bonus.TimedActivities.cycleMs(st, t));
+			}
+			if (readySince > 0 && readySince <= now)
+			{
+				card.add(CollectionLogView.row("Ready for", UiKit.duration(now - readySince)));
+			}
+		}
+		else
+		{
+			card.add(CollectionLogView.row("Came up", b.getTrigger().getLabel().toLowerCase()));
+		}
+		card.add(CollectionLogView.row("Reward", "+" + snap.bonus.points + " points"));
+		if (b.isLearning())
+		{
+			// Count not known yet: ask, instead of only counting the run.
+			card.add(Box.createVerticalStrut(4));
+			card.add(CollectionLogView.text("How many do you do per run? Not sure: this run counts them.", UiKit.MUTED));
+			for (com.randommaxing.bonus.RunType t : b.runs())
+			{
+				if (b.unknown(t))
+				{
+					JPanel row = new JPanel(new GridLayout(1, 2, 6, 0));
+					row.setOpaque(false);
+					row.add(UiKit.label(SetupWizard.patchNoun(t) + ":", FontManager.getRunescapeSmallFont(), UiKit.TEXT));
+					row.add(SetupWizard.patchCombo(t, 0, n -> onPatchCount.accept(t, n)));
+					row.setAlignmentX(0f);
+					row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
+					card.add(row);
+				}
+			}
+		}
+
+		JButton snooze = UiKit.smallButton(timed ? "Snooze " + UiKit.duration(cycle) : "Snooze");
+		snooze.setToolTipText(timed
+			? UiKit.tooltip("Snooze", (farmContract ? "Not now. It comes back in an hour. "
+				: "Not now. It comes back after one growth cycle if the run is still waiting. ")
+				+ "Your planting times aren't changed. No points, not a dismissal.")
+			: UiKit.tooltip("Snooze", "Not now. Another challenge can turn up later, but not this kind straight away. "
+				+ "No points, not a dismissal."));
+		snooze.addActionListener(e -> onBonusAction.accept(com.randommaxing.bonus.BonusAction.SNOOZE, b.getId()));
+
+		// Both ignores behind one button, so the card stays short.
+		JButton ignore = UiKit.smallButton("Ignore \u25BE");
+		ignore.setToolTipText(UiKit.tooltip("Ignore", "Hide it until your next objective, or until you log out."));
+		javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
+		javax.swing.JMenuItem untilObjective = new javax.swing.JMenuItem("Until my next objective");
+		untilObjective.setToolTipText("Hidden until your current main objective is done and a new one starts."
+			+ (timed ? " The run timer keeps going; if it's still ready then, it comes back." : ""));
+		untilObjective.addActionListener(e ->
+		{
+			if (confirm(IGNORE_OBJECTIVE_CONFIRM))
+			{
+				onBonusAction.accept(com.randommaxing.bonus.BonusAction.IGNORE_FOR_OBJECTIVE, b.getId());
+			}
+		});
+		javax.swing.JMenuItem untilLogout = new javax.swing.JMenuItem("Until I log out");
+		untilLogout.setToolTipText("Not again this login. Next time you log in it can come back if it's still due.");
+		untilLogout.addActionListener(e ->
+		{
+			if (confirm(IGNORE_SESSION_CONFIRM))
+			{
+				onBonusAction.accept(com.randommaxing.bonus.BonusAction.IGNORE_FOR_SESSION, b.getId());
+			}
+		});
+		menu.add(untilObjective);
+		menu.add(untilLogout);
+		ignore.addActionListener(e -> menu.show(ignore, 0, ignore.getHeight()));
+		card.add(UiKit.buttonsRow(snooze, ignore));
+		if (!b.runs().isEmpty() && !b.isLearning())
+		{
+			card.add(UiKit.buttonsRow(didThis(b)));
+		}
+	}
+
+	private java.util.function.BiConsumer<String, com.randommaxing.bonus.RunType> onRunDone = (id, part) -> { };
+
+	void setOnRunDone(java.util.function.BiConsumer<String, com.randommaxing.bonus.RunType> action)
+	{
+		onRunDone = action;
+	}
+
+	/** For a run the plugin didn't see all of: mark it, or one part of it, finished. */
+	private JButton didThis(com.randommaxing.bonus.BonusObjective b)
+	{
+		java.util.List<com.randommaxing.bonus.RunType> parts = b.runs();
+		JButton done = UiKit.smallButton(parts.size() > 1 ? "I did this \u25BE" : "I did this");
+		done.setToolTipText(UiKit.tooltip("I did this", "Use it if the count missed some, for example because the client closed."));
+		if (parts.size() == 1)
+		{
+			done.addActionListener(e -> onRunDone.accept(b.getId(), parts.get(0)));
+			return done;
+		}
+		javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
+		for (com.randommaxing.bonus.RunType t : parts)
+		{
+			javax.swing.JMenuItem item = new javax.swing.JMenuItem("All my " + SetupWizard.patchNoun(t).toLowerCase());
+			item.addActionListener(e -> onRunDone.accept(b.getId(), t));
+			menu.add(item);
+		}
+		done.addActionListener(e -> menu.show(done, 0, done.getHeight()));
+		return done;
 	}
 
 	private boolean guildOpen;
 
 	/** What's in each Farming Guild patch, folded away until clicked. */
-	private void addGuildPatches(JPanel card, com.randommaxing.bonus.FarmContract.Status c, long now)
+	private void addGuildPatches(JPanel card, java.util.List<com.randommaxing.bonus.FarmContract.PatchInfo> patches, long now)
 	{
 		JPanel list = new JPanel(new GridLayout(0, 1, 0, 2));
 		list.setOpaque(false);
 		list.setAlignmentX(0f);
-		for (com.randommaxing.bonus.FarmContract.PatchInfo p : c.patches)
+		for (com.randommaxing.bonus.FarmContract.PatchInfo p : patches)
 		{
 			boolean ready = p.readyAt > 0 && p.readyAt <= now;
 			String text = p.readyAt == 0 ? p.text : p.text + (ready ? ", ready" : ", " + UiKit.duration(p.readyAt - now));

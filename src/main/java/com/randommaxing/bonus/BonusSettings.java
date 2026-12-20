@@ -20,6 +20,14 @@ public class BonusSettings
 	public int treePatches = 4;
 	public int fruitTreePatches = 4;
 	public int birdhouses = 4;
+	/** Farming Guild patches to follow. */
+	public Set<GuildCrops.Patch> guildPatches = EnumSet.noneOf(GuildCrops.Patch.class);
+	/** The ones to bring up each time they're full again; the others only when newly grown. */
+	public Set<GuildCrops.Patch> guildRegrow = GuildPatches.REGROWS;
+	/** Contracts wait and come up beside a run instead of by themselves. */
+	public boolean contractWithRuns;
+	/** Guild patches wait and come up beside a run instead of by themselves. */
+	public boolean guildWithRuns = true;
 
 	// ---- random challenges
 	/** Roll when a main objective reaches halfway. */

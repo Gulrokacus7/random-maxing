@@ -11,6 +11,8 @@ public enum BonusKind
 	HESPORI_RUN(RunType.HESPORI, "Hespori", "bonusHespori"),
 	/** The Farming Guild's contracts, followed from the contract and the guild's patches: see {@link FarmContract}. */
 	FARM_CONTRACT(null, "Farming contracts", "bonusFarmContracts"),
+	/** Farming Guild patches you picked to follow: see {@link GuildPatches}. */
+	GUILD_PATCHES(null, "Guild patches", "bonusGuildPatches"),
 	/** A short burst of XP in one skill, outside the main objective. */
 	SKILL_BURST(null, "XP bursts", "bonusSkillBursts"),
 	/** A herb run and a birdhouse run as one, for players who have both on and time them together. */
@@ -52,7 +54,7 @@ public enum BonusKind
 	/** Runs (and the herb + birdhouse run) and farming contracts are timed activities; everything else is a random challenge. */
 	public BonusCategory getCategory()
 	{
-		return run != null || this == FARM_AND_BIRDHOUSE || this == FARM_CONTRACT ? BonusCategory.TIMED : BonusCategory.CHALLENGE;
+		return run != null || this == FARM_AND_BIRDHOUSE || this == FARM_CONTRACT || this == GUILD_PATCHES ? BonusCategory.TIMED : BonusCategory.CHALLENGE;
 	}
 
 	/** The runs this kind is made of (empty for challenges and farming contracts). */

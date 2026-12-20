@@ -234,21 +234,31 @@ public final class FarmContract
 	}
 
 	/** When a growing crop is grown: it moves up a stage on each farming tick after it was last seen. */
-	private static long grownAt(State st, Seen seen, IntUnaryOperator offset)
+	static long grownAt(State st, Seen seen, IntUnaryOperator offset)
 	{
-		int left = st.crop.stages - 1 - st.stage;
+		return after(st.crop.stages - 1 - st.stage, st.crop.tickMinutes, seen, offset);
+	}
+
+	/** When a harvested patch that regrows has all its fruit (berries, spines) back. */
+	static long fullAt(State st, Seen seen, IntUnaryOperator offset)
+	{
+		return after(st.crop.full - st.stage, st.crop.regrowMinutes, seen, offset);
+	}
+
+	private static long after(int left, int tickMinutes, Seen seen, IntUnaryOperator offset)
+	{
 		if (left <= 0)
 		{
 			return seen.at;
 		}
-		long tick = st.crop.tickMinutes * 60_000L;
-		int off = offset.applyAsInt(st.crop.tickMinutes);
+		long tick = tickMinutes * 60_000L;
+		int off = offset.applyAsInt(tickMinutes);
 		// Offset not known: count full ticks from when it was seen, which is never too early.
 		long from = off < 0 ? seen.at : seen.at - (seen.at + off * 60_000L) % tick;
 		return from + left * tick;
 	}
 
-	private static PatchInfo info(Patch p, Seen seen, Crop want, IntUnaryOperator offset)
+	static PatchInfo info(Patch p, Seen seen, Crop want, IntUnaryOperator offset)
 	{
 		boolean mine = want != null && want.type == p.type;
 		if (seen == null)
@@ -258,7 +268,7 @@ public final class FarmContract
 		State st = GuildCrops.state(p, seen.value);
 		if (st == null)
 		{
-			return new PatchInfo(p.label, "Empty", 0, mine);
+			return new PatchInfo(p.label, p == Patch.COMPOST && seen.value > 0 ? "Not started" : "Empty", 0, mine);
 		}
 		String name = st.crop.name;
 		switch (st.growth)
@@ -268,7 +278,8 @@ public final class FarmContract
 			case DISEASED:
 				return new PatchInfo(p.label, "Diseased " + name.toLowerCase(Locale.ROOT), 0, mine);
 			case HARVESTABLE:
-				return p.type.healthCheck ? new PatchInfo(p.label, name + " (checked)", 0, mine)
+				return st.crop.regrowMinutes > 0 ? new PatchInfo(p.label, name, fullAt(st, seen, offset), mine)
+					: p.type.healthCheck ? new PatchInfo(p.label, name + " (checked)", 0, mine)
 					: new PatchInfo(p.label, name, seen.at, mine);
 			default:
 				return new PatchInfo(p.label, name, grownAt(st, seen, offset), mine);
@@ -283,6 +294,12 @@ public final class FarmContract
 			st.setContract(null);
 			return;
 		}
+		Status last = st.getContract();
+		if (last != null && last.crop != null && !last.crop.equals(c.crop))
+		{
+			// Handed in: a snooze was for that contract, not for Jane's next one.
+			st.getSnoozedUntil().remove(BonusKind.FARM_CONTRACT.name());
+		}
 		st.setContract(c);
 		BonusObjective b = find(st);
 		if (b == null)
@@ -291,7 +308,7 @@ public final class FarmContract
 			Long snooze = st.getSnoozedUntil().get(key);
 			Long ignoredFor = st.getIgnoredForObjective().get(key);
 			if (c.step.canDoNow() && (snooze == null || snooze <= now) && (ignoredFor == null || ignoredFor != mainKey)
-				&& !session.contains(key))
+				&& !session.contains(key) && (!s.contractWithRuns || GuildPatches.runIsOpen(s, st)))
 			{
 				st.getQueue().add(BonusEngine.timedCount(st.getQueue()), BonusObjective.contract(c, now));
 			}

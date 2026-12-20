@@ -1,5 +1,5 @@
 # Farming Guild crops, from RuneLite's Time Tracking plugin (BSD-2-Clause, RuneLite contributors).
-# crop|id|name|patch type|contract number (-1 = never asked for)|farming tick (minutes)|growth stages
+# crop|id|name|patch type|contract number (-1 = never asked for)|farming tick (minutes)|growth stages|minutes to grow one item back, harvest stages (only if it regrows)
 # state|patch type|id|state|first patch value|stage at that value|how many values (stage goes up by 1 each)
 crop|POTATO|Potato|ALLOTMENT|40|10|5
 crop|ONION|Onion|ALLOTMENT|41|10|5
@@ -15,12 +15,12 @@ crop|NASTURTIUM|Nasturtium|FLOWER|36|5|5
 crop|WOAD|Woad|FLOWER|37|5|5
 crop|LIMPWURT|Limpwurt|FLOWER|38|5|5
 crop|WHITE_LILY|White lily|FLOWER|39|5|5
-crop|REDBERRIES|Redberry|BUSH|1|20|6
-crop|CADAVABERRIES|Cadavaberry|BUSH|2|20|7
-crop|DWELLBERRIES|Dwellberry|BUSH|3|20|8
-crop|JANGERBERRIES|Jangerberry|BUSH|4|20|9
-crop|WHITEBERRIES|Whiteberry|BUSH|5|20|9
-crop|POISON_IVY|Poison ivy|BUSH|6|20|9
+crop|REDBERRIES|Redberry|BUSH|1|20|6|20|5
+crop|CADAVABERRIES|Cadavaberry|BUSH|2|20|7|20|5
+crop|DWELLBERRIES|Dwellberry|BUSH|3|20|8|20|5
+crop|JANGERBERRIES|Jangerberry|BUSH|4|20|9|20|5
+crop|WHITEBERRIES|Whiteberry|BUSH|5|20|9|20|5
+crop|POISON_IVY|Poison ivy|BUSH|6|20|9|20|5
 crop|GUAM|Guam|HERB|20|20|5
 crop|MARRENTILL|Marrentill|HERB|21|20|5
 crop|TARROMIN|Tarromin|HERB|22|20|5
@@ -43,16 +43,16 @@ crop|WILLOW|Willow|TREE|8|40|7
 crop|MAPLE|Maple|TREE|9|40|9
 crop|YEW|Yew|TREE|10|40|11
 crop|MAGIC|Magic|TREE|11|40|13
-crop|APPLE|Apple|FRUIT_TREE|12|160|7
-crop|BANANA|Banana|FRUIT_TREE|13|160|7
-crop|ORANGE|Orange|FRUIT_TREE|14|160|7
-crop|CURRY|Curry|FRUIT_TREE|15|160|7
-crop|PINEAPPLE|Pineapple|FRUIT_TREE|16|160|7
-crop|PAPAYA|Papaya|FRUIT_TREE|17|160|7
-crop|PALM|Palm|FRUIT_TREE|18|160|7
-crop|DRAGONFRUIT|Dragonfruit|FRUIT_TREE|19|160|7
-crop|CACTUS|Cactus|CACTUS|48|80|8
-crop|POTATO_CACTUS|Potato cactus|CACTUS|49|10|8
+crop|APPLE|Apple|FRUIT_TREE|12|160|7|45|7
+crop|BANANA|Banana|FRUIT_TREE|13|160|7|45|7
+crop|ORANGE|Orange|FRUIT_TREE|14|160|7|45|7
+crop|CURRY|Curry|FRUIT_TREE|15|160|7|45|7
+crop|PINEAPPLE|Pineapple|FRUIT_TREE|16|160|7|45|7
+crop|PAPAYA|Papaya|FRUIT_TREE|17|160|7|45|7
+crop|PALM|Palm|FRUIT_TREE|18|160|7|45|7
+crop|DRAGONFRUIT|Dragonfruit|FRUIT_TREE|19|160|7|45|7
+crop|CACTUS|Cactus|CACTUS|48|80|8|20|4
+crop|POTATO_CACTUS|Potato cactus|CACTUS|49|10|8|5|7
 crop|CELASTRUS|Celastrus|CELASTRUS|51|160|6
 crop|REDWOOD|Redwood|REDWOOD|50|640|11
 state|ALLOTMENT|POTATO|GROWING|6|0|4
@@ -364,3 +364,19 @@ state|REDWOOD|REDWOOD|HARVESTABLE|52|0|1
 state|REDWOOD|REDWOOD|HARVESTABLE|53|0|1
 state|REDWOOD|REDWOOD|HARVESTABLE|54|0|1
 state|REDWOOD|REDWOOD|HARVESTABLE|55|0|1
+crop|BIG_COMPOST|Compost|COMPOST|-1|40|3
+crop|BIG_SUPERCOMPOST|Supercompost|COMPOST|-1|40|3
+crop|BIG_ULTRACOMPOST|Ultracompost|COMPOST|-1|40|3
+crop|BIG_ROTTEN_TOMATO|Rotten tomatoes|COMPOST|-1|40|3
+state|COMPOST|BIG_COMPOST|HARVESTABLE|16|0|15
+state|COMPOST|BIG_COMPOST|HARVESTABLE|78|15|15
+state|COMPOST|BIG_COMPOST|GROWING|93|2|1
+state|COMPOST|BIG_COMPOST|GROWING|127|0|2
+state|COMPOST|BIG_SUPERCOMPOST|HARVESTABLE|48|0|15
+state|COMPOST|BIG_SUPERCOMPOST|GROWING|97|0|3
+state|COMPOST|BIG_SUPERCOMPOST|HARVESTABLE|100|15|15
+state|COMPOST|BIG_ULTRACOMPOST|HARVESTABLE|176|0|30
+state|COMPOST|BIG_ROTTEN_TOMATO|HARVESTABLE|144|0|15
+state|COMPOST|BIG_ROTTEN_TOMATO|GROWING|159|0|2
+state|COMPOST|BIG_ROTTEN_TOMATO|HARVESTABLE|207|15|15
+state|COMPOST|BIG_ROTTEN_TOMATO|GROWING|222|2|1

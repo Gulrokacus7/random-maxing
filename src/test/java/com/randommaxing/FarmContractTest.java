@@ -118,6 +118,57 @@ public class FarmContractTest
 	}
 
 	@Test
+	public void pairedContractsWaitForARun()
+	{
+		settings.contractWithRuns = true;
+		settings.kinds = java.util.EnumSet.of(com.randommaxing.bonus.BonusKind.FARM_CONTRACT, com.randommaxing.bonus.BonusKind.BIRDHOUSE_RUN);
+		seen.put(Patch.HERB, new Seen(EMPTY, T0));
+		st.getReadyAt().put("BIRDHOUSE", T0 + 30 * MIN);
+		assertNull("waits for the run", tick(RANARR, false, T0));
+		tick(RANARR, false, T0 + 30 * MIN);
+		tick(RANARR, false, T0 + 30 * MIN);
+		assertEquals("the run and the contract", 2, st.open().size());
+		settings.kinds = java.util.EnumSet.of(com.randommaxing.bonus.BonusKind.FARM_CONTRACT);
+		st.setCurrent(null);
+		st.getQueue().clear();
+		assertEquals("no runs to wait for", "Farming contract: plant ranarr", tick(RANARR, false, T0 + 31 * MIN));
+	}
+
+	/** What the contract says to do now, if it's open (on show or beside another run). */
+	private String contractNow(int contract, boolean complete, long now)
+	{
+		tick(contract, complete, now);
+		return st.open().stream().filter(b -> b.getKind() == BonusKind.FARM_CONTRACT).map(BonusObjective::getTitle).findFirst().orElse(null);
+	}
+
+	@Test
+	public void janesNextContractShowsBesideAnotherRun()
+	{
+		settings.kinds.add(BonusKind.HERB_RUN);
+		st.getReadyAt().put("HERB", T0 - MIN);
+		seen.put(Patch.HERB, new Seen(EMPTY, T0));
+		seen.put(Patch.TREE, new Seen(12, T0));
+		BonusEngine.refresh(settings, st, xp, T0, 1, session);
+		assertEquals(BonusKind.HERB_RUN, st.getCurrent().getKind());
+		assertEquals("Farming contract: hand it in to Guildmaster Jane", contractNow(RANARR, true, T0));
+		assertEquals("Farming contract: get one from Guildmaster Jane", contractNow(0, false, T0 + 1000));
+		assertEquals(1, paid);
+		assertEquals("Farming contract: check the health of your oak tree", contractNow(OAK, false, T0 + 2000));
+		assertEquals("the herb run stays too", 2, st.open().size());
+	}
+
+	@Test
+	public void aSnoozeEndsWithItsContract()
+	{
+		seen.put(Patch.HERB, new Seen(EMPTY, T0));
+		assertNotNull(contractNow(RANARR, false, T0));
+		BonusEngine.act(BonusAction.SNOOZE, st, T0, 1, session);
+		assertNull(contractNow(RANARR, false, T0 + MIN));
+		assertNull("same contract, still snoozed", contractNow(RANARR, true, T0 + 2 * MIN));
+		assertEquals("Farming contract: plant guam", contractNow(GUAM, false, T0 + 3 * MIN));
+	}
+
+	@Test
 	public void looksAtEveryPatchThatCouldDoIt()
 	{
 		// North has something else growing, south is empty: use south.

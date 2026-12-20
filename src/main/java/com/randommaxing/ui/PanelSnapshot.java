@@ -36,6 +36,8 @@ public final class PanelSnapshot
 	/** Config key to value, for the Settings tab (also filled when logged out). */
 	public final Map<String, Object> settings = new java.util.HashMap<>();
 	/** Copies of the bank loadouts, in order (empty while logged out). */
+	/** What this account has harvested; null while logged out. */
+	public com.randommaxing.harvest.HarvestLog harvest;
 	public java.util.List<com.randommaxing.loadout.Loadout> loadouts = Collections.emptyList();
 	/** Set while the first-run setup hasn't been completed. */
 	public FirstRun firstRun;

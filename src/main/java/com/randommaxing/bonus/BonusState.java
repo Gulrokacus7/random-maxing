@@ -33,17 +33,34 @@ public class BonusState
 	private long midwayFor;
 	/** Last time a random challenge was offered or snoozed: the cooldown runs from here. */
 	private long lastOfferAt;
-	/** The bonus you clicked in the game box (its glow stops; the box stays until it's done). */
-	private String acknowledgedId;
+	/** The bonuses you clicked in the game box (the glow stops; the box stays until they're done). */
+	private List<String> acknowledged;
 
-	public String getAcknowledgedId()
+	public List<String> getAcknowledged()
 	{
-		return acknowledgedId;
+		if (acknowledged == null)
+		{
+			acknowledged = new ArrayList<>();
+		}
+		return acknowledged;
 	}
 
-	public void setAcknowledgedId(String id)
+	/** Everything to do now: the bonus on show and the timed activities that are ready behind it. */
+	public List<BonusObjective> open()
 	{
-		acknowledgedId = id;
+		List<BonusObjective> out = new ArrayList<>();
+		if (current != null)
+		{
+			out.add(current);
+		}
+		for (BonusObjective b : getQueue())
+		{
+			if (b.getCategory() == BonusCategory.TIMED)
+			{
+				out.add(b);
+			}
+		}
+		return out;
 	}
 
 	/** Farming Guild patches as you last saw them: patch name -> "value:epoch seconds". */
@@ -58,6 +75,30 @@ public class BonusState
 			guildPatches = new HashMap<>();
 		}
 		return guildPatches;
+	}
+
+	/** Farming Guild patches being followed (worked out while you play, not saved): all ten, and when yours are ready by name. */
+	private transient List<FarmContract.PatchInfo> guildView;
+	private transient Map<String, Long> guildTimers;
+
+	public List<FarmContract.PatchInfo> getGuildView()
+	{
+		return guildView;
+	}
+
+	public void setGuildView(List<FarmContract.PatchInfo> view)
+	{
+		guildView = view;
+	}
+
+	public Map<String, Long> getGuildTimers()
+	{
+		return guildTimers == null ? java.util.Collections.emptyMap() : guildTimers;
+	}
+
+	public void setGuildTimers(Map<String, Long> timers)
+	{
+		guildTimers = timers;
 	}
 
 	public FarmContract.Status getContract()
@@ -334,6 +375,8 @@ public class BonusState
 		s.patchesKnown = new HashMap<>(getPatchesKnown());
 		s.guildPatches = new HashMap<>(getGuildPatches());
 		s.contract = contract;
+		s.guildView = guildView;
+		s.guildTimers = guildTimers;
 		s.current = current == null ? null : current.copy();
 		for (BonusObjective b : getQueue())
 		{
@@ -346,7 +389,7 @@ public class BonusState
 		s.snoozedUntil = new HashMap<>(getSnoozedUntil());
 		s.midwayFor = midwayFor;
 		s.lastOfferAt = lastOfferAt;
-		s.acknowledgedId = acknowledgedId;
+		s.acknowledged = new ArrayList<>(getAcknowledged());
 		s.lastChallengeKind = lastChallengeKind;
 		s.lastQuestId = lastQuestId;
 		s.ignoredForObjective = new HashMap<>(getIgnoredForObjective());

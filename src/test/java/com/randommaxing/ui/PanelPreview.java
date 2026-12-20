@@ -224,11 +224,29 @@ public class PanelPreview
 		waiting.state.getReadyAt().put("BIRDHOUSE", bnow - 1000);
 		waiting.state.getReadyAt().put("TREE", bnow + 5_760_000);
 		BonusPanelData normal = bsnap.bonus;
+		com.randommaxing.bonus.BonusState two = new com.randommaxing.bonus.BonusState();
+		two.setCurrent(com.randommaxing.bonus.BonusObjective.farmAndBirdhouse(com.randommaxing.bonus.BonusTrigger.READY, 10, 4, bnow));
+		two.getQueue().add(com.randommaxing.bonus.BonusObjective.run(com.randommaxing.bonus.BonusKind.TREE_RUN, com.randommaxing.bonus.BonusTrigger.READY, 6, bnow));
+		bsnap.bonus = new BonusPanelData(true, two, bnow, 15);
+		renderOne(new ObjectiveView(icons, () -> { }, () -> { }), bsnap, new File(out, "bonus-two.png"));
+		com.randommaxing.bonus.BonusOverlay.View many = new com.randommaxing.bonus.BonusOverlay.View("Mining: Gain 145,619 XP", "116,112 / 145,619 XP (80%)", 0.8, null,
+			"Timed activity", "Herb + birdhouse run: plant 10 herb patches and set 4 birdhouses", "0/10 herbs \u00b7 0/4 birdhouses", false);
+		many.more = java.util.Collections.singletonList(new String[]{"Farming contract: harvest your ranarr", "In progress"});
+		many.soon = "Ready soon: trees in 25m, Hespori in 50m";
+		java.awt.image.BufferedImage manyImg = new java.awt.image.BufferedImage(220, 280, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+		java.awt.Graphics2D mg = manyImg.createGraphics();
+		mg.setColor(new java.awt.Color(70, 90, 50));
+		mg.fillRect(0, 0, 220, 280);
+		mg.translate(10, 10);
+		new com.randommaxing.bonus.BonusOverlay(() -> many).render(mg);
+		mg.dispose();
+		javax.imageio.ImageIO.write(manyImg, "png", new File(out, "bonus-box-many.png"));
 		bsnap.bonus = waiting;
 		renderOne(new ObjectiveView(icons, () -> { }, () -> { }), bsnap, new File(out, "bonus-waiting.png"));
 		bsnap.bonus = normal;
 		renderOne(new ObjectiveView(icons, () -> { }, () -> { }), bsnap, new File(out, "bonus-card.png"));
 		StatsView bstats = new StatsView(icons);
+		bsnap.harvest = com.randommaxing.harvest.HarvestSamples.log();
 		bstats.update(bsnap);
 		paintNatural(bstats, new File(out, "bonus-stats.png"));
 		for (String k : new String[]{"bonusOverlay", "chatMessage", "notify", "autoNext", "showXpRate", "bonusTimedEnabled", "bonusHerbRuns",
@@ -242,6 +260,12 @@ public class PanelPreview
 		bsnap.settings.put("bonusBox", com.randommaxing.bonus.BonusBoxMode.SEPARATE);
 		bsnap.settings.put("glowColor", com.randommaxing.bonus.GlowColor.RED);
 		bsnap.settings.put("glowStrength", com.randommaxing.bonus.GlowStrength.BRIGHT);
+		bsnap.settings.put("bonusSoonMinutes", 60);
+		bsnap.settings.put("bonusGuildPatches", true);
+		bsnap.settings.put("bonusGuildWithRuns", true);
+		bsnap.settings.put("bonusFarmContracts", true);
+		bsnap.settings.put("bonusGuildRegrow", java.util.EnumSet.of(com.randommaxing.bonus.GuildCrops.Patch.BUSH));
+		bsnap.settings.put("bonusGuildPatchList", java.util.EnumSet.of(com.randommaxing.bonus.GuildCrops.Patch.BUSH, com.randommaxing.bonus.GuildCrops.Patch.CACTUS, com.randommaxing.bonus.GuildCrops.Patch.COMPOST));
 		bsnap.settings.put("bonusGroupingMinutes", 30);
 		bsnap.settings.put("bonusChallengeFrequency", 5);
 		bsnap.settings.put("bonusBurstSize", 25);

@@ -340,6 +340,11 @@ public class RandomMaxingPanel extends PluginPanel
 		objectiveView.setPatchCountAction(c);
 	}
 
+	public void setRunDoneAction(java.util.function.BiConsumer<String, com.randommaxing.bonus.RunType> action)
+	{
+		objectiveView.setOnRunDone(action);
+	}
+
 	/** Right-click a clog to make it optional or required. */
 	public void setOptionalAction(java.util.function.BiConsumer<Integer, Boolean> onOptional)
 	{
@@ -353,7 +358,7 @@ public class RandomMaxingPanel extends PluginPanel
 	}
 
 	/** Snooze / ignore buttons on the bonus objective card (ignores are confirmed first). */
-	public void setBonusAction(java.util.function.Consumer<com.randommaxing.bonus.BonusAction> onAction)
+	public void setBonusAction(java.util.function.BiConsumer<com.randommaxing.bonus.BonusAction, String> onAction)
 	{
 		objectiveView.setBonusAction(onAction);
 	}

@@ -2,6 +2,7 @@ package com.randommaxing.loadout;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -11,7 +12,7 @@ import java.util.Set;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 
-/** What the bank shows: the items for the objective, then a line, then the items for the bonus. */
+/** What the bank shows: the items for the objective, then for each bonus a line and its items. */
 final class LoadoutView
 {
 	static final int PER_ROW = 8;
@@ -21,7 +22,34 @@ final class LoadoutView
 	final List<LoadoutItem> bonus;
 	/** The same items by spot, null = empty. */
 	private final List<LoadoutItem> mainCells = new ArrayList<>();
-	private final List<LoadoutItem> bonusCells = new ArrayList<>();
+	private final List<Section> sections = new ArrayList<>();
+
+	/** One bonus: the line above it and its items. */
+	static final class Section
+	{
+		/** Its place in the list of bonuses the view was made from. */
+		final int index;
+		/** The row its line goes in. */
+		final int line;
+		private final List<LoadoutItem> cells = new ArrayList<>();
+
+		boolean isEmpty()
+		{
+			return cells.isEmpty();
+		}
+
+		private Section(int index, int line)
+		{
+			this.index = index;
+			this.line = line;
+		}
+
+		/** The first spot under its line. */
+		int start()
+		{
+			return (line + 1) * PER_ROW;
+		}
+	}
 
 	private final List<Part> parts = new ArrayList<>();
 
@@ -34,20 +62,52 @@ final class LoadoutView
 		private final Set<Integer> items = new HashSet<>();
 	}
 
-	private LoadoutView(Collection<Loadout> main, Collection<Loadout> bonus)
+	private LoadoutView(Collection<Loadout> main, List<? extends Collection<Loadout>> bonuses)
 	{
 		Map<Integer, LoadoutItem> had = new HashMap<>();
 		main.forEach(l -> add(mainCells, 0, l, had));
-		int below = (rows(mainCells) + 1) * PER_ROW;
-		Map<Integer, LoadoutItem> hadBonus = new HashMap<>();
-		bonus.forEach(l -> add(bonusCells, below, l, hadBonus));
+		int row = rows(mainCells);
+		for (int i = 0; i < bonuses.size(); i++)
+		{
+			if (bonuses.get(i) == null)
+			{
+				continue;
+			}
+			Section s = new Section(i, row);
+			Map<Integer, LoadoutItem> hadBonus = new HashMap<>();
+			bonuses.get(i).forEach(l -> add(s.cells, s.start(), l, hadBonus));
+			sections.add(s);
+			row += 1 + rows(s.cells);
+		}
 		this.main = items(mainCells);
-		this.bonus = items(bonusCells);
+		this.bonus = sections.stream().flatMap(s -> items(s.cells).stream()).collect(Collectors.toList());
 	}
 
 	static LoadoutView of(Collection<Loadout> main, Collection<Loadout> bonus)
 	{
-		return new LoadoutView(main, bonus);
+		return new LoadoutView(main, bonus.isEmpty() ? Collections.emptyList() : Collections.singletonList(bonus));
+	}
+
+	/** With several bonuses under each other. One without items still gets its line; a null one is left out. */
+	static LoadoutView ofAll(Collection<Loadout> main, List<? extends Collection<Loadout>> bonuses)
+	{
+		return new LoadoutView(main, bonuses);
+	}
+
+	List<Section> sections()
+	{
+		return sections;
+	}
+
+	/** The items of the part of the view a spot is in. */
+	List<LoadoutItem> itemsAt(int spot)
+	{
+		List<LoadoutItem> cells = mainCells;
+		for (Section s : sections)
+		{
+			cells = spot >= s.start() ? s.cells : cells;
+		}
+		return items(cells);
 	}
 
 	private static List<LoadoutItem> items(List<LoadoutItem> cells)
@@ -124,13 +184,13 @@ final class LoadoutView
 		return main.isEmpty() && bonus.isEmpty();
 	}
 
-	/** The row the line goes in, or -1 when there are no bonus items. */
+	/** The row the first line goes in, or -1 when there are no bonus items. */
 	int lineRow()
 	{
 		return bonus.isEmpty() ? -1 : rows(mainCells);
 	}
 
-	/** The first spot under the line. */
+	/** The first spot under the first line. */
 	int bonusStart()
 	{
 		return bonus.isEmpty() ? Integer.MAX_VALUE : (lineRow() + 1) * PER_ROW;
@@ -145,14 +205,14 @@ final class LoadoutView
 		List<Integer> out = new ArrayList<>();
 		Map<Integer, LoadoutItem> placed = new HashMap<>();
 		mainCells.forEach(i -> place(out, placed, i, bankItem));
-		if (!bonus.isEmpty())
+		for (Section s : sections)
 		{
-			while (out.size() < (lineRow() + 1) * PER_ROW)
+			while (out.size() < s.start())
 			{
 				out.add(-1);
 			}
 			Map<Integer, LoadoutItem> placedBonus = new HashMap<>();
-			bonusCells.forEach(i -> place(out, placedBonus, i, bankItem));
+			s.cells.forEach(i -> place(out, placedBonus, i, bankItem));
 		}
 		while (!out.isEmpty() && out.get(out.size() - 1) == -1)
 		{

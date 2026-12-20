@@ -295,6 +295,106 @@ public class BonusTest
 	}
 
 	@Test
+	public void everyReadyActivityIsOpenAndHasItsOwnActions()
+	{
+		BonusSettings s = timed();
+		BonusState st = new BonusState();
+		BonusEngine.onPlant(st, RunType.HERB, "Ranarr seed", 0);
+		BonusEngine.onPlant(st, RunType.BIRDHOUSE, null, 0);
+		refresh(s, st, 100 * MIN);
+		assertEquals(2, st.open().size());
+		BonusObjective herbs = st.open().get(0);
+		BonusObjective birds = st.open().get(1);
+		assertEquals(st.getCurrent(), herbs);
+		// Snoozing the second one leaves the first alone.
+		assertTrue(BonusEngine.act(BonusAction.SNOOZE, birds.getId(), st, 100 * MIN, OBJ_A, new HashSet<>()));
+		assertEquals(java.util.Collections.singletonList(herbs), st.open());
+		assertFalse("already gone", BonusEngine.act(BonusAction.SNOOZE, birds.getId(), st, 100 * MIN, OBJ_A, new HashSet<>()));
+		assertNull(refresh(s, st, 101 * MIN));
+		// A random challenge waiting its turn isn't open.
+		st.getQueue().add(BonusObjective.once(BonusKind.RAID, BonusTrigger.BETWEEN, 101 * MIN));
+		assertEquals(1, st.open().size());
+	}
+
+	@Test
+	public void theNoteNamesWhatIsReadySoon()
+	{
+		BonusSettings s = timed();
+		s.kinds = EnumSet.of(BonusKind.HERB_RUN, BonusKind.BIRDHOUSE_RUN, BonusKind.TREE_RUN);
+		BonusState st = new BonusState();
+		st.getReadyAt().put("HERB", 25 * MIN);
+		st.getReadyAt().put("BIRDHOUSE", 40 * MIN);
+		st.getReadyAt().put("TREE", 80 * MIN);
+		st.getReadyAt().put("FRUIT_TREE", 10 * MIN);
+		Set<String> none = new HashSet<>();
+		assertEquals("Ready soon: herbs in 25m", TimedActivities.soon(s, st, 30, 0, OBJ_A, none));
+		assertEquals("Ready soon: herbs in 25m, birdhouses in 40m", TimedActivities.soon(s, st, 60, 0, OBJ_A, none));
+		assertEquals("Ready soon: herbs in 25m, birdhouses in 40m, trees in 1h 20m", TimedActivities.soon(s, st, 120, 0, OBJ_A, none));
+		assertNull("off", TimedActivities.soon(s, st, 0, 0, OBJ_A, none));
+		assertEquals("ignored ones aren't mentioned", "Ready soon: birdhouses in 40m",
+			TimedActivities.soon(s, st, 60, 0, OBJ_A, new HashSet<>(java.util.Arrays.asList("HERB"))));
+
+		// Timed together: one entry, for the slower one.
+		s.kinds.add(BonusKind.FARM_AND_BIRDHOUSE);
+		assertEquals("Ready soon: herbs + birdhouses in 40m", TimedActivities.soon(s, st, 60, 0, OBJ_A, none));
+		assertEquals("Ready soon: herbs + birdhouses in 10m, trees in 50m", TimedActivities.soon(s, st, 60, 30 * MIN, OBJ_A, none));
+		// Open already: not "soon".
+		refresh(s, st, 40 * MIN);
+		assertEquals("Ready soon: trees in 40m", TimedActivities.soon(s, st, 60, 40 * MIN, OBJ_A, none));
+		// Snoozed: it's back when the snooze ends.
+		BonusEngine.act(BonusAction.SNOOZE, st, 40 * MIN, OBJ_A, none);
+		st.getSnoozedUntil().put("HERB", 60 * MIN);
+		st.getSnoozedUntil().put("BIRDHOUSE", 70 * MIN);
+		assertEquals("Ready soon: herbs + birdhouses in 20m, trees in 30m", TimedActivities.soon(s, st, 60, 50 * MIN, OBJ_A, none));
+	}
+
+	@Test
+	public void anOpenHerbRunTakesInTheBirdhousesOnceTimedTogether()
+	{
+		// Offered apart, the birdhouses done, the herbs left open at 1 of 2.
+		BonusSettings s = timed();
+		s.herbPatches = 2;
+		s.birdhouses = 1;
+		BonusState st = new BonusState();
+		BonusEngine.onPlant(st, RunType.HERB, "Ranarr seed", 0);
+		BonusEngine.onPlant(st, RunType.BIRDHOUSE, null, 0);
+		assertEquals(BonusKind.HERB_RUN, refresh(s, st, 100 * MIN).getKind());
+		assertEquals(1, st.getQueue().size());
+		BonusState bothOpen = st.copy();
+		BonusEngine.onPlant(st, RunType.BIRDHOUSE, null, 101 * MIN);
+		assertEquals(1, BonusEngine.complete(st, XP).size());
+
+		// Now timed together: nothing changes until the birdhouses are ready again.
+		s.kinds.add(BonusKind.FARM_AND_BIRDHOUSE);
+		assertNull(refresh(s, st, 110 * MIN));
+		assertEquals(BonusKind.HERB_RUN, st.getCurrent().getKind());
+		BonusEngine.onPlant(st, RunType.HERB, "Ranarr seed", 140 * MIN);
+		BonusObjective b = refresh(s, st, 155 * MIN);
+		assertEquals("announced as both", BonusKind.FARM_AND_BIRDHOUSE, b.getKind());
+		assertEquals("1/2 herbs \u00b7 0/1 birdhouses", b.progressText(XP));
+		assertNull("only once", refresh(s, st, 156 * MIN));
+		BonusEngine.onPlant(st, RunType.HERB, "Ranarr seed", 157 * MIN);
+		assertTrue(BonusEngine.complete(st, XP).isEmpty());
+		BonusEngine.onPlant(st, RunType.BIRDHOUSE, null, 158 * MIN);
+		assertEquals(1, BonusEngine.complete(st, XP).size());
+		assertNull(st.getCurrent());
+
+		// Both still open on their own: they become one.
+		assertEquals(BonusKind.FARM_AND_BIRDHOUSE, refresh(s, bothOpen, 101 * MIN).getKind());
+		assertTrue(bothOpen.getQueue().isEmpty());
+
+		// Birdhouses snoozed: the herb run stays as it is.
+		BonusState snoozed = new BonusState();
+		BonusSettings apart = timed();
+		BonusEngine.onPlant(snoozed, RunType.HERB, "Ranarr seed", 0);
+		assertEquals(BonusKind.HERB_RUN, refresh(apart, snoozed, 100 * MIN).getKind());
+		BonusEngine.onPlant(snoozed, RunType.BIRDHOUSE, null, 100 * MIN);
+		snoozed.getSnoozedUntil().put("BIRDHOUSE", 300 * MIN);
+		assertNull(refresh(s, snoozed, 200 * MIN));
+		assertEquals(BonusKind.HERB_RUN, snoozed.getCurrent().getKind());
+	}
+
+	@Test
 	public void herbAndBirdhouseDoneTogetherComeUpWhenBothAreReady()
 	{
 		// Singles on too: birdhouses (ready at 60) wait for the herbs (ready at 80) instead of coming up alone.
@@ -822,5 +922,32 @@ public class BonusTest
 		assertEquals(Long.valueOf(5000L), st.getReadyAt().get("TREE"));
 		assertTrue(st.getQueue().isEmpty());
 		assertEquals("unknown cycle falls back to the timer length", 4900L, TimedActivities.cycleMs(st, RunType.TREE));
+	}
+
+	@Test
+	public void aRunTheClientMissedPartOfCanBeMarkedDone()
+	{
+		long t = 1_800_000_000_000L;
+		BonusSettings set = new BonusSettings();
+		set.timed = true;
+		set.kinds = java.util.EnumSet.of(BonusKind.HERB_RUN, BonusKind.BIRDHOUSE_RUN, BonusKind.FARM_AND_BIRDHOUSE);
+		BonusState state = new BonusState();
+		Map<Skill, Integer> none = new java.util.EnumMap<>(Skill.class);
+		state.getPatchesKnown().put("HERB", 10);
+		state.getPatchesKnown().put("BIRDHOUSE", 4);
+		state.getReadyAt().put("HERB", t);
+		state.getReadyAt().put("BIRDHOUSE", t);
+		BonusEngine.refresh(set, state, none, t, 1, new java.util.HashSet<>());
+		BonusObjective run = state.getCurrent();
+		run.ensureId();
+		BonusEngine.onPlant(state, RunType.HERB, "Ranarr seed", t + 1000, 60_000L);
+		long herbs = state.getReadyAt().get("HERB");
+		assertTrue(BonusEngine.markDone(state, run.getId(), RunType.HERB, t + 600_000L, -1));
+		assertEquals("the timer runs from the planting it saw", herbs, (long) state.getReadyAt().get("HERB"));
+		assertTrue("the birdhouses are still to do", BonusEngine.complete(state, none, t + 600_000L).isEmpty());
+		assertTrue(BonusEngine.markDone(state, run.getId(), RunType.BIRDHOUSE, t + 700_000L, -1));
+		assertTrue("no birdhouse was seen: its timer starts now", state.getReadyAt().get("BIRDHOUSE") > t + 700_000L);
+		assertEquals(1, BonusEngine.complete(state, none, t + 700_000L).size());
+		assertFalse("not open any more", BonusEngine.markDone(state, run.getId(), RunType.HERB, t, -1));
 	}
 }
