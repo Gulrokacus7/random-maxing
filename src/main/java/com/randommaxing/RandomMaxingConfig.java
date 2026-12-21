@@ -1069,4 +1069,83 @@ public interface RandomMaxingConfig extends Config
 	{
 		return true;
 	}
+
+	// ------------------------------------------------------------ Activity alerts
+
+	@ConfigItem(keyName = "alertsOn", name = "Activity alerts", position = 40, hidden = true,
+		description = "The ON/OFF switch at the top of the progress box. Only you change it.")
+	default boolean alertsOn()
+	{
+		return false;
+	}
+
+	@ConfigItem(keyName = "alertActivities", name = "Alert activities", position = 41, hidden = true,
+		description = "The activities that alert you when you stop (comma-separated)")
+	default String alertActivities()
+	{
+		return "MINING,FISHING,WOODCUTTING";
+	}
+
+	@ConfigItem(keyName = "alertDelay", name = "Alert after", position = 42, hidden = true,
+		description = "How long you must be stopped before the alert")
+	default com.randommaxing.alerts.AlertDelay alertDelay()
+	{
+		return com.randommaxing.alerts.AlertDelay.S5;
+	}
+
+	@ConfigItem(keyName = "alertSound", name = "Alert sound", position = 43, hidden = true,
+		description = "Play a sound when an activity stops")
+	default boolean alertSound()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "alertSoundChoice", name = "Which sound", position = 44, hidden = true,
+		description = "The alert sound")
+	default com.randommaxing.alerts.AlertSound alertSoundChoice()
+	{
+		return com.randommaxing.alerts.AlertSound.CHIME;
+	}
+
+	@ConfigItem(keyName = "alertVolume", name = "Alert volume", position = 45, hidden = true,
+		description = "How loud the alert sound is")
+	default com.randommaxing.alerts.AlertVolume alertVolume()
+	{
+		return com.randommaxing.alerts.AlertVolume.MEDIUM;
+	}
+
+	@ConfigItem(keyName = "alertFlash", name = "Alert flash", position = 46, hidden = true,
+		description = "Glow the edges of the game screen when an activity stops")
+	default boolean alertFlash()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "alertFlashColor", name = "Flash color", position = 47, hidden = true,
+		description = "The color of the flash")
+	default com.randommaxing.bonus.GlowColor alertFlashColor()
+	{
+		return com.randommaxing.bonus.GlowColor.GOLD;
+	}
+
+	@ConfigItem(keyName = "alertFlashLength", name = "Flash length", position = 48, hidden = true,
+		description = "How long the flash lasts")
+	default com.randommaxing.alerts.FlashLength alertFlashLength()
+	{
+		return com.randommaxing.alerts.FlashLength.MEDIUM;
+	}
+
+	@ConfigItem(keyName = "alertFlashStrength", name = "Flash strength", position = 49, hidden = true,
+		description = "How strong the flash is")
+	default com.randommaxing.alerts.FlashStrength alertFlashStrength()
+	{
+		return com.randommaxing.alerts.FlashStrength.SUBTLE;
+	}
+
+	@ConfigItem(keyName = "alertOnlyUnfocused", name = "Only when RuneLite isn't focused", position = 50, hidden = true,
+		description = "No alerts while RuneLite is the active window")
+	default boolean alertOnlyUnfocused()
+	{
+		return false;
+	}
 }

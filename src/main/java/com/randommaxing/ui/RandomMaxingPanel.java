@@ -357,6 +357,12 @@ public class RandomMaxingPanel extends PluginPanel
 		objectiveView.setHuntAction(onHunt);
 	}
 
+	/** The Home tab's "Show XP box" / "Show bonus box" buttons (true = the bonus box). */
+	public void setShowBox(java.util.function.Consumer<Boolean> c)
+	{
+		objectiveView.setShowBox(c);
+	}
+
 	/** Snooze / ignore buttons on the bonus objective card (ignores are confirmed first). */
 	public void setBonusAction(java.util.function.BiConsumer<com.randommaxing.bonus.BonusAction, String> onAction)
 	{

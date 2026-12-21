@@ -138,6 +138,10 @@ public class PanelPreview
 		duo.addStretch(1_500_000, duo.getProgressXp(xp));
 		st5.setCurrent(duo);
 		renderOne(new ObjectiveView(icons, () -> { }, () -> { }), snapshot(st5, xp, false), new File(out, "pathway-objective.png"));
+		PanelSnapshot hidSnap = snapshot(st5, xp, false);
+		hidSnap.xpBoxHidden = true;
+		hidSnap.bonusBoxHidden = true;
+		renderOne(new ObjectiveView(icons, () -> { }, () -> { }), hidSnap, new File(out, "home-hidden-boxes.png"));
 		PathwaysView pv = new PathwaysView((a2, b2) -> { });
 		pv.update(withOptions(snapshot(st5, xp, false)));
 		paintNatural(pv, new File(out, "paths-tab.png"));
@@ -146,6 +150,10 @@ public class PanelPreview
 		PathwaysView pvc = new PathwaysView((a2, b2) -> { });
 		pvc.update(withOptions(snapshot(st5, xp, false)));
 		paintNatural(pvc, new File(out, "paths-tab-clog.png"));
+		st5.setActivePathway("NEXT_LEVEL");
+		PathwaysView pvn = new PathwaysView((a2, b2) -> { });
+		pvn.update(withOptions(snapshot(st5, xp, false)));
+		paintNatural(pvn, new File(out, "paths-tab-next.png"));
 		st5.setActivePathway(null);
 		for (com.randommaxing.engine.Difficulty d : new com.randommaxing.engine.Difficulty[]{
 			com.randommaxing.engine.Difficulty.CUSTOM, com.randommaxing.engine.Difficulty.TABLE})
@@ -241,6 +249,21 @@ public class PanelPreview
 		new com.randommaxing.bonus.BonusOverlay(() -> many).render(mg);
 		mg.dispose();
 		javax.imageio.ImageIO.write(manyImg, "png", new File(out, "bonus-box-many.png"));
+		java.awt.image.BufferedImage alertImg = new java.awt.image.BufferedImage(420, 130, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+		java.awt.Graphics2D ag = alertImg.createGraphics();
+		ag.setColor(new java.awt.Color(70, 90, 50));
+		ag.fillRect(0, 0, 420, 130);
+		for (int i = 0; i < 2; i++)
+		{
+			com.randommaxing.bonus.BonusOverlay.View av = new com.randommaxing.bonus.BonusOverlay.View("Fishing: Gain 71,012 XP", "32,964 / 71,012 XP (46%)", 0.46, null,
+				null, null, null, true);
+			av.alertsOn = i == 0;
+			java.awt.Graphics2D one = (java.awt.Graphics2D) ag.create(10 + i * 205, 10, 200, 120);
+			new com.randommaxing.bonus.BonusOverlay(() -> av).render(one);
+			one.dispose();
+		}
+		ag.dispose();
+		javax.imageio.ImageIO.write(alertImg, "png", new File(out, "box-alerts.png"));
 		bsnap.bonus = waiting;
 		renderOne(new ObjectiveView(icons, () -> { }, () -> { }), bsnap, new File(out, "bonus-waiting.png"));
 		bsnap.bonus = normal;
@@ -261,6 +284,17 @@ public class PanelPreview
 		bsnap.settings.put("glowColor", com.randommaxing.bonus.GlowColor.RED);
 		bsnap.settings.put("glowStrength", com.randommaxing.bonus.GlowStrength.BRIGHT);
 		bsnap.settings.put("bonusSoonMinutes", 60);
+		bsnap.settings.put("alertsOn", true);
+		bsnap.settings.put("alertActivities", "MINING,FISHING,WOODCUTTING");
+		bsnap.settings.put("alertDelay", com.randommaxing.alerts.AlertDelay.S5);
+		bsnap.settings.put("alertSound", true);
+		bsnap.settings.put("alertSoundChoice", com.randommaxing.alerts.AlertSound.CHIME);
+		bsnap.settings.put("alertVolume", com.randommaxing.alerts.AlertVolume.MEDIUM);
+		bsnap.settings.put("alertFlash", true);
+		bsnap.settings.put("alertFlashColor", com.randommaxing.bonus.GlowColor.GOLD);
+		bsnap.settings.put("alertFlashLength", com.randommaxing.alerts.FlashLength.MEDIUM);
+		bsnap.settings.put("alertFlashStrength", com.randommaxing.alerts.FlashStrength.SUBTLE);
+		bsnap.settings.put("alertOnlyUnfocused", false);
 		bsnap.settings.put("bonusGuildPatches", true);
 		bsnap.settings.put("bonusGuildWithRuns", true);
 		bsnap.settings.put("bonusFarmContracts", true);

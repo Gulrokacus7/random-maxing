@@ -7,6 +7,7 @@ import java.util.Set;
 public enum MixPathway
 {
 	HARMONIZED(PathwayId.HARMONIZED),
+	NEXT_LEVEL(PathwayId.NEXT_LEVEL),
 	ROTATION(PathwayId.ROTATION),
 	MARATHON(PathwayId.MARATHON),
 	DEPENDENCY(PathwayId.DEPENDENCY),

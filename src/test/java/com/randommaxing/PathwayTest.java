@@ -504,6 +504,57 @@ public class PathwayTest
 	}
 
 	@Test
+	public void nextLevelTakesTheLeastXpToALevel()
+	{
+		PathwaySettings s = settings();
+		s.kind = ObjectiveKind.FIXED_XP;
+		s.difficulty = PathwayDifficulty.HARD;
+		s.rules.maxedAllowed = EnumSet.allOf(Skill.class);
+		Map<Skill, Integer> xp = xpAllLevel(70);
+		xp.put(Skill.MAGIC, Skills.xpForLevel(91) - 50); // high, but nearly there
+		xp.put(Skill.COOKING, Skills.xpForLevel(10)); // low: 204 XP to go
+		xp.put(Skill.FISHING, Skills.MAX_XP);
+		ProgressionState st = state(xp, PathwayId.NEXT_LEVEL);
+		ObjectiveTask t = gen(PathwayId.NEXT_LEVEL, s, xp, st).getTasks().get(0);
+		assertEquals(Skill.MAGIC, t.getSkill());
+		assertEquals(50, t.getRequiredXp());
+		assertEquals(91, t.getTargetLevel());
+		assertEquals("Gain 1 level (90 \u2192 91)", st.getCurrent().getTitle());
+		finish(PathwayId.NEXT_LEVEL, s, xp, st);
+		for (int level = 11; level <= 13; level++)
+		{
+			t = gen(PathwayId.NEXT_LEVEL, s, xp, st).getTasks().get(0);
+			assertEquals("the low skill keeps coming up", Skill.COOKING, t.getSkill());
+			assertEquals(level, t.getTargetLevel());
+			finish(PathwayId.NEXT_LEVEL, s, xp, st);
+		}
+		// "Not the same skill twice in a row" still counts.
+		s.rules.avoidConsecutive = true;
+		assertTrue(gen(PathwayId.NEXT_LEVEL, s, xp, st).getTasks().get(0).getSkill() != Skill.COOKING);
+	}
+
+	@Test
+	public void nextLevelRerollMovesToTheNextClosest()
+	{
+		PathwaySettings s = settings();
+		s.rules.enabledSkills = EnumSet.of(Skill.MINING, Skill.COOKING, Skill.MAGIC);
+		Map<Skill, Integer> xp = xpAllLevel(50);
+		xp.put(Skill.MINING, Skills.xpForLevel(51) - 10);
+		xp.put(Skill.COOKING, Skills.xpForLevel(51) - 20);
+		xp.put(Skill.MAGIC, Skills.xpForLevel(51) - 30);
+		ProgressionState st = state(xp, PathwayId.NEXT_LEVEL);
+		for (Skill want : new Skill[]{Skill.MINING, Skill.COOKING, Skill.MAGIC, Skill.MINING})
+		{
+			assertEquals(want, gen(PathwayId.NEXT_LEVEL, s, xp, st).getTasks().get(0).getSkill());
+			engine.onSkipped(PathwayId.NEXT_LEVEL, s, xp, st, 0);
+			ProgressionService.reroll(st);
+		}
+		gen(PathwayId.NEXT_LEVEL, s, xp, st);
+		finish(PathwayId.NEXT_LEVEL, s, xp, st);
+		assertTrue("finishing one forgets the rerolls", st.dataFor(PathwayId.NEXT_LEVEL.name()).getSkipped().isEmpty());
+	}
+
+	@Test
 	public void reversePicksClosestToMax()
 	{
 		PathwaySettings s = settings();
@@ -944,7 +995,7 @@ public class PathwayTest
 	@Test
 	public void mergedPathwaysAreHiddenAndPointAtTheirReplacement()
 	{
-		assertEquals("Random Roll + 13 pathways", 13, PathwayId.selectable().size());
+		assertEquals("Random Roll + 14 pathways", 14, PathwayId.selectable().size());
 		for (PathwayId id : PathwayId.selectable())
 		{
 			assertFalse(id.isRetired());
@@ -961,6 +1012,6 @@ public class PathwayTest
 		{
 			assertTrue("Mix of All never uses a merged pathway", id == null || !id.isRetired());
 		}
-		assertEquals(12, PathwayEngine.mixOptions(s).size());
+		assertEquals(13, PathwayEngine.mixOptions(s).size());
 	}
 }

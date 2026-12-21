@@ -43,6 +43,10 @@ public final class PanelSnapshot
 	public FirstRun firstRun;
 	/** Your current choices as a setup draft (for Change path); always filled when logged in. */
 	public FirstRun setupDraft;
+	/** The in-game XP box / bonus box is hidden from its right-click menu. */
+	public boolean xpBoxHidden, bonusBoxHidden;
+	/** Why, e.g. "hidden 12m" or "hidden until next login" (null when not hidden). */
+	public String xpBoxHiddenText, bonusBoxHiddenText;
 	/** Set when CLog Based Skilling has nothing left to assign. */
 	public ClogDoneData clogDone;
 

@@ -5,6 +5,7 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -25,12 +26,16 @@ import net.runelite.client.ui.overlay.OverlayPosition;
  */
 public final class BonusOverlay extends Overlay
 {
-	public static final String HIDE_AREA = "Hide until I leave this area";
-	public static final String HIDE_LOGIN = "Hide until next login";
-	public static final String HIDE = "Hide";
-	/** "Hide for 60 minutes" etc. */
+	/** "Hide for 1h" etc. */
 	public static final int[] HIDE_MINUTES = {60, 90, 120};
-	public static final String HIDE_FOR = "Hide for ";
+	/**
+	 * The Shift+right-click menu: one entry per target, each opening a submenu (filled in by the plugin's
+	 * onMenuOpened from {@link BoxMenu}). Both boxes list all three, so either box can manage the other.
+	 */
+	public static final String[] MENU_GROUPS = {"XP Tracker", "Bonus objectives", "Both"};
+	/** The name in each box's right-click menu; it tells the two boxes apart. */
+	public static final String TARGET = "Random Maxing";
+	public static final String OWN_TARGET = "Random Maxing bonus";
 
 	/** What the box shows; null hides it. */
 	public static final class View
@@ -51,6 +56,8 @@ public final class BonusOverlay extends Overlay
 		public List<String[]> more = Collections.emptyList();
 		/** "Ready soon: herbs in 25m", or null. */
 		public String soon;
+		/** The Activity alerts switch at the top of the box, or null for none (the separate bonus box). */
+		public Boolean alertsOn;
 		/** The glow of a new bonus. */
 		public GlowColor glowColor = GlowColor.GOLD;
 		public GlowStrength glowStrength = GlowStrength.NORMAL;
@@ -91,30 +98,32 @@ public final class BonusOverlay extends Overlay
 	private static final Color MUTED = new Color(170, 170, 170);
 	private static final Color BAR_BG = new Color(60, 60, 60);
 	private static final Color BAR = new Color(255, 152, 31);
+	private static final Color PILL_ON = new Color(40, 150, 70);
+	private static final Color PILL_OFF = new Color(75, 75, 75);
 
 	private final Supplier<View> view;
 	private final String name;
+	/** Where the Activity alerts row was drawn (inside the box), or null. Read by the plugin's mouse listener. */
+	private volatile Rectangle pill;
 
 	public BonusOverlay(Supplier<View> view)
 	{
-		this(view, "BonusOverlay");
+		this(view, "BonusOverlay", TARGET);
 	}
 
 	/** RuneLite saves where you drag a box under its name, so each box needs its own. */
-	public BonusOverlay(Supplier<View> view, String name)
+	public BonusOverlay(Supplier<View> view, String name, String target)
 	{
 		this.view = view;
 		this.name = name;
 		setPosition(OverlayPosition.TOP_LEFT);
 		setLayer(OverlayLayer.ABOVE_WIDGETS);
 		setMovable(true);
-		for (int m : HIDE_MINUTES)
+		// Each gets its choices as a submenu when the menu opens (the plugin's onMenuOpened).
+		for (String option : MENU_GROUPS)
 		{
-			getMenuEntries().add(new OverlayMenuEntry(MenuAction.RUNELITE_OVERLAY, HIDE_FOR + m + " minutes", "Random Maxing"));
+			getMenuEntries().add(new OverlayMenuEntry(MenuAction.RUNELITE_OVERLAY, option, target));
 		}
-		getMenuEntries().add(new OverlayMenuEntry(MenuAction.RUNELITE_OVERLAY, HIDE_AREA, "Random Maxing"));
-		getMenuEntries().add(new OverlayMenuEntry(MenuAction.RUNELITE_OVERLAY, HIDE_LOGIN, "Random Maxing"));
-		getMenuEntries().add(new OverlayMenuEntry(MenuAction.RUNELITE_OVERLAY, HIDE, "Random Maxing"));
 	}
 
 	@Override
@@ -127,6 +136,7 @@ public final class BonusOverlay extends Overlay
 	public Dimension render(Graphics2D g)
 	{
 		View v = view.get();
+		pill = null;
 		if (v == null || (v.mainTitle == null && v.category == null))
 		{
 			return null;
@@ -157,6 +167,8 @@ public final class BonusOverlay extends Overlay
 		int iconRows = v.icons.isEmpty() ? 0 : (v.icons.size() + perRow - 1) / perRow;
 
 		int h = PAD;
+		int pillRow = v.alertsOn != null ? small.getHeight() + 6 : 0;
+		h += pillRow;
 		if (v.mainTitle != null)
 		{
 			h += small.getHeight() + Math.max(mainLines.size() * big.getHeight(), skillW > 0 ? SKILL + 2 : 0) + small.getHeight() + (v.mainFraction >= 0 ? 6 : 0)
@@ -197,6 +209,10 @@ public final class BonusOverlay extends Overlay
 		g.drawRoundRect(0, 0, WIDTH - 1, h - 1, 8, 8);
 
 		int y = PAD;
+		if (v.alertsOn != null)
+		{
+			y = pillRow(g, small, v.alertsOn, y);
+		}
 		if (v.mainTitle != null)
 		{
 			y = header(g, small, "RANDOM MAXING", y);
@@ -274,6 +290,30 @@ public final class BonusOverlay extends Overlay
 			}
 		}
 		return new Dimension(WIDTH, h);
+	}
+
+	/** Where the Activity alerts row is, inside the box, or null when it isn't drawn. */
+	public Rectangle pillArea()
+	{
+		return pill;
+	}
+
+	/** "Activity alerts  [ON]": one click on the row flips it. */
+	private int pillRow(Graphics2D g, FontMetrics small, boolean on, int y)
+	{
+		g.setFont(FontManager.getRunescapeSmallFont());
+		int ph = small.getHeight() + 2;
+		int pw = 30;
+		int px = WIDTH - PAD - pw;
+		g.setColor(on ? Color.WHITE : MUTED);
+		g.drawString("Activity alerts", PAD, y + 1 + small.getAscent());
+		g.setColor(on ? PILL_ON : PILL_OFF);
+		g.fillRoundRect(px, y, pw, ph, ph, ph);
+		g.setColor(on ? Color.WHITE : MUTED);
+		String t = on ? "ON" : "OFF";
+		g.drawString(t, px + (pw - small.stringWidth(t)) / 2, y + 1 + small.getAscent());
+		pill = new Rectangle(0, y - 2, WIDTH, ph + 4);
+		return y + ph + 4;
 	}
 
 	private static int header(Graphics2D g, FontMetrics small, String text, int y)

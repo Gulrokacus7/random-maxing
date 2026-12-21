@@ -233,8 +233,11 @@ final class PathwaysView extends JPanel
 			{
 				optCombo(card, "Objective type:", "pathwayKind", com.randommaxing.pathway.ObjectiveKind.values(), o.get("pathwayKind"));
 			}
-			pathSize(card, o, com.randommaxing.pathway.PathwayInfo.ownKind(id) ? null
-				: (com.randommaxing.pathway.ObjectiveKind) o.get("pathwayKind"));
+			if (id != PathwayId.NEXT_LEVEL) // always one level
+			{
+				pathSize(card, o, com.randommaxing.pathway.PathwayInfo.ownKind(id) ? null
+					: (com.randommaxing.pathway.ObjectiveKind) o.get("pathwayKind"));
+			}
 			if (com.randommaxing.pathway.PathwayInfo.freeCount(id))
 			{
 				if (o.get("pathwayKind") == com.randommaxing.pathway.ObjectiveKind.MULTI_SKILL_XP)

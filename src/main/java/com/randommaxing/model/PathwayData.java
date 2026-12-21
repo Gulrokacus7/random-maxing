@@ -23,6 +23,9 @@ public class PathwayData
 	/** Seasonal: completion time of each chapter (index = chapter), 0 = not done. */
 	private List<Long> chapterCompletedAt;
 
+	/** Next Level: skills rerolled since the last finished objective. */
+	private List<String> skipped;
+
 	/** Independent copy, read without triggering lazy list creation on this object. */
 	public PathwayData copy()
 	{
@@ -35,6 +38,7 @@ public class PathwayData
 		c.bossChain = bossChain;
 		c.bossDefeats = bossDefeats;
 		c.chapterCompletedAt = chapterCompletedAt == null ? null : new ArrayList<>(chapterCompletedAt);
+		c.skipped = skipped == null ? null : new ArrayList<>(skipped);
 		return c;
 	}
 
@@ -45,6 +49,15 @@ public class PathwayData
 			rotationRemaining = new ArrayList<>();
 		}
 		return rotationRemaining;
+	}
+
+	public List<String> getSkipped()
+	{
+		if (skipped == null)
+		{
+			skipped = new ArrayList<>();
+		}
+		return skipped;
 	}
 
 	public int getRotationsCompleted()

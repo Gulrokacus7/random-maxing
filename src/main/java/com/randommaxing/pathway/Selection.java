@@ -19,6 +19,8 @@ public class Selection
 	double sizeMultiplier = 1.0;
 	/** For milestone kinds: 0 = next milestone, 1 = the one after, ... (Boss). */
 	int milestoneSkip;
+	/** The target is the next level, whatever the size settings say (Next Level). */
+	boolean oneLevel;
 	/** Flavor text shown above the objective title. */
 	String tag;
 

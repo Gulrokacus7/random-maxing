@@ -52,6 +52,10 @@ public class ObjectiveFactory
 			amount = com.randommaxing.engine.XpScaling.capped(start, (int) Math.min(Integer.MAX_VALUE, amount));
 			return new ObjectiveTask(skill, start, (int) Math.min(Skills.XP_CAP, start + amount), 0);
 		}
+		if (sel.oneLevel)
+		{
+			return new ObjectiveTask(skill, start, Skills.xpForLevel(level + 1), level + 1);
+		}
 		long target;
 		switch (kind)
 		{

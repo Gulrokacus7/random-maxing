@@ -12,10 +12,10 @@ public final class PathwayInfo
 	{
 	}
 
-	/** Milestone and Completionist set their own objective type. */
+	/** Milestone, Completionist and Next Level set their own objective type. */
 	public static boolean ownKind(PathwayId id)
 	{
-		return id == PathwayId.MILESTONE || id == PathwayId.COMPLETIONIST;
+		return id == PathwayId.MILESTONE || id == PathwayId.COMPLETIONIST || id == PathwayId.NEXT_LEVEL;
 	}
 
 	/** Pathways whose skills-per-objective you choose (the others fix their own count). */
@@ -42,7 +42,10 @@ public final class PathwayInfo
 		{
 			out.add("Objective type: " + s.kind);
 		}
-		out.add("Difficulty: " + s.difficulty.shortName());
+		if (id != PathwayId.NEXT_LEVEL)
+		{
+			out.add("Difficulty: " + s.difficulty.shortName());
+		}
 		switch (id)
 		{
 			case HARMONIZED:

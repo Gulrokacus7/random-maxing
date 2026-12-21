@@ -10,7 +10,7 @@ Developer notes on how each system works. Written 2026-12-17 for version 1.3.1; 
 | Toolchain | Java 11, Gradle 8.10 wrapper, Lombok |
 | RuneLite | `net.runelite:client` `latest.release` (1.13.10 when last resolved) |
 | Size | 118 source files, ~25,500 lines; 20 test files, ~6,000 lines |
-| Tests | 223, all passing: PathwayTest 37, BonusTest 40, LoadoutTest 30, CollectionLogTest 28, ObjectiveGeneratorTest 17, XpScalingTest 16, ProgressionTest 10, FarmContractTest 12, GuildPatchesTest 6, HarvestTrackerTest 5, XpTableTest 5, PointsTest 4, LevelScalingTest 3, SettingsViewTest 4, XpRateTest 3, ClogSheetTest 2, RandomRollGoldenTest 1 |
+| Tests | 250, all passing: PathwayTest 39, BonusTest 40, ActivityMonitorTest 19, ActivityAlertsUiTest 6, LoadoutTest 30, CollectionLogTest 28, ObjectiveGeneratorTest 17, XpScalingTest 16, ProgressionTest 10, FarmContractTest 12, GuildPatchesTest 6, HarvestTrackerTest 5, XpTableTest 5, PointsTest 4, LevelScalingTest 3, SettingsViewTest 4, XpRateTest 3, ClogSheetTest 2, RandomRollGoldenTest 1 |
 | Settings | 138 options, all on the panel's Settings or Paths tab or set by the plugin, and hidden on RuneLite's page. That page only has a note and a link that opens the Settings tab (`settingsNote`, `openSettingsTab`). The 56 options with a `section` are listed under **Advanced** at the bottom of the Settings tab, built from RuneLite's config descriptor (`FineOption`, `SettingsView.FINE`) |
 | Run | `./gradlew run` starts a dev client; `./gradlew test` runs the suite |
 
@@ -77,7 +77,9 @@ Progress always compares total XP with the target, so XP from any source counts 
 
 `PathwayEngine` builds a context (eligible skills, baseline XP, recent skills, the pathway's saved memory), asks the pathway which skills come next, and `ObjectiveFactory` turns that into amounts using the pathway objective settings and difficulty. Each pathway keeps its own memory, so switching away and back resumes where it was.
 
-12 pathways: Harmonized, Skill Rotation, Skill Marathon, Dependency, Rogue, Weighted Random, Reverse Maxing, Level Brackets, Boss Mode, CLog Based Skilling, Mix of All, Seasonal Journey.
+13 pathways: Harmonized, Next Level, Skill Rotation, Skill Marathon, Dependency, Rogue, Weighted Random, Reverse Maxing, Level Brackets, Boss Mode, CLog Based Skilling, Mix of All, Seasonal Journey.
+
+**Next Level** takes the skill with the least XP to its next level (`Selection.oneLevel`: the target is always one level, size settings don't apply). The repeat rules still hold, 99s only come up when nothing else is left, and rerolled skills are passed over until an objective is finished (`PathwayData.skipped`).
 
 **Merged on 2026-12-17.** Six overlapping pathways are retired. They stay in the code, so old saves, history and Seasonal Journey's first chapter (which runs on Catch-Up) still work, but they aren't listed, picked or used by Mix of All. Anyone following one is moved on login, with a chat message:
 
@@ -172,7 +174,7 @@ The objective key for "next objective" is the main objective's `assignedAt` (or 
 
 **Bonus box and glow.** `bonusBox`: in the progress box (default), in its own box, or not shown. The own box is a second `BonusOverlay` named `RandomMaxingBonusBox`, so RuneLite saves its position separately; each box has its own hide state. `glowColor` (8 colors, gold by default) and `glowStrength` (Normal, Bright, Very bright: more rings and a pulsing background) apply to both.
 
-**Game box** (`BonusOverlay`, setting `bonusOverlay` "Progress box", default on): top-left and movable. Shows the main objective (skill icons, title, XP or clog progress, bar, and icons of hunted clogs) and the bonus on show. A new bonus pulses until clicked; the click is caught by a RuneLite mouse listener only inside the box while it glows (it never reaches the game; the plugin sends no game input). The clicked bonus id is kept as `acknowledgedId` until you log out: an unfinished bonus glows again at the next login (world hops don't count). Right-click menu (overlay menu entries): hide for 60/90/120 minutes, until you leave this area (instanced: until you leave the instance; otherwise the map region changes), until next login (cleared at the login screen), or Hide (turns the setting off). It hides for about 5 seconds after any hitsplat on you or one of yours on what you're fighting. Hides are in memory only.
+**Game box** (`BonusOverlay`, setting `bonusOverlay` "Progress box", default on): top-left and movable. Shows the main objective (skill icons, title, XP or clog progress, bar, and icons of hunted clogs) and the bonus on show. A new bonus pulses until clicked; the click is caught by a RuneLite mouse listener only inside the box while it glows (it never reaches the game; the plugin sends no game input). The clicked bonus id is kept as `acknowledgedId` until you log out: an unfinished bonus glows again at the next login (world hops don't count). Shift+right-click menu (three overlay menu entries, "XP Tracker", "Bonus objectives", "Both", on both boxes; in `onMenuOpened` the plugin finds them by menu target, "Random Maxing" or "Random Maxing bonus", replaces the target with the state, and adds one submenu each from `BoxMenu`, a plain-Java model that is unit tested). One submenu level only: a submenu inside a submenu crashes the client (the game asserts when it draws it; tested 2026-12-21). XP Tracker (when "Progress box" is on): hide for 60/90/120 minutes, until you leave this area (instanced: until you leave the instance; otherwise the map region changes), until next login (cleared at the login screen), Turn off (the setting); when hidden, just Show now and Turn off. Bonus objectives (when bonuses are on or the box is separate): Show box now (if hidden), Unsnooze all (if any timed snooze is running: clears `snoozedUntil`), Snooze / Ignore until I log out / Ignore until my next objective for each open bonus (the same as the bonus card), then the box's own hide choices and Turn off box (separate box only). Both (only with two boxes): Show both now (if either is hidden), the hide choices (if either is shown), Turn off both. Each label shows its state: "hidden 12m", "hidden until next login", "2 snoozed", "one hidden". While the XP box or bonus box is hidden by time, area or login, the Home tab shows a "Show XP box" / "Show bonus box" button that clears that hide; its label says how long when short ("Show XP box (12m left)") and its tooltip always says why. It hides for about 5 seconds after any hitsplat on you or one of yours on what you're fighting. Hides are in memory only.
 
 ## 4b. Points
 
@@ -220,6 +222,18 @@ A score that only goes up; there is nothing to spend it on. Saved inside the acc
 - **Bonus items:** read from the live bonus state each time, never stored, so snoozed, ignored, waiting and finished bonuses have none. The loadout itself is always kept.
 - **Without Bank Tags:** the dice says to turn it on. Loadouts can still be seen and edited from the Settings tab.
 
+## 4d. Activity alerts
+
+An idle alert of its own: a sound, a glow around the screen edges, or both, when an activity you picked stops. It doesn't use RuneLite's notification settings or its Idle Notifier plugin.
+
+- **Switch:** "Activity alerts [ON/OFF]", the top row of the progress box. One click flips it (the plugin's mouse listener catches the click inside that row; it never reaches the game). The same switch is in the Settings tab. Saved in config `alertsOn` (default off). Only those two places write it: nothing turns it on or off by itself (`ActivityAlertsUiTest` checks the plugin writes it in one place). Off: no monitoring at all; the activity choices are kept.
+- **Activities** (`AlertActivity`, config `alertActivities`, comma list; Mining, Fishing and Woodcutting on by default): Mining, Fishing, Woodcutting, Firemaking, Cooking, Fletching, Smithing, Crafting, Herblore, Agility. Runecraft (crafting at an altar is instant) and Hunter (traps can't be read reliably) are left out.
+- **Detection** (`ActivityMonitor`, pure tick logic): the player's animation picks the activity (`ActivityAnimations`: the 318 animations RuneLite's Idle Notifier watches, sorted by skill, plus plain log lighting). The activity stays going while its animation plays or its skill gets XP. Agility has no animation: an Agility XP drop starts it. Walking keeps Agility and Firemaking going (running a course, stepping along a line of fires); for the rest, walking away (to the bank) cancels the alert. When nothing has kept it going for the delay (config `alertDelay`, default 5 seconds; never shorter than the activity's own gap: 2 ticks, Smithing 3, Firemaking 4, Agility 6), it alerts once. Starting again begins a new idle event. Logging out, hopping and losing connection forget the activity.
+- **Decision** (`AlertDecider`): needs the switch on and the activity ticked; "only when RuneLite isn't the active window" (`ClientUI.isFocused`) skips it while focused; at least 3 seconds between alerts.
+- **Sound:** our own WAVs (`resources/com/randommaxing/alerts`: soft chime, short bell, ping; made for this plugin) through RuneLite's `AudioPlayer` at the chosen volume, on RuneLite's executor.
+- **Flash:** `ActivityFlashOverlay`, a full-screen overlay that glows the edges twice and fades (color, strength, length). It draws once per alert.
+- Settings tab "Activity alerts": the switch, the activities, delay, sound and its choice and volume, flash and its color, strength and length, focus, Test sound and Test flash.
+
 ## 5. Panel
 
 - **Home:** current objective (badge, tasks, progress, XP/hr, time to finish), bonus card, Collection Log card (depending on mode), overall progress, the 24-skill journey grid, skill log links.
@@ -255,6 +269,7 @@ All of this is tested in unit tests and panel renders only. The things most wort
 - The planting message wording and seed/XP detection on a real herb run.
 - Farming contracts: the hand-in step and the next contract coming up right after it, and that the patch readings follow what you do in the guild.
 - The separate bonus box: dragging, clicking and hiding it on its own.
+- Activity alerts: every activity's detection (the alert coming once, after the delay, and not while still working or walking to the bank), the sound playing, the flash, the box switch click, and "only when not focused".
 - The quest table read: the client log (debug) says how many quests had requirements read and how many are eligible. The tuple shape of the requirement columns is assumed.
 - The combat achievement completion message wording.
 - Maxed-skill objectives on a real 99.

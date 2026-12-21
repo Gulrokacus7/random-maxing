@@ -86,6 +86,22 @@ final class ObjectiveView extends JPanel
 		boolean logIsCurrent = o == null && log != null && log.showOnHome() && log.state.isPrimary()
 			&& log.state.getCurrent() != null;
 
+		if (snap.xpBoxHidden || snap.bonusBoxHidden)
+		{
+			JPanel row = new JPanel(new GridLayout(0, 1, 0, 4));
+			row.setOpaque(false);
+			if (snap.xpBoxHidden)
+			{
+				row.add(showButton("Show XP box", snap.xpBoxHiddenText, false));
+			}
+			if (snap.bonusBoxHidden)
+			{
+				row.add(showButton("Show bonus box", snap.bonusBoxHiddenText, true));
+			}
+			UiKit.stretch(row);
+			add(row);
+			add(Box.createVerticalStrut(6));
+		}
 		add(UiKit.sectionHeader("Current objective"));
 		add(systemStrip(snap));
 		if (snap.maxed)
@@ -572,6 +588,32 @@ final class ObjectiveView extends JPanel
 	public void setHuntAction(java.util.function.IntConsumer c)
 	{
 		onHunt = c == null ? id -> { } : c;
+	}
+
+	private java.util.function.Consumer<Boolean> onShowBox = bonus -> { };
+
+	void setShowBox(java.util.function.Consumer<Boolean> c)
+	{
+		onShowBox = c == null ? bonus -> { } : c;
+	}
+
+	/** "Show XP box (hidden 12m)": why is in the label when it's short, and always in the tooltip. */
+	static String showLabel(String text, String why)
+	{
+		String s = why == null ? null
+			: why.equals("hidden until next login") ? "until login"
+			: why.startsWith("hidden until") ? null
+			: why.startsWith("hidden ") ? why.substring(7) + " left" : null;
+		return s == null || s.length() > 12 ? text : text + " (" + s + ")";
+	}
+
+	private JButton showButton(String text, String why, boolean bonus)
+	{
+		JButton b = UiKit.button(showLabel(text, why));
+		b.setToolTipText(why == null ? "You hid it from its Shift+right-click menu in game."
+			: "Hidden from its Shift+right-click menu in game: " + why + ".");
+		b.addActionListener(e -> onShowBox.accept(bonus));
+		return b;
 	}
 
 	void setBonusAction(java.util.function.BiConsumer<com.randommaxing.bonus.BonusAction, String> c)

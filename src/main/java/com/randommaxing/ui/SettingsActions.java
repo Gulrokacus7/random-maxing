@@ -37,4 +37,14 @@ public interface SettingsActions
 	default void deleteLoadout(String id)
 	{
 	}
+
+	/** Plays the chosen alert sound. */
+	default void testAlertSound()
+	{
+	}
+
+	/** Flashes the screen the chosen way. */
+	default void testAlertFlash()
+	{
+	}
 }

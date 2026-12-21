@@ -92,6 +92,7 @@ final class SettingsView extends JPanel
 		if (!snap.settings.isEmpty())
 		{
 			general(snap.settings);
+			activityAlerts(snap.settings);
 			runs(snap, st);
 			challenges(snap.settings);
 			loadouts(snap);
@@ -130,6 +131,85 @@ final class SettingsView extends JPanel
 		check(card, s, "autoNext", "Start the next objective by itself", "Off: you press a button for the next one.");
 		check(card, s, "showXpRate", "Show XP/hr and time left", null);
 		finish(card);
+	}
+
+	private void activityAlerts(Map<String, Object> s)
+	{
+		JPanel card = section("Activity alerts");
+		check(card, s, "alertsOn", "Activity alerts", "The same switch as the top of the progress box.");
+		card.add(UiKit.subHeader("Alert me when I stop"));
+		java.util.Set<com.randommaxing.alerts.AlertActivity> chosen = alertActivities(s);
+		JPanel grid = new JPanel(new java.awt.GridLayout(0, 2, 2, 0));
+		grid.setOpaque(false);
+		for (com.randommaxing.alerts.AlertActivity a : com.randommaxing.alerts.AlertActivity.values())
+		{
+			JCheckBox c = UiKit.check(a.getLabel(), chosen.contains(a));
+			c.setFont(FontManager.getRunescapeSmallFont());
+			c.addActionListener(e ->
+			{
+				java.util.Set<com.randommaxing.alerts.AlertActivity> now = alertActivities(s);
+				if (c.isSelected())
+				{
+					now.add(a);
+				}
+				else
+				{
+					now.remove(a);
+				}
+				StringBuilder csv = new StringBuilder();
+				for (com.randommaxing.alerts.AlertActivity x : now)
+				{
+					csv.append(csv.length() == 0 ? "" : ",").append(x.name());
+				}
+				actions.set("alertActivities", csv.toString());
+			});
+			grid.add(c);
+		}
+		UiKit.stretch(grid);
+		card.add(grid);
+		pick(card, s, "alertDelay", "After", com.randommaxing.alerts.AlertDelay.values());
+		card.add(UiKit.subHeader("How"));
+		check(card, s, "alertSound", "Sound", null);
+		if (on(s, "alertSound"))
+		{
+			pick(card, s, "alertSoundChoice", "Sound", com.randommaxing.alerts.AlertSound.values());
+			pick(card, s, "alertVolume", "Volume", com.randommaxing.alerts.AlertVolume.values());
+		}
+		check(card, s, "alertFlash", "Flash the screen edges", null);
+		if (on(s, "alertFlash"))
+		{
+			pick(card, s, "alertFlashColor", "Color", GlowColor.values());
+			pick(card, s, "alertFlashStrength", "Strength", com.randommaxing.alerts.FlashStrength.values());
+			pick(card, s, "alertFlashLength", "Length", com.randommaxing.alerts.FlashLength.values());
+		}
+		check(card, s, "alertOnlyUnfocused", "Only when RuneLite isn't the active window", null);
+		JButton sound = UiKit.button("Test sound");
+		sound.addActionListener(e -> actions.testAlertSound());
+		JButton flash = UiKit.button("Test flash");
+		flash.addActionListener(e -> actions.testAlertFlash());
+		card.add(UiKit.buttonsRow(sound, flash));
+		finish(card);
+	}
+
+	/** The activities ticked in the Activity alerts section. */
+	static java.util.Set<com.randommaxing.alerts.AlertActivity> alertActivities(Map<String, Object> s)
+	{
+		java.util.Set<com.randommaxing.alerts.AlertActivity> out = EnumSet.noneOf(com.randommaxing.alerts.AlertActivity.class);
+		Object v = s.get("alertActivities");
+		if (v instanceof String)
+		{
+			for (String part : ((String) v).split(","))
+			{
+				for (com.randommaxing.alerts.AlertActivity a : com.randommaxing.alerts.AlertActivity.values())
+				{
+					if (a.name().equals(part.trim()))
+					{
+						out.add(a);
+					}
+				}
+			}
+		}
+		return out;
 	}
 
 	private void amounts(Map<String, Object> s)

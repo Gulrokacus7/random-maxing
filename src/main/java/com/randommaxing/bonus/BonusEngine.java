@@ -402,6 +402,28 @@ public class BonusEngine
 
 	// ------------------------------------------------------------ actions
 
+	/** Timed activities snoozed right now (a herb + birdhouse run counts as two). */
+	public static int activeSnoozes(BonusState st, long now)
+	{
+		int n = 0;
+		for (long until : st.getSnoozedUntil().values())
+		{
+			if (until > now)
+			{
+				n++;
+			}
+		}
+		return n;
+	}
+
+	/** Ends every snooze: the activities can be offered again as soon as they're ready. Returns how many ended. */
+	public static int unsnoozeAll(BonusState st, long now)
+	{
+		int n = activeSnoozes(st, now);
+		st.getSnoozedUntil().clear();
+		return n;
+	}
+
 	/**
 	 * Applies the player's choice to the bonus on show. None of them pays points or counts as dismissed.
 	 * Returns false if there was nothing on show.

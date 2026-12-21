@@ -25,6 +25,7 @@ public final class Pathways
 	{
 		REGISTRY.put(PathwayId.PURE_CHAOS, new PureChaos());
 		REGISTRY.put(PathwayId.HARMONIZED, new Harmonized());
+		REGISTRY.put(PathwayId.NEXT_LEVEL, new NextLevel());
 		REGISTRY.put(PathwayId.ROTATION, new Rotation());
 		REGISTRY.put(PathwayId.MARATHON, new Marathon());
 		REGISTRY.put(PathwayId.DEPENDENCY, new Dependency());
@@ -213,6 +214,68 @@ public final class Pathways
 	}
 
 	// ------------------------------------------------------------------ C
+
+	/** The skill with the least XP left to its next level. 99s only once nothing else is left. */
+	static final class NextLevel implements Pathway
+	{
+		@Override
+		public Selection select(PathwayContext ctx)
+		{
+			List<Skill> below = new ArrayList<>();
+			for (Skill s : ctx.eligible)
+			{
+				if (!Skills.isMaxed(ctx.xpOf(s)))
+				{
+					below.add(s);
+				}
+			}
+			if (below.isEmpty())
+			{
+				return sel(ctx.pickWithRules(ctx.eligible, ctx.requestedCount()));
+			}
+			// A reroll moves on to the next closest; once all were rerolled it starts over.
+			List<Skill> fresh = new ArrayList<>(below);
+			fresh.removeIf(s -> ctx.data.getSkipped().contains(s.name()));
+			List<Skill> pool = ctx.applyRepeatRules(fresh.isEmpty() ? below : fresh);
+			pool.sort(java.util.Comparator.comparingInt(s -> left(ctx, s)));
+			below.sort(java.util.Comparator.comparingInt(s -> left(ctx, s)));
+			int count = Math.min(ctx.requestedCount(), below.size());
+			Selection out = sel(topUp(pool.subList(0, Math.min(count, pool.size())), below, count));
+			out.kind(ObjectiveKind.FIXED_LEVELS);
+			out.oneLevel = true;
+			return out;
+		}
+
+		static int left(PathwayContext ctx, Skill s)
+		{
+			return Skills.xpForLevel(ctx.level(s) + 1) - ctx.xpOf(s);
+		}
+
+		@Override
+		public String onCompleted(Objective o, PathwayContext ctx)
+		{
+			ctx.data.getSkipped().clear();
+			return null;
+		}
+
+		@Override
+		public void onSkipped(PathwayContext ctx)
+		{
+			List<String> skipped = ctx.data.getSkipped();
+			if (skipped.size() >= ctx.eligible.size())
+			{
+				skipped.clear();
+			}
+			int n = ctx.recent.size();
+			for (String s : ctx.recent.subList(Math.max(0, n - ctx.requestedCount()), n))
+			{
+				if (!skipped.contains(s))
+				{
+					skipped.add(s);
+				}
+			}
+		}
+	}
 
 	static final class Rotation implements Pathway
 	{
