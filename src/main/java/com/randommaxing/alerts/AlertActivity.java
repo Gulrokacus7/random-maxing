@@ -1,8 +1,12 @@
 package com.randommaxing.alerts;
 
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.Skill;
 
 /** An activity Activity Alerts can watch. Each has its own on/off setting. */
+@RequiredArgsConstructor
+@Getter
 public enum AlertActivity
 {
 	MINING(Skill.MINING, true, 2, false),
@@ -23,34 +27,6 @@ public enum AlertActivity
 	private final int minTicks;
 	/** Walking counts as still doing it (running a course, stepping along a line of fires). */
 	private final boolean movingKeepsActive;
-
-	AlertActivity(Skill skill, boolean onByDefault, int minTicks, boolean movingKeepsActive)
-	{
-		this.skill = skill;
-		this.onByDefault = onByDefault;
-		this.minTicks = minTicks;
-		this.movingKeepsActive = movingKeepsActive;
-	}
-
-	public Skill getSkill()
-	{
-		return skill;
-	}
-
-	public boolean isOnByDefault()
-	{
-		return onByDefault;
-	}
-
-	public int getMinTicks()
-	{
-		return minTicks;
-	}
-
-	public boolean isMovingKeepsActive()
-	{
-		return movingKeepsActive;
-	}
 
 	/** Agility has no animation of its own: an XP drop starts it. */
 	public boolean isStartedByXp()

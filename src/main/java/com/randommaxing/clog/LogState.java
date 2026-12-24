@@ -1,6 +1,8 @@
 package com.randommaxing.clog;
 
 import java.util.*;
+import lombok.Getter;
+import lombok.Setter;
 
 /**
  * Collection Log progress for one account, saved separately from skill progress so the two
@@ -20,23 +22,44 @@ public final class LogState
 	/** Items picked up that are in the log but aren't confirmed as logged. */
 	private List<LogEntry> seen;
 	/** Last counts the game reported. */
+	@Setter
 	private LogCounts counts;
 	/** Overall count when tracking began (-1 = not yet known). */
+	@Getter
+	@Setter
 	private int journeyStartCount = -1;
+	@Getter
+	@Setter
 	private long startedAt;
 	/** The game's completed-page flags have been read at least once. */
+	@Getter
+	@Setter
 	private boolean flagsRead;
 	/** A single log search listed at least the game's total: every unrecorded item is missing. */
+	@Getter
+	@Setter
 	private boolean wholeLogSeen;
 
+	@Getter
+	@Setter
 	private LogObjective current;
 	/** Combined mode: the current main objective is the Collection Log one. */
+	@Getter
+	@Setter
 	private boolean primary;
 	/** Challenge mode: the skill objective (by assignedAt) whose log part is done. */
+	@Getter
+	@Setter
 	private long linkedDoneFor;
 	private List<CompletedLogObjective> history;
+	@Getter
+	@Setter
 	private int completedObjectives;
+	@Getter
+	@Setter
 	private int entriesViaObjectives;
+	@Getter
+	@Setter
 	private int rerolls;
 	/** Your own choices from the right-click menu: clogs you made optional, and ones you made required. */
 	private Set<Integer> markedOptional;
@@ -110,85 +133,10 @@ public final class LogState
 		return counts;
 	}
 
-	public void setCounts(LogCounts counts)
-	{
-		this.counts = counts;
-	}
-
-	public int getJourneyStartCount()
-	{
-		return journeyStartCount;
-	}
-
-	public void setJourneyStartCount(int journeyStartCount)
-	{
-		this.journeyStartCount = journeyStartCount;
-	}
-
 	/** Entries the game has counted since tracking began. */
 	public int getNewThisJourney()
 	{
 		return journeyStartCount < 0 ? 0 : Math.max(0, getCounts().getTotal() - journeyStartCount);
-	}
-
-	public boolean isFlagsRead()
-	{
-		return flagsRead;
-	}
-
-	public boolean isWholeLogSeen()
-	{
-		return wholeLogSeen;
-	}
-
-	public void setWholeLogSeen(boolean wholeLogSeen)
-	{
-		this.wholeLogSeen = wholeLogSeen;
-	}
-
-	public void setFlagsRead(boolean flagsRead)
-	{
-		this.flagsRead = flagsRead;
-	}
-
-	public long getStartedAt()
-	{
-		return startedAt;
-	}
-
-	public void setStartedAt(long startedAt)
-	{
-		this.startedAt = startedAt;
-	}
-
-	public LogObjective getCurrent()
-	{
-		return current;
-	}
-
-	public void setCurrent(LogObjective current)
-	{
-		this.current = current;
-	}
-
-	public boolean isPrimary()
-	{
-		return primary;
-	}
-
-	public void setPrimary(boolean primary)
-	{
-		this.primary = primary;
-	}
-
-	public long getLinkedDoneFor()
-	{
-		return linkedDoneFor;
-	}
-
-	public void setLinkedDoneFor(long linkedDoneFor)
-	{
-		this.linkedDoneFor = linkedDoneFor;
 	}
 
 	public List<CompletedLogObjective> getHistory()
@@ -198,36 +146,6 @@ public final class LogState
 			history = new ArrayList<>();
 		}
 		return history;
-	}
-
-	public int getCompletedObjectives()
-	{
-		return completedObjectives;
-	}
-
-	public void setCompletedObjectives(int completedObjectives)
-	{
-		this.completedObjectives = completedObjectives;
-	}
-
-	public int getEntriesViaObjectives()
-	{
-		return entriesViaObjectives;
-	}
-
-	public void setEntriesViaObjectives(int entriesViaObjectives)
-	{
-		this.entriesViaObjectives = entriesViaObjectives;
-	}
-
-	public int getRerolls()
-	{
-		return rerolls;
-	}
-
-	public void setRerolls(int rerolls)
-	{
-		this.rerolls = rerolls;
 	}
 
 	static <T> void addCapped(List<T> list, T item, int limit)

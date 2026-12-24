@@ -1,5 +1,7 @@
 package com.randommaxing.clog;
 
+import lombok.Getter;
+
 /** A collection log item event: a confirmed new entry, or an item seen but not yet confirmed. */
 public final class LogEntry
 {
@@ -10,11 +12,17 @@ public final class LogEntry
 	/** Picked up an item that's in the log but isn't confirmed as logged (unverified). */
 	public static final String SEEN = "SEEN";
 
+	@Getter
 	private int itemId;
+	@Getter
 	private String name;
+	@Getter
 	private String page;
+	@Getter
 	private String category;
+	@Getter
 	private long at;
+	@Getter
 	private String source;
 
 	public LogEntry()
@@ -29,35 +37,5 @@ public final class LogEntry
 		this.category = category;
 		this.at = at;
 		this.source = source;
-	}
-
-	public int getItemId()
-	{
-		return itemId;
-	}
-
-	public String getName()
-	{
-		return name;
-	}
-
-	public String getPage()
-	{
-		return page;
-	}
-
-	public String getCategory()
-	{
-		return category;
-	}
-
-	public long getAt()
-	{
-		return at;
-	}
-
-	public String getSource()
-	{
-		return source;
 	}
 }

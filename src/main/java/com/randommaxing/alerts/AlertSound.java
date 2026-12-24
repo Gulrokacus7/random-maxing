@@ -1,6 +1,10 @@
 package com.randommaxing.alerts;
 
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
 /** The sound an activity alert plays. */
+@RequiredArgsConstructor
 public enum AlertSound
 {
 	CHIME("Soft chime", "chime.wav"),
@@ -8,19 +12,9 @@ public enum AlertSound
 	PING("Ping", "ping.wav");
 
 	private final String label;
-	private final String file;
-
-	AlertSound(String label, String file)
-	{
-		this.label = label;
-		this.file = file;
-	}
-
 	/** The name of the sound file to play. */
-	public String getFile()
-	{
-		return file;
-	}
+	@Getter
+	private final String file;
 
 	@Override
 	public String toString()

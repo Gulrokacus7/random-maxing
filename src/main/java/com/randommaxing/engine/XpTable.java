@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.Experience;
 
 /**
@@ -11,6 +13,7 @@ import net.runelite.api.Experience;
  * Levels 99-126 are virtual levels, for skills already at 99. Kept and shared as plain text, one line
  * per level range: {@code 10-19: 500-3000}.
  */
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class XpTable
 {
 	public static final int LAST_LEVEL = 126;
@@ -22,30 +25,18 @@ public final class XpTable
 			+ "(?:\\s*(?:-|\u2013|to)\\s*|\\s+)" + AMOUNT + "\\s*");
 
 	/** One level range and its XP range. */
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	public static final class Row
 	{
 		public final int from;
 		public final int to;
 		public final int min;
 		public final int max;
-
-		Row(int from, int to, int min, int max)
-		{
-			this.from = from;
-			this.to = to;
-			this.min = min;
-			this.max = max;
-		}
 	}
 
 	public static final XpTable DEFAULT = builtIn();
 
 	private final List<Row> rows;
-
-	private XpTable(List<Row> rows)
-	{
-		this.rows = rows;
-	}
 
 	private static XpTable builtIn()
 	{

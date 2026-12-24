@@ -1,10 +1,14 @@
 package com.randommaxing.loadout;
 
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+
 /**
  * Where the dice goes in the bank's tag tab column: the first spot, with the tag tabs one spot lower.
  * Like any tab, it scrolls away with the list. Numbers are Bank Tags' own: a 41 pixel spot per tab from
  * y 62, with a 20 pixel arrow above and below.
  */
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 final class TabColumn
 {
 	static final int TOP = 62;
@@ -21,14 +25,6 @@ final class TabColumn
 	final boolean hideArrows;
 	/** The lowest y a tab may start at. */
 	final int lastY;
-
-	private TabColumn(int diceY, int shift, boolean hideArrows, int lastY)
-	{
-		this.diceY = diceY;
-		this.shift = shift;
-		this.hideArrows = hideArrows;
-		this.lastY = lastY;
-	}
 
 	/** @param tabs tag tabs the player has; @param spots tabs that fit; @param scrolled tabs scrolled past */
 	static TabColumn of(int tabs, int spots, int scrolled)

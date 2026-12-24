@@ -1,9 +1,12 @@
 package com.randommaxing.engine;
 
+import lombok.RequiredArgsConstructor;
+
 /**
  * Objective sizes for Random Roll. CUSTOM uses the player's own XP and level values; TABLE takes XP from
  * the XP table by skill level (and is CUSTOM for everything else); the other presets use the values below.
  */
+@RequiredArgsConstructor
 public enum Difficulty
 {
 	CUSTOM("My own amounts", 0, 0, 0, 0, 0, false),
@@ -21,17 +24,6 @@ public enum Difficulty
 	final int maxLevels;
 	/** Extreme draws XP on a log scale so both tiny and huge objectives show up. */
 	final boolean logScale;
-
-	Difficulty(String label, int fixedXp, int minXp, int maxXp, int minLevels, int maxLevels, boolean logScale)
-	{
-		this.label = label;
-		this.fixedXp = fixedXp;
-		this.minXp = minXp;
-		this.maxXp = maxXp;
-		this.minLevels = minLevels;
-		this.maxLevels = maxLevels;
-		this.logScale = logScale;
-	}
 
 	/** This choice with its real amounts; {@code mine} is the player's own ("50k-250k XP"). */
 	public String describe(RandomizationMode mode, String mine)

@@ -3,6 +3,8 @@ package com.randommaxing.model;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import lombok.Getter;
+import lombok.Setter;
 import net.runelite.api.Skill;
 
 /**
@@ -12,25 +14,38 @@ import net.runelite.api.Skill;
  */
 public class Objective
 {
+	@Getter
 	private ObjectiveType type;
 	/** Short headline, e.g. "Gain 87,432 XP" or "Gain 1 level in any 2 skills". */
+	@Getter
 	private String title;
+	@Getter
 	private List<ObjectiveTask> tasks = new ArrayList<>();
+	@Getter
 	private int requiredCount;
 	/** True when the player picks which tasks to finish (the "any N skills" challenges). */
+	@Getter
 	private boolean anyOf;
+	@Getter
 	private long assignedAt;
 	/** Logged-in time spent on this objective, flushed at logout, completion and shutdown. */
+	@Getter
 	private long activeMillis;
 	/** For XP/hr: XP gained and time spent while counting, and the progress XP when the current stretch began. */
 	private long rateXp;
 	private long rateMillis;
 	private long rateMark;
 	/** Pathway id that generated this objective; null = Random Roll. */
+	@Getter
+	@Setter
 	private String pathway;
 	/** Difficulty label in effect when generated (pathways only). */
+	@Getter
+	@Setter
 	private String difficulty;
 	/** Optional flavor tag shown above the title, e.g. "ELITE" or "Chapter 2". */
+	@Getter
+	@Setter
 	private String tag;
 
 	public Objective()
@@ -45,41 +60,6 @@ public class Objective
 		this.requiredCount = requiredCount;
 		this.anyOf = anyOf;
 		this.assignedAt = assignedAt;
-	}
-
-	public ObjectiveType getType()
-	{
-		return type;
-	}
-
-	public String getTitle()
-	{
-		return title;
-	}
-
-	public List<ObjectiveTask> getTasks()
-	{
-		return tasks;
-	}
-
-	public int getRequiredCount()
-	{
-		return requiredCount;
-	}
-
-	public boolean isAnyOf()
-	{
-		return anyOf;
-	}
-
-	public long getAssignedAt()
-	{
-		return assignedAt;
-	}
-
-	public long getActiveMillis()
-	{
-		return activeMillis;
 	}
 
 	/** Counting starts (again) at this progress: XP gained before it, like on another client, isn't in XP/hr. */
@@ -106,36 +86,6 @@ public class Objective
 		long millis = rateMillis + liveMillis;
 		long gained = rateXp + Math.max(0, progressXp - rateMark);
 		return millis < 60_000 ? 0 : Math.round(gained * 3_600_000.0 / millis);
-	}
-
-	public String getPathway()
-	{
-		return pathway;
-	}
-
-	public void setPathway(String pathway)
-	{
-		this.pathway = pathway;
-	}
-
-	public String getDifficulty()
-	{
-		return difficulty;
-	}
-
-	public void setDifficulty(String difficulty)
-	{
-		this.difficulty = difficulty;
-	}
-
-	public String getTag()
-	{
-		return tag;
-	}
-
-	public void setTag(String tag)
-	{
-		this.tag = tag;
 	}
 
 	public boolean isMultiTask()

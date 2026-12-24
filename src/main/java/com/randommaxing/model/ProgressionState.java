@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.Getter;
+import lombok.Setter;
 
 /**
  * Everything saved per RuneScape profile (account + world type). Serialized to JSON and stored
@@ -15,29 +17,53 @@ public class ProgressionState
 	public static final int HISTORY_LIMIT = 250;
 	public static final int RECENT_LIMIT = 30;
 
+	@Getter
+	@Setter
 	private Objective current;
 	/** Manual mode: the last objective is done and the player has not asked for the next one yet. */
+	@Getter
+	@Setter
 	private boolean awaitingManual;
 	private List<CompletedObjective> history = new ArrayList<>();
+	@Getter
+	@Setter
 	private int totalCompleted;
+	@Getter
+	@Setter
 	private long totalObjectiveXp;
+	@Getter
+	@Setter
 	private long totalActiveMillis;
+	@Getter
+	@Setter
 	private int currentStreak;
 	private PointsState points;
+	@Getter
+	@Setter
 	private int longestStreak;
+	@Getter
+	@Setter
 	private int rerolls;
 	/** Objectives completed per skill, keyed by Skill name. */
 	private Map<String, Integer> skillObjectiveCounts = new HashMap<>();
 	/** Most recently assigned skills, newest last, keyed by Skill name. */
 	private List<String> recentSkills = new ArrayList<>();
+	@Getter
+	@Setter
 	private boolean maxedAnnounced;
 	/** False until the first-run setup card has been completed. */
+	@Getter
+	@Setter
 	private boolean setupDone;
+	@Getter
+	@Setter
 	private long startedAt;
 
 	// ---- Added with Progression Pathways. All optional so older saves load unchanged. ----
 
 	/** Active pathway id, or null for Random Roll (the original system, and the default). */
+	@Getter
+	@Setter
 	private String activePathway;
 	/** Per-pathway memory, keyed by pathway id. */
 	private Map<String, PathwayData> pathwayData = new HashMap<>();
@@ -51,27 +77,9 @@ public class ProgressionState
 	/** Each skill's XP when the journey began: the "starting XP" for normalized progress. */
 	private Map<String, Integer> baselineXp = new HashMap<>();
 	/** Objectives swapped out when switching pathways (no streak penalty). */
+	@Getter
+	@Setter
 	private int replaced;
-
-	public Objective getCurrent()
-	{
-		return current;
-	}
-
-	public void setCurrent(Objective current)
-	{
-		this.current = current;
-	}
-
-	public boolean isAwaitingManual()
-	{
-		return awaitingManual;
-	}
-
-	public void setAwaitingManual(boolean awaitingManual)
-	{
-		this.awaitingManual = awaitingManual;
-	}
 
 	public List<CompletedObjective> getHistory()
 	{
@@ -82,36 +90,6 @@ public class ProgressionState
 		return history;
 	}
 
-	public int getTotalCompleted()
-	{
-		return totalCompleted;
-	}
-
-	public void setTotalCompleted(int totalCompleted)
-	{
-		this.totalCompleted = totalCompleted;
-	}
-
-	public long getTotalObjectiveXp()
-	{
-		return totalObjectiveXp;
-	}
-
-	public void setTotalObjectiveXp(long totalObjectiveXp)
-	{
-		this.totalObjectiveXp = totalObjectiveXp;
-	}
-
-	public long getTotalActiveMillis()
-	{
-		return totalActiveMillis;
-	}
-
-	public void setTotalActiveMillis(long totalActiveMillis)
-	{
-		this.totalActiveMillis = totalActiveMillis;
-	}
-
 	public PointsState getPoints()
 	{
 		if (points == null)
@@ -119,36 +97,6 @@ public class ProgressionState
 			points = new PointsState();
 		}
 		return points;
-	}
-
-	public int getCurrentStreak()
-	{
-		return currentStreak;
-	}
-
-	public void setCurrentStreak(int currentStreak)
-	{
-		this.currentStreak = currentStreak;
-	}
-
-	public int getLongestStreak()
-	{
-		return longestStreak;
-	}
-
-	public void setLongestStreak(int longestStreak)
-	{
-		this.longestStreak = longestStreak;
-	}
-
-	public int getRerolls()
-	{
-		return rerolls;
-	}
-
-	public void setRerolls(int rerolls)
-	{
-		this.rerolls = rerolls;
 	}
 
 	public Map<String, Integer> getSkillObjectiveCounts()
@@ -167,36 +115,6 @@ public class ProgressionState
 			recentSkills = new ArrayList<>();
 		}
 		return recentSkills;
-	}
-
-	public boolean isSetupDone()
-	{
-		return setupDone;
-	}
-
-	public void setSetupDone(boolean setupDone)
-	{
-		this.setupDone = setupDone;
-	}
-
-	public boolean isMaxedAnnounced()
-	{
-		return maxedAnnounced;
-	}
-
-	public void setMaxedAnnounced(boolean maxedAnnounced)
-	{
-		this.maxedAnnounced = maxedAnnounced;
-	}
-
-	public String getActivePathway()
-	{
-		return activePathway;
-	}
-
-	public void setActivePathway(String activePathway)
-	{
-		this.activePathway = activePathway;
 	}
 
 	public Map<String, PathwayData> getPathwayData()
@@ -238,26 +156,6 @@ public class ProgressionState
 			baselineXp = new HashMap<>();
 		}
 		return baselineXp;
-	}
-
-	public int getReplaced()
-	{
-		return replaced;
-	}
-
-	public void setReplaced(int replaced)
-	{
-		this.replaced = replaced;
-	}
-
-	public long getStartedAt()
-	{
-		return startedAt;
-	}
-
-	public void setStartedAt(long startedAt)
-	{
-		this.startedAt = startedAt;
 	}
 
 	/** The save slot for a mode: its pathway id, or RANDOM_ROLL. */

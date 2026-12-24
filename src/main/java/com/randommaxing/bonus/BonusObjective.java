@@ -5,31 +5,43 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
+import lombok.Getter;
 import net.runelite.api.Skill;
 
 /** An optional extra objective shown alongside the main one. It never affects the main objective. */
 public class BonusObjective
 {
+	@Getter
 	private BonusKind kind;
+	@Getter
 	private BonusTrigger trigger;
+	@Getter
 	private String title;
 	/** Patches to plant (runs). */
+	@Getter
 	private int required;
+	@Getter
 	private int done;
 	/** Herb + birdhouse run: the birdhouse part. */
 	private int required2;
 	private int done2;
 	/** Skill bursts. */
+	@Getter
 	private String skill;
 	private int startXp;
 	private int targetXp;
+	@Getter
 	private long offeredAt;
 	/** Stable id, so a bonus can never pay out twice (old saves get one on load). */
+	@Getter
 	private String id;
 	/** Quests: the RuneLite quest id and its name. */
+	@Getter
 	private int questId = -1;
+	@Getter
 	private String questName;
 	/** XP bursts: false while queued, so the XP counts from when it is shown. */
+	@Getter
 	private boolean started;
 	/** Last planting counted (for runs where your patch count isn't known yet). */
 	private long lastPlantAt;
@@ -312,11 +324,6 @@ public class BonusObjective
 		started = true;
 	}
 
-	public boolean isStarted()
-	{
-		return started;
-	}
-
 	/** Gives old saves an id. */
 	public void ensureId()
 	{
@@ -552,59 +559,9 @@ public class BonusObjective
 		return b;
 	}
 
-	public String getId()
-	{
-		return id;
-	}
-
 	/** XP burst size (target minus start). */
 	public int getBurstXp()
 	{
 		return targetXp - startXp;
-	}
-
-	public int getQuestId()
-	{
-		return questId;
-	}
-
-	public String getQuestName()
-	{
-		return questName;
-	}
-
-	public BonusKind getKind()
-	{
-		return kind;
-	}
-
-	public BonusTrigger getTrigger()
-	{
-		return trigger;
-	}
-
-	public String getTitle()
-	{
-		return title;
-	}
-
-	public int getDone()
-	{
-		return done;
-	}
-
-	public int getRequired()
-	{
-		return required;
-	}
-
-	public String getSkill()
-	{
-		return skill;
-	}
-
-	public long getOfferedAt()
-	{
-		return offeredAt;
 	}
 }

@@ -1,6 +1,9 @@
 package com.randommaxing.model;
 
+import lombok.Getter;
+
 /** Per-skill detail stored in history: where the task started, its target, and where it ended. */
+@Getter
 public class TaskRecord
 {
 	private String skill;
@@ -20,30 +23,5 @@ public class TaskRecord
 		this.targetXp = targetXp;
 		this.endXp = endXp;
 		this.completed = completed;
-	}
-
-	public String getSkill()
-	{
-		return skill;
-	}
-
-	public int getStartXp()
-	{
-		return startXp;
-	}
-
-	public int getTargetXp()
-	{
-		return targetXp;
-	}
-
-	public int getEndXp()
-	{
-		return endXp;
-	}
-
-	public boolean isCompleted()
-	{
-		return completed;
 	}
 }

@@ -1,6 +1,7 @@
 package com.randommaxing.bonus;
 
 import java.util.*;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.Quest;
@@ -20,6 +21,7 @@ import net.runelite.api.gameval.VarPlayerID;
  * failed, so a broken read can never make every quest look requirement-free.
  */
 @Slf4j
+@RequiredArgsConstructor
 public class QuestReader
 {
 	private static final int MAX_TUPLES = 40;
@@ -28,11 +30,6 @@ public class QuestReader
 	/** Requirements don't change during a session: read once. Quest states are read every time. */
 	private Map<Integer, QuestEligibility.Quest> requirements;
 	private boolean failed;
-
-	public QuestReader(Client client)
-	{
-		this.client = client;
-	}
 
 	/** Quests the player can be offered right now (empty if nothing could be read). */
 	public List<QuestEligibility.Quest> eligible()

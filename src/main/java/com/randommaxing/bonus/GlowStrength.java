@@ -1,6 +1,9 @@
 package com.randommaxing.bonus;
 
+import lombok.RequiredArgsConstructor;
+
 /** How much a new bonus objective stands out. */
+@RequiredArgsConstructor
 public enum GlowStrength
 {
 	NORMAL("Normal", 3, 0f),
@@ -12,13 +15,6 @@ public enum GlowStrength
 	final int rings;
 	/** How far the background fades to the glow color (0-1). */
 	final float fill;
-
-	GlowStrength(String label, int rings, float fill)
-	{
-		this.label = label;
-		this.rings = rings;
-		this.fill = fill;
-	}
 
 	@Override
 	public String toString()

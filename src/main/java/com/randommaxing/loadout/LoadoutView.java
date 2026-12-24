@@ -3,6 +3,8 @@ package com.randommaxing.loadout;
 import java.util.*;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 /** What the bank shows: the items for the objective, then for each bonus a line and its items. */
 final class LoadoutView
@@ -17,6 +19,7 @@ final class LoadoutView
 	private final List<Section> sections = new ArrayList<>();
 
 	/** One bonus: the line above it and its items. */
+	@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 	static final class Section
 	{
 		/** Its place in the list of bonuses the view was made from. */
@@ -28,12 +31,6 @@ final class LoadoutView
 		boolean isEmpty()
 		{
 			return cells.isEmpty();
-		}
-
-		private Section(int index, int line)
-		{
-			this.index = index;
-			this.line = line;
 		}
 
 		/** The first spot under its line. */

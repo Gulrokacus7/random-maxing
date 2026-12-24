@@ -1,6 +1,11 @@
 package com.randommaxing.clog;
 
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
 /** Kinds of Collection Log objective. */
+@RequiredArgsConstructor
+@Getter
 public enum LogObjectiveType
 {
 	NEW_ANY("New entry", false),
@@ -16,20 +21,4 @@ public enum LogObjectiveType
 	private final String label;
 	/** Measured from individual confirmed items rather than the game's counts. */
 	private final boolean itemLevel;
-
-	LogObjectiveType(String label, boolean itemLevel)
-	{
-		this.label = label;
-		this.itemLevel = itemLevel;
-	}
-
-	public String getLabel()
-	{
-		return label;
-	}
-
-	public boolean isItemLevel()
-	{
-		return itemLevel;
-	}
 }

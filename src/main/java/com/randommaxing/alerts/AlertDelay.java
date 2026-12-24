@@ -1,6 +1,10 @@
 package com.randommaxing.alerts;
 
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
 /** How long an activity must have been stopped before the alert fires. */
+@RequiredArgsConstructor
 public enum AlertDelay
 {
 	IMMEDIATE("Right away", 0),
@@ -11,19 +15,9 @@ public enum AlertDelay
 	S30("30 seconds", 30);
 
 	private final String label;
-	private final int seconds;
-
-	AlertDelay(String label, int seconds)
-	{
-		this.label = label;
-		this.seconds = seconds;
-	}
-
 	/** How many seconds the activity must be stopped for. */
-	public int getSeconds()
-	{
-		return seconds;
-	}
+	@Getter
+	private final int seconds;
 
 	@Override
 	public String toString()

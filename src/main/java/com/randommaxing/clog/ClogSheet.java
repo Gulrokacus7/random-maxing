@@ -6,6 +6,8 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.Skill;
 
 /**
@@ -24,6 +26,7 @@ public final class ClogSheet
 	}
 
 	/** One clog and everywhere it counts. */
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	public static final class Row
 	{
 		public final int id;
@@ -31,12 +34,6 @@ public final class ClogSheet
 		public final Set<String> skills = new LinkedHashSet<>();
 		public final Set<String> collections = new LinkedHashSet<>();
 		public final Set<String> pages = new LinkedHashSet<>();
-
-		Row(int id, String name)
-		{
-			this.id = id;
-			this.name = name;
-		}
 	}
 
 	/** Every skilling clog, once each, in skill order. */

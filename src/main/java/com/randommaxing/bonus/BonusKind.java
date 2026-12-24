@@ -3,8 +3,12 @@ package com.randommaxing.bonus;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /** Kinds of bonus objective. Farming runs map to a {@link RunType}; more kinds can be added here. */
+@RequiredArgsConstructor
+@Getter
 public enum BonusKind
 {
 	HERB_RUN(RunType.HERB, "Herb runs", "bonusHerbRuns"),
@@ -32,28 +36,6 @@ public enum BonusKind
 	private final String label;
 	/** The plugin setting that turns this kind on. */
 	private final String configKey;
-
-	BonusKind(RunType run, String label, String configKey)
-	{
-		this.run = run;
-		this.label = label;
-		this.configKey = configKey;
-	}
-
-	public String getLabel()
-	{
-		return label;
-	}
-
-	public String getConfigKey()
-	{
-		return configKey;
-	}
-
-	public RunType getRun()
-	{
-		return run;
-	}
 
 	/** Runs (and the herb + birdhouse run) and farming contracts are timed activities; everything else is a random challenge. */
 	public BonusCategory getCategory()

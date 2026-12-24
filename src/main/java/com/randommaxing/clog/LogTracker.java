@@ -1,6 +1,8 @@
 package com.randommaxing.clog;
 
 import java.util.*;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Turns game events into Collection Log records. Pure logic (no RuneLite calls) so every rule is
@@ -85,20 +87,13 @@ public final class LogTracker
 	}
 
 	/** Result of applying one burst of log-interface item reports. */
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	public static final class SyncResult
 	{
 		public final List<LogEntry> newEntries;
 		public final int existingAdded;
 		public final int pagesSynced;
 		public final boolean rejected;
-
-		SyncResult(List<LogEntry> newEntries, int existingAdded, int pagesSynced, boolean rejected)
-		{
-			this.newEntries = newEntries;
-			this.existingAdded = existingAdded;
-			this.pagesSynced = pagesSynced;
-			this.rejected = rejected;
-		}
 	}
 
 	/**

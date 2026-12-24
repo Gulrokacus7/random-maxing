@@ -3,6 +3,9 @@ package com.randommaxing.bonus;
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
 import java.util.*;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.Item;
@@ -15,6 +18,7 @@ import net.runelite.client.config.ConfigManager;
  * "You plant ... in the herb patch" message; the two are de-duplicated.
  */
 @Slf4j
+@RequiredArgsConstructor
 public class BonusController
 {
 	private static final String STATE_KEY = "bonus";
@@ -26,6 +30,7 @@ public class BonusController
 	private final String group;
 
 	private String profileKey;
+	@Getter
 	private BonusState state;
 	private Map<Integer, Integer> lastPlantables;
 	private final Map<Integer, RunType> plantable = new HashMap<>();
@@ -36,33 +41,15 @@ public class BonusController
 	 * "Ignore until logout": run or challenge keys hidden for this login session. Kept in memory only and
 	 * never saved, so a logout, a plugin restart, a client restart or a crash all clear it.
 	 */
+	@Getter
 	private final Set<String> sessionIgnored = new HashSet<>();
 
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	private static final class Pending
 	{
 		final RunType type;
 		final String item;
 		final int tick;
-
-		Pending(RunType type, String item, int tick)
-		{
-			this.type = type;
-			this.item = item;
-			this.tick = tick;
-		}
-	}
-
-	public BonusController(Client client, ConfigManager configManager, Gson gson, String group)
-	{
-		this.client = client;
-		this.configManager = configManager;
-		this.gson = gson;
-		this.group = group;
-	}
-
-	public BonusState getState()
-	{
-		return state;
 	}
 
 	/** Bonuses you've been told about this login, so each is announced once. */
@@ -83,11 +70,6 @@ public class BonusController
 		List<BonusObjective> out = state.open();
 		out.removeIf(b -> !announced.contains(b.getId()));
 		return out;
-	}
-
-	public Set<String> getSessionIgnored()
-	{
-		return sessionIgnored;
 	}
 
 	public void load(String key)

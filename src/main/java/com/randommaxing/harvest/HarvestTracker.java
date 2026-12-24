@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.config.ConfigManager;
 
@@ -17,6 +19,7 @@ import net.runelite.client.config.ConfigManager;
  * Birdhouses are counted from the game's message.
  */
 @Slf4j
+@RequiredArgsConstructor
 public class HarvestTracker
 {
 	public static final String STATE_KEY = "harvest";
@@ -30,6 +33,8 @@ public class HarvestTracker
 	private final Gson gson;
 	private final String group;
 	private String profileKey;
+	/** Null while logged out. */
+	@Getter
 	private HarvestLog state;
 
 	private Map<Integer, Integer> carried;
@@ -40,19 +45,6 @@ public class HarvestTracker
 	private int idle;
 	private Produce herb;
 	private boolean changed;
-
-	public HarvestTracker(ConfigManager configManager, Gson gson, String group)
-	{
-		this.configManager = configManager;
-		this.gson = gson;
-		this.group = group;
-	}
-
-	/** Null while logged out. */
-	public HarvestLog getState()
-	{
-		return state;
-	}
 
 	public void load(String key)
 	{

@@ -3,6 +3,8 @@ package com.randommaxing.clog;
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
 import java.util.*;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.EnumComposition;
@@ -24,6 +26,7 @@ import net.runelite.client.util.Text;
  * RuneLite 1.13.10's gameval constants.
  */
 @Slf4j
+@RequiredArgsConstructor
 public final class LogController
 {
 	public static final String STATE_KEY = "collectionlog";
@@ -52,29 +55,13 @@ public final class LogController
 	private final Gson gson;
 	private final String group;
 
+	@Getter
 	private LogStructure structure;
+	@Getter
 	private LogState state;
 	private String profileKey;
 	private final Map<Integer, Integer> syncBuffer = new LinkedHashMap<>();
 	private Map<Integer, Integer> lastInventory;
-
-	public LogController(Client client, ConfigManager configManager, Gson gson, String group)
-	{
-		this.client = client;
-		this.configManager = configManager;
-		this.gson = gson;
-		this.group = group;
-	}
-
-	public LogStructure getStructure()
-	{
-		return structure;
-	}
-
-	public LogState getState()
-	{
-		return state;
-	}
 
 	/** Reads the log structure from the cache once per session. Returns false if it isn't available yet. */
 	public boolean ensureStructure()

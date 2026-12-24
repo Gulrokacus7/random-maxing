@@ -1,12 +1,16 @@
 package com.randommaxing.clog;
 
+import lombok.Getter;
+
 /**
  * Obtained / total counts as the game reports them through player variables. These are
  * authoritative and arrive at login without opening the Collection Log.
  */
 public final class LogCounts
 {
+	@Getter
 	private int total;
+	@Getter
 	private int max;
 	private int[] counts = new int[LogCategory.values().length];
 	private int[] maxes = new int[LogCategory.values().length];
@@ -27,16 +31,6 @@ public final class LogCounts
 	public boolean isReady()
 	{
 		return max > 0;
-	}
-
-	public int getTotal()
-	{
-		return total;
-	}
-
-	public int getMax()
-	{
-		return max;
 	}
 
 	public int get(LogCategory c)

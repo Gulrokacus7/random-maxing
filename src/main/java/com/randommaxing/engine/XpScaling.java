@@ -1,6 +1,8 @@
 package com.randommaxing.engine;
 
 import java.util.Random;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.Experience;
 
 /**
@@ -31,6 +33,7 @@ import net.runelite.api.Experience;
  * and large ones now and then. Caps: never past 99 for a skill below 99 (the rest of the way to 99
  * if that is less, even below the minimum); never past 200M; nothing at all at 200M.
  */
+@RequiredArgsConstructor
 public final class XpScaling
 {
 	/** First level of each band and its range. */
@@ -48,16 +51,11 @@ public final class XpScaling
 	static final double TOO_CLOSE = 0.03;
 
 	/** A level's range. */
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	public static final class Range
 	{
 		public final int min;
 		public final int max;
-
-		Range(int min, int max)
-		{
-			this.min = min;
-			this.max = max;
-		}
 
 		public Range scaled(double factor)
 		{
@@ -74,11 +72,6 @@ public final class XpScaling
 	private final Random rng;
 	private XpTable table = XpTable.DEFAULT;
 	private int last = -1;
-
-	public XpScaling(Random rng)
-	{
-		this.rng = rng;
-	}
 
 	/** The player's own table, or the built-in one. */
 	public void setTable(XpTable table)

@@ -9,6 +9,7 @@ import java.util.*;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.EnumID;
@@ -129,6 +130,7 @@ public class BankLoadoutTab
 	private final ChatboxItemSearch itemSearch;
 
 	private Host host;
+	@Getter
 	private boolean started;
 
 	/** The player has been told what the dice tab is. */
@@ -201,11 +203,6 @@ public class BankLoadoutTab
 		this.configManager = configManager;
 		this.chatbox = chatbox;
 		this.itemSearch = itemSearch;
-	}
-
-	public boolean isStarted()
-	{
-		return started;
 	}
 
 	public void start(Host host, BufferedImage dice)

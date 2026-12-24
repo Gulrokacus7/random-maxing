@@ -1,6 +1,10 @@
 package com.randommaxing.engine;
 
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
 /** XP amounts offered for the Fixed XP mode. */
+@RequiredArgsConstructor
 public enum FixedIncrement
 {
 	XP_10K(10_000),
@@ -11,17 +15,8 @@ public enum FixedIncrement
 	XP_500K(500_000),
 	XP_1M(1_000_000);
 
+	@Getter
 	private final int xp;
-
-	FixedIncrement(int xp)
-	{
-		this.xp = xp;
-	}
-
-	public int getXp()
-	{
-		return xp;
-	}
 
 	@Override
 	public String toString()

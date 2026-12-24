@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.MenuAction;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.overlay.Overlay;
@@ -87,6 +89,7 @@ public final class BonusOverlay extends Overlay
 	}
 
 	/** The three small icons that appear on an objective's title row while the mouse is over it. */
+	@RequiredArgsConstructor
 	public enum Quick
 	{
 		/** Clock: snooze for an hour. */
@@ -97,26 +100,15 @@ public final class BonusOverlay extends Overlay
 		MORE("More actions");
 
 		public final String tooltip;
-
-		Quick(String tooltip)
-		{
-			this.tooltip = tooltip;
-		}
 	}
 
 	/** Where one hover icon was drawn (inside the box), and what it does. */
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	public static final class IconHit
 	{
 		public final String id;
 		public final Quick quick;
 		final Rectangle area;
-
-		IconHit(String id, Quick quick, Rectangle area)
-		{
-			this.id = id;
-			this.quick = quick;
-			this.area = area;
-		}
 	}
 
 	private static final int QUICK = 13;

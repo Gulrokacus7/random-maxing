@@ -3,6 +3,7 @@ package com.randommaxing.bonus;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * The boxes' Shift+right-click menu as plain data. Four kinds of entry, each a one-level submenu:
@@ -60,6 +61,7 @@ public final class BoxMenu
 	}
 
 	/** A bonus objective on show: its id, a short name such as "Herb run", and what can be done with it. */
+	@RequiredArgsConstructor
 	public static final class OpenBonus
 	{
 		public final String id;
@@ -70,15 +72,6 @@ public final class BoxMenu
 		public final boolean longCycle;
 		/** It has runs you can mark done by hand. */
 		public final boolean completable;
-
-		public OpenBonus(String id, String name, boolean timed, boolean longCycle, boolean completable)
-		{
-			this.id = id;
-			this.name = name;
-			this.timed = timed;
-			this.longCycle = longCycle;
-			this.completable = completable;
-		}
 	}
 
 	public static final class Input
@@ -93,19 +86,13 @@ public final class BoxMenu
 		public int snoozed;
 	}
 
+	@RequiredArgsConstructor
 	public static final class Item
 	{
 		public final String label;
 		public final Act act;
 		/** For an objective's items: the bonus id; otherwise null. */
 		public final String bonusId;
-
-		public Item(String label, Act act, String bonusId)
-		{
-			this.label = label;
-			this.act = act;
-			this.bonusId = bonusId;
-		}
 	}
 
 	public static final class Group

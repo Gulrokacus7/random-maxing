@@ -1,6 +1,10 @@
 package com.randommaxing.bonus;
 
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
 /** Why a bonus objective was offered. */
+@RequiredArgsConstructor
 public enum BonusTrigger
 {
 	/** Random challenge: the main objective reached its halfway point. */
@@ -10,15 +14,6 @@ public enum BonusTrigger
 	/** Timed activity: a run finished growing. */
 	READY("Run ready");
 
+	@Getter
 	private final String label;
-
-	BonusTrigger(String label)
-	{
-		this.label = label;
-	}
-
-	public String getLabel()
-	{
-		return label;
-	}
 }

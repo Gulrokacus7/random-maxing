@@ -6,6 +6,8 @@ import com.randommaxing.bonus.GuildCrops.Patch;
 import com.randommaxing.bonus.GuildCrops.State;
 import java.util.*;
 import java.util.function.IntUnaryOperator;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Farming Guild contracts. Works out the next thing to do from the contract and what is in the guild's
@@ -30,16 +32,11 @@ public final class FarmContract
 	}
 
 	/** A patch as last seen: its value in the game and when that was (epoch ms). */
+	@RequiredArgsConstructor
 	public static final class Seen
 	{
 		public final int value;
 		public final long at;
-
-		public Seen(int value, long at)
-		{
-			this.value = value;
-			this.at = at;
-		}
 
 		/** Reads "value:epoch seconds" (how Time Tracking saves patches too), or null. */
 		public static Seen parse(String s)
@@ -66,6 +63,7 @@ public final class FarmContract
 	}
 
 	/** One patch for the panel's list. */
+	@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 	public static final class PatchInfo
 	{
 		public final String label;
@@ -75,14 +73,6 @@ public final class FarmContract
 		public final long readyAt;
 		/** The contract can use this patch. */
 		public final boolean forContract;
-
-		private PatchInfo(String label, String text, long readyAt, boolean forContract)
-		{
-			this.label = label;
-			this.text = text;
-			this.readyAt = readyAt;
-			this.forContract = forContract;
-		}
 	}
 
 	/** The contract right now. */

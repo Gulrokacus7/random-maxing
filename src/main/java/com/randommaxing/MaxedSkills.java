@@ -1,6 +1,9 @@
 package com.randommaxing;
 
+import lombok.RequiredArgsConstructor;
+
 /** Whether skills already at 99 can be assigned (their objectives then count XP towards 200M). */
+@RequiredArgsConstructor
 public enum MaxedSkills
 {
 	OFF("Off"),
@@ -8,11 +11,6 @@ public enum MaxedSkills
 	CHOSEN("Only the chosen skills");
 
 	private final String label;
-
-	MaxedSkills(String label)
-	{
-		this.label = label;
-	}
 
 	@Override
 	public String toString()

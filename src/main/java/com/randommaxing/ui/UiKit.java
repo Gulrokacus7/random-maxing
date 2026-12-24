@@ -9,6 +9,8 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import javax.swing.*;
 import javax.swing.border.Border;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.components.ProgressBar;
@@ -302,18 +304,12 @@ final class UiKit
 	}
 
 	/** One entry of the pathway dropdown: a heading (id unused) or a choice (id null = Random Roll). */
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	private static final class PathChoice
 	{
 		final boolean heading;
 		final String id;
 		final String text;
-
-		PathChoice(boolean heading, String id, String text)
-		{
-			this.heading = heading;
-			this.id = id;
-			this.text = text;
-		}
 
 		@Override
 		public String toString()

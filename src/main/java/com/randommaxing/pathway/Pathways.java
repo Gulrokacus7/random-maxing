@@ -4,6 +4,8 @@ import com.randommaxing.engine.Skills;
 import com.randommaxing.model.Objective;
 import com.randommaxing.model.ObjectiveTask;
 import java.util.*;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.Skill;
 
 /**
@@ -681,14 +683,10 @@ public final class Pathways
 
 	// ------------------------------------------------------------------ L, M
 
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	static final class Group implements Pathway
 	{
 		private final int size;
-
-		Group(int size)
-		{
-			this.size = size;
-		}
 
 		@Override
 		public Selection select(PathwayContext ctx)
@@ -796,20 +794,13 @@ public final class Pathways
 	// ------------------------------------------------------------------ P
 
 	/** Seasonal Journey chapters. */
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	public static final class Chapter
 	{
 		public final String name;
 		public final int level;
 		final PathwayId strategy;
 		final double size;
-
-		Chapter(String name, int level, PathwayId strategy, double size)
-		{
-			this.name = name;
-			this.level = level;
-			this.strategy = strategy;
-			this.size = size;
-		}
 	}
 
 	public static final List<Chapter> CHAPTERS = Collections.unmodifiableList(Arrays.asList(

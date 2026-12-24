@@ -1,6 +1,7 @@
 package com.randommaxing.bonus;
 
 import java.util.*;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.Skill;
 
 /**
@@ -45,18 +46,12 @@ public final class QuestEligibility
 	}
 
 	/** The player's real levels, quest points and combat level. */
+	@RequiredArgsConstructor
 	public static final class Player
 	{
 		public final Map<Skill, Integer> levels;
 		public final int questPoints;
 		public final int combat;
-
-		public Player(Map<Skill, Integer> levels, int questPoints, int combat)
-		{
-			this.levels = levels;
-			this.questPoints = questPoints;
-			this.combat = combat;
-		}
 	}
 
 	public static List<Quest> eligible(Collection<Quest> quests, Player p)

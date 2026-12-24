@@ -2,6 +2,7 @@ package com.randommaxing.clog;
 
 import java.util.*;
 import java.util.function.Supplier;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Generates Collection Log objectives and measures them.
@@ -10,14 +11,10 @@ import java.util.function.Supplier;
  * counts, so they're exact without any syncing. Item-level objectives (a specific page, skilling
  * items, completing a page) count only items the game confirmed after the objective began.
  */
+@RequiredArgsConstructor
 public final class LogEngine
 {
 	private final Random rng;
-
-	public LogEngine(Random rng)
-	{
-		this.rng = rng;
-	}
 
 	/** A new objective, or null if nothing enabled can be assigned right now. */
 	public LogObjective generate(LogSettings s, LogStructure structure, LogState state, long now)

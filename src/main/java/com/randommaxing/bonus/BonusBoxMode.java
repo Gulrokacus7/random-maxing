@@ -1,6 +1,9 @@
 package com.randommaxing.bonus;
 
+import lombok.RequiredArgsConstructor;
+
 /** Where a bonus objective shows on the game screen. */
+@RequiredArgsConstructor
 public enum BonusBoxMode
 {
 	TOGETHER("Progress box"),
@@ -8,11 +11,6 @@ public enum BonusBoxMode
 	OFF("Don't show");
 
 	private final String label;
-
-	BonusBoxMode(String label)
-	{
-		this.label = label;
-	}
 
 	@Override
 	public String toString()

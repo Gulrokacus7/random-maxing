@@ -4,8 +4,12 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /** The progression pathways, with the text the Pathways tab shows for each. */
+@RequiredArgsConstructor
+@Getter
 public enum PathwayId
 {
 	PURE_CHAOS("Pure Chaos", "?!", new Color(200, 60, 60),
@@ -74,40 +78,6 @@ public enum PathwayId
 	private final Color color;
 	private final String summary;
 	private final String howItWorks;
-
-	PathwayId(String displayName, String badge, Color color, String summary, String howItWorks)
-	{
-		this.displayName = displayName;
-		this.badge = badge;
-		this.color = color;
-		this.summary = summary;
-		this.howItWorks = howItWorks;
-	}
-
-	public String getDisplayName()
-	{
-		return displayName;
-	}
-
-	public String getBadge()
-	{
-		return badge;
-	}
-
-	public Color getColor()
-	{
-		return color;
-	}
-
-	public String getSummary()
-	{
-		return summary;
-	}
-
-	public String getHowItWorks()
-	{
-		return howItWorks;
-	}
 
 	/**
 	 * Merged into another mode (2026-12-17). Retired pathways stay so old saves, history and Seasonal

@@ -2,11 +2,14 @@ package com.randommaxing.loadout;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.config.ConfigManager;
 
 /** Saves and loads an account's loadouts, apart from the rest of its progress. */
 @Slf4j
+@RequiredArgsConstructor
 public class LoadoutController
 {
 	public static final String STATE_KEY = "loadouts";
@@ -16,20 +19,9 @@ public class LoadoutController
 	private final Gson gson;
 	private final String group;
 	private String profileKey;
-	private LoadoutState state;
-
-	public LoadoutController(ConfigManager configManager, Gson gson, String group)
-	{
-		this.configManager = configManager;
-		this.gson = gson;
-		this.group = group;
-	}
-
 	/** Null while logged out. */
-	public LoadoutState getState()
-	{
-		return state;
-	}
+	@Getter
+	private LoadoutState state;
 
 	public void load(String key)
 	{

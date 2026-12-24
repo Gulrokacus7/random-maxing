@@ -4,22 +4,20 @@ import java.awt.image.BufferedImage;
 import java.util.EnumMap;
 import java.util.Map;
 import javax.swing.ImageIcon;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.Skill;
 import net.runelite.client.game.SkillIconManager;
 import net.runelite.client.util.ImageUtil;
 
 /** Caches skill icons (normal, small, and dimmed) so rebuilding the panel stays cheap. */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class SkillIcons
 {
 	private final SkillIconManager manager;
 	private final Map<Skill, ImageIcon> large = new EnumMap<>(Skill.class);
 	private final Map<Skill, ImageIcon> small = new EnumMap<>(Skill.class);
 	private final Map<Skill, ImageIcon> dim = new EnumMap<>(Skill.class);
-
-	SkillIcons(SkillIconManager manager)
-	{
-		this.manager = manager;
-	}
 
 	ImageIcon large(Skill skill)
 	{

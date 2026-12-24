@@ -1,11 +1,13 @@
 package com.randommaxing.model;
 
+import lombok.Getter;
 import net.runelite.api.Skill;
 
 /**
  * One skill target inside an objective. Progress is always measured from {@link #startXp},
  * the skill's XP at the moment the objective was assigned, never from total XP.
  */
+@Getter
 public class ObjectiveTask
 {
 	private Skill skill;
@@ -24,26 +26,6 @@ public class ObjectiveTask
 		this.startXp = startXp;
 		this.targetXp = targetXp;
 		this.targetLevel = targetLevel;
-	}
-
-	public Skill getSkill()
-	{
-		return skill;
-	}
-
-	public int getStartXp()
-	{
-		return startXp;
-	}
-
-	public int getTargetXp()
-	{
-		return targetXp;
-	}
-
-	public int getTargetLevel()
-	{
-		return targetLevel;
 	}
 
 	/** XP that has to be gained for this task. */

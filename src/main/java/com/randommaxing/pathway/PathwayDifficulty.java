@@ -1,11 +1,13 @@
 package com.randommaxing.pathway;
 
 import java.util.Random;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Pathway difficulty scales your own objective values instead of replacing them, so your
  * explicit settings always stay in charge.
  */
+@RequiredArgsConstructor
 public enum PathwayDifficulty
 {
 	EASY("Easy: half the XP", 0.5),
@@ -16,12 +18,6 @@ public enum PathwayDifficulty
 
 	private final String label;
 	private final double multiplier;
-
-	PathwayDifficulty(String label, double multiplier)
-	{
-		this.label = label;
-		this.multiplier = multiplier;
-	}
 
 	/** Multiplier for this objective. Extreme rolls a new one each time, on a log scale. */
 	public double roll(Random rng)

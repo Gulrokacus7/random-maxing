@@ -5,8 +5,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /** Farming runs a bonus objective can ask for, and how long their crops take. */
+@RequiredArgsConstructor
 public enum RunType
 {
 	HERB("Herb run", "herb patch", 80, 20),
@@ -17,11 +20,14 @@ public enum RunType
 	/** The Farming Guild's Hespori patch: one seed, 32 hours (OSRS Wiki). */
 	HESPORI("Hespori", "hespori patch", 1920, 640);
 
+	@Getter
 	private final String displayName;
 	private final String patch;
 	/** Growth time when the planted item isn't known (minutes). */
+	@Getter
 	private final int defaultMinutes;
 	/** Length of this crop's farming tick (minutes); 0 = timed from planting instead. */
+	@Getter
 	private final int tickMinutes;
 
 	private static final Map<String, RunType> ITEMS = new HashMap<>();
@@ -49,33 +55,10 @@ public enum RunType
 		}
 	}
 
-	RunType(String displayName, String patch, int defaultMinutes, int tickMinutes)
-	{
-		this.displayName = displayName;
-		this.patch = patch;
-		this.defaultMinutes = defaultMinutes;
-		this.tickMinutes = tickMinutes;
-	}
-
 	private static void item(String name, RunType type, int minutes)
 	{
 		ITEMS.put(name, type);
 		MINUTES.put(name, minutes);
-	}
-
-	public String getDisplayName()
-	{
-		return displayName;
-	}
-
-	public int getDefaultMinutes()
-	{
-		return defaultMinutes;
-	}
-
-	public int getTickMinutes()
-	{
-		return tickMinutes;
 	}
 
 	/** The run an item is planted on (by item name), or null if it isn't one we track. */
@@ -115,15 +98,10 @@ public enum RunType
 	}
 
 	/** One planting: which run and what was planted. */
+	@RequiredArgsConstructor
 	public static final class Planting
 	{
 		public final RunType type;
 		public final String item;
-
-		public Planting(RunType type, String item)
-		{
-			this.type = type;
-			this.item = item;
-		}
 	}
 }

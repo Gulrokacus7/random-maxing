@@ -4,6 +4,8 @@ import com.randommaxing.model.PointsState;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Points are a score: they only go up. Earned from objectives (with streak milestones like Slayer's every
@@ -21,6 +23,7 @@ public final class PointsEngine
 	static final int DAYS_KEPT = 31;
 
 	/** What points came from. */
+	@RequiredArgsConstructor
 	public enum Source
 	{
 		OBJECTIVE("Objectives"),
@@ -29,17 +32,8 @@ public final class PointsEngine
 		CLOG("Collection Log"),
 		MILESTONE("Bosses and chapters");
 
+		@Getter
 		private final String label;
-
-		Source(String label)
-		{
-			this.label = label;
-		}
-
-		public String getLabel()
-		{
-			return label;
-		}
 	}
 
 	private PointsEngine()

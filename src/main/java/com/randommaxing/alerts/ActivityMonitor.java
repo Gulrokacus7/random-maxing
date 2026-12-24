@@ -1,5 +1,6 @@
 package com.randommaxing.alerts;
 
+import lombok.Setter;
 import net.runelite.api.Skill;
 
 /**
@@ -18,6 +19,8 @@ public final class ActivityMonitor
 	private AlertActivity current;
 	private int lastActive;
 	private State state;
+	/** Sets the player's idle delay in game ticks; 0 means alert as soon as the activity's own gap allows. */
+	@Setter
 	private int delayTicks;
 
 	public ActivityMonitor()
@@ -26,12 +29,6 @@ public final class ActivityMonitor
 		lastActive = 0;
 		state = State.INACTIVE;
 		delayTicks = 0;
-	}
-
-	/** Sets the player's idle delay in game ticks; 0 means alert as soon as the activity's own gap allows. */
-	public void setDelayTicks(int ticks)
-	{
-		delayTicks = ticks;
 	}
 
 	/** Feeds one game tick and returns the activity that just went idle, or null. */

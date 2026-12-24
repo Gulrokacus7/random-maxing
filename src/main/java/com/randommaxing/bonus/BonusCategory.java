@@ -1,6 +1,10 @@
 package com.randommaxing.bonus;
 
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
 /** The two independent bonus systems. */
+@RequiredArgsConstructor
 public enum BonusCategory
 {
 	/** Farming and birdhouse runs, offered by their timers whenever they are ready. */
@@ -8,15 +12,6 @@ public enum BonusCategory
 	/** Quests, raids, combat achievements and XP bursts, offered now and then by chance. */
 	CHALLENGE("Random challenge");
 
+	@Getter
 	private final String label;
-
-	BonusCategory(String label)
-	{
-		this.label = label;
-	}
-
-	public String getLabel()
-	{
-		return label;
-	}
 }

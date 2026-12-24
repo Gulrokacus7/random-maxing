@@ -1,6 +1,10 @@
 package com.randommaxing.model;
 
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
 /** The kind of objective that was generated. Shown in the UI and history. */
+@RequiredArgsConstructor
 public enum ObjectiveType
 {
 	FIXED_XP("Fixed XP"),
@@ -13,15 +17,6 @@ public enum ObjectiveType
 	RANDOM_MILESTONE("Random milestone"),
 	MULTI_SKILL("Multi-skill XP");
 
+	@Getter
 	private final String label;
-
-	ObjectiveType(String label)
-	{
-		this.label = label;
-	}
-
-	public String getLabel()
-	{
-		return label;
-	}
 }

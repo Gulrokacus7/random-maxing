@@ -4,6 +4,7 @@ import com.randommaxing.model.Objective;
 import com.randommaxing.model.ObjectiveTask;
 import com.randommaxing.model.ObjectiveType;
 import java.util.*;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.Skill;
 
 /**
@@ -13,17 +14,13 @@ import net.runelite.api.Skill;
  * <p>Invariant: no task ever targets more than {@link Skills#MAX_XP} (level 99). An XP objective
  * that would overshoot 99 becomes "reach level 99".
  */
+@RequiredArgsConstructor
 public class ObjectiveGenerator
 {
 	/** Level milestones used by milestone objectives. */
 	public static final int[] MILESTONES = {10, 20, 30, 40, 50, 60, 70, 80, 90, 99};
 
 	private final Random rng;
-
-	public ObjectiveGenerator(Random rng)
-	{
-		this.rng = rng;
-	}
 
 	/**
 	 * @return a new objective, or null when no enabled skill is below 99

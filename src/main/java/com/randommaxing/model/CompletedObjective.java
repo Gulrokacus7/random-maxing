@@ -2,19 +2,29 @@ package com.randommaxing.model;
 
 import java.util.ArrayList;
 import java.util.List;
+import lombok.Getter;
 
 /** A history entry for a finished objective. Skills are stored by name for stable JSON. */
 public class CompletedObjective
 {
+	@Getter
 	private ObjectiveType type;
+	@Getter
 	private String title;
+	@Getter
 	private List<String> skills = new ArrayList<>();
+	@Getter
 	private long xpGained;
+	@Getter
 	private long assignedAt;
+	@Getter
 	private long completedAt;
+	@Getter
 	private long activeMillis;
 	/** Added with pathways; null in entries recorded before. null pathway = Random Roll. */
+	@Getter
 	private String pathway;
+	@Getter
 	private String difficulty;
 	private List<TaskRecord> tasks;
 
@@ -32,51 +42,6 @@ public class CompletedObjective
 		this.assignedAt = assignedAt;
 		this.completedAt = completedAt;
 		this.activeMillis = activeMillis;
-	}
-
-	public ObjectiveType getType()
-	{
-		return type;
-	}
-
-	public String getTitle()
-	{
-		return title;
-	}
-
-	public List<String> getSkills()
-	{
-		return skills;
-	}
-
-	public long getXpGained()
-	{
-		return xpGained;
-	}
-
-	public long getAssignedAt()
-	{
-		return assignedAt;
-	}
-
-	public long getCompletedAt()
-	{
-		return completedAt;
-	}
-
-	public long getActiveMillis()
-	{
-		return activeMillis;
-	}
-
-	public String getPathway()
-	{
-		return pathway;
-	}
-
-	public String getDifficulty()
-	{
-		return difficulty;
 	}
 
 	public List<TaskRecord> getTasks()

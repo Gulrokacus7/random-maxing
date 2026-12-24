@@ -1,6 +1,9 @@
 package com.randommaxing.engine;
 
+import lombok.RequiredArgsConstructor;
+
 /** How objectives are generated. */
+@RequiredArgsConstructor
 public enum RandomizationMode
 {
 	FIXED_XP("Fixed XP"),
@@ -10,11 +13,6 @@ public enum RandomizationMode
 	MIXED("Mixed");
 
 	private final String label;
-
-	RandomizationMode(String label)
-	{
-		this.label = label;
-	}
 
 	@Override
 	public String toString()

@@ -1,6 +1,7 @@
 package com.randommaxing.clog;
 
 import java.util.*;
+import lombok.Getter;
 
 /**
  * The Collection Log's structure (tabs, pages, items), read from the game cache at login so new
@@ -8,6 +9,7 @@ import java.util.*;
  */
 public final class LogStructure
 {
+	@Getter
 	private final List<LogPage> pages;
 	private final Map<Integer, String> names;
 	private final Map<Integer, List<LogPage>> pagesByItem = new HashMap<>();
@@ -42,11 +44,6 @@ public final class LogStructure
 	static String key(String s)
 	{
 		return s.trim().toLowerCase(Locale.ROOT);
-	}
-
-	public List<LogPage> getPages()
-	{
-		return pages;
 	}
 
 	public List<LogPage> pages(LogCategory c)

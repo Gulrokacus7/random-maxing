@@ -1,8 +1,11 @@
 package com.randommaxing.bonus;
 
 import java.awt.Color;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /** The color a new bonus objective glows in. */
+@RequiredArgsConstructor
 public enum GlowColor
 {
 	GOLD("Gold", new Color(255, 190, 40)),
@@ -15,18 +18,8 @@ public enum GlowColor
 	WHITE("White", new Color(255, 255, 255));
 
 	private final String label;
+	@Getter
 	private final Color color;
-
-	GlowColor(String label, Color color)
-	{
-		this.label = label;
-		this.color = color;
-	}
-
-	public Color getColor()
-	{
-		return color;
-	}
 
 	@Override
 	public String toString()

@@ -1,6 +1,7 @@
 package com.randommaxing.clog;
 
 import java.util.*;
+import lombok.Getter;
 
 /** One page of the Collection Log (a boss, raid, clue tier, minigame or activity). */
 public final class LogPage
@@ -17,9 +18,13 @@ public final class LogPage
 		"Aerial Fishing", "Camdozaal", "Colossal Wyrm Agility", "Forestry", "Hunter Guild", "Monkey Backpacks",
 		"Motherlode Mine", "Rooftop Agility", "Shooting Stars", "Skilling Pets")));
 
+	@Getter
 	private final String name;
+	@Getter
 	private final LogCategory category;
+	@Getter
 	private final List<Integer> items;
+	@Getter
 	private final boolean skilling;
 
 	public LogPage(String name, LogCategory category, List<Integer> items)
@@ -28,26 +33,6 @@ public final class LogPage
 		this.category = category;
 		this.items = Collections.unmodifiableList(items);
 		this.skilling = SKILLING_PAGES.contains(name);
-	}
-
-	public String getName()
-	{
-		return name;
-	}
-
-	public LogCategory getCategory()
-	{
-		return category;
-	}
-
-	public List<Integer> getItems()
-	{
-		return items;
-	}
-
-	public boolean isSkilling()
-	{
-		return skilling;
 	}
 
 	public int size()

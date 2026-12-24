@@ -1,6 +1,8 @@
 package com.randommaxing.model;
 
 import java.util.*;
+import lombok.Getter;
+import lombok.Setter;
 
 /** The points score: total, where it came from, totals per day and the latest gains. */
 public class PointsState
@@ -8,24 +10,19 @@ public class PointsState
 	public static final int LOG_LIMIT = 30;
 
 	/** Everything ever earned: the score. */
+	@Getter
+	@Setter
 	private int earned;
 	/** Points per source (PointsEngine.Source names); null in saves from before sources were kept. */
 	private Map<String, Integer> sources;
 	/** Points per day (yyyy-MM-dd), the latest ones. */
 	private TreeMap<String, Integer> days;
+	/** The day with the most points (yyyy-MM-dd), or null. */
+	@Getter
 	private String bestDay;
+	@Getter
 	private int bestDayPoints;
 	private List<PointsEntry> log = new ArrayList<>();
-
-	public int getEarned()
-	{
-		return earned;
-	}
-
-	public void setEarned(int earned)
-	{
-		this.earned = earned;
-	}
 
 	public boolean hasSources()
 	{
@@ -50,17 +47,6 @@ public class PointsState
 		return days;
 	}
 
-	/** The day with the most points (yyyy-MM-dd), or null. */
-	public String getBestDay()
-	{
-		return bestDay;
-	}
-
-	public int getBestDayPoints()
-	{
-		return bestDayPoints;
-	}
-
 	public void setBestDay(String day, int points)
 	{
 		bestDay = day;
@@ -77,6 +63,7 @@ public class PointsState
 	}
 
 	/** One gain. */
+	@Getter
 	public static class PointsEntry
 	{
 		private long at;
@@ -92,21 +79,6 @@ public class PointsState
 			this.at = at;
 			this.amount = amount;
 			this.reason = reason;
-		}
-
-		public long getAt()
-		{
-			return at;
-		}
-
-		public int getAmount()
-		{
-			return amount;
-		}
-
-		public String getReason()
-		{
-			return reason;
 		}
 	}
 }

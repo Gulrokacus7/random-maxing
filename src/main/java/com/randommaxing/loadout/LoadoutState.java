@@ -1,6 +1,7 @@
 package com.randommaxing.loadout;
 
 import java.util.*;
+import lombok.Getter;
 
 /** Every loadout of one account, in display order. */
 public class LoadoutState
@@ -8,12 +9,8 @@ public class LoadoutState
 	public static final int VERSION = 1;
 
 	private int version = VERSION;
+	@Getter
 	private List<Loadout> loadouts = new ArrayList<>();
-
-	public List<Loadout> getLoadouts()
-	{
-		return loadouts;
-	}
 
 	public Loadout find(String id)
 	{

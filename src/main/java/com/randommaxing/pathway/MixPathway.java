@@ -2,8 +2,10 @@ package com.randommaxing.pathway;
 
 import java.util.EnumSet;
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
 
 /** The pathways Mix of All can draw from, as a settings list (no retired pathways, no Mix of All itself). */
+@RequiredArgsConstructor
 public enum MixPathway
 {
 	HARMONIZED(PathwayId.HARMONIZED),
@@ -20,11 +22,6 @@ public enum MixPathway
 	SEASONAL(PathwayId.SEASONAL);
 
 	private final PathwayId id;
-
-	MixPathway(PathwayId id)
-	{
-		this.id = id;
-	}
 
 	public static Set<PathwayId> toIds(Set<MixPathway> picks)
 	{

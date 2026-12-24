@@ -1,9 +1,14 @@
 package com.randommaxing.clog;
 
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
 /**
  * The five tabs of the in-game Collection Log, in game order, with the player variables the game
  * uses for each tab's obtained / total counts (the same numbers the log's overview shows).
  */
+@RequiredArgsConstructor
+@Getter
 public enum LogCategory
 {
 	BOSSES("Bosses", 4613, 4614),
@@ -15,28 +20,6 @@ public enum LogCategory
 	private final String displayName;
 	private final int countVarp;
 	private final int maxVarp;
-
-	LogCategory(String displayName, int countVarp, int maxVarp)
-	{
-		this.displayName = displayName;
-		this.countVarp = countVarp;
-		this.maxVarp = maxVarp;
-	}
-
-	public String getDisplayName()
-	{
-		return displayName;
-	}
-
-	public int getCountVarp()
-	{
-		return countVarp;
-	}
-
-	public int getMaxVarp()
-	{
-		return maxVarp;
-	}
 
 	/** Matches the tab name stored in the game cache; falls back to the tab's position. */
 	public static LogCategory fromTab(String name, int index)

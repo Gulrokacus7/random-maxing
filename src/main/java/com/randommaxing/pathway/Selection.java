@@ -2,6 +2,7 @@ package com.randommaxing.pathway;
 
 import java.util.ArrayList;
 import java.util.List;
+import lombok.Getter;
 import net.runelite.api.Skill;
 
 /**
@@ -10,48 +11,28 @@ import net.runelite.api.Skill;
  */
 public class Selection
 {
+	@Getter
 	final List<Skill> skills;
 	/** Overrides the player's objective type (e.g. Milestone and Completionist pathways). */
+	@Getter
 	ObjectiveKind forcedKind;
 	/** Targets never go above this level (Level Brackets, Completionist, Seasonal chapters). */
+	@Getter
 	int levelCap = 99;
 	/** Scales XP amounts and level counts (Rogue, Boss, Seasonal chapters). */
+	@Getter
 	double sizeMultiplier = 1.0;
 	/** For milestone kinds: 0 = next milestone, 1 = the one after, ... (Boss). */
 	int milestoneSkip;
 	/** The target is the next level, whatever the size settings say (Next Level). */
 	boolean oneLevel;
 	/** Flavor text shown above the objective title. */
+	@Getter
 	String tag;
 
 	public Selection(List<Skill> skills)
 	{
 		this.skills = new ArrayList<>(skills);
-	}
-
-	public List<Skill> getSkills()
-	{
-		return skills;
-	}
-
-	public ObjectiveKind getForcedKind()
-	{
-		return forcedKind;
-	}
-
-	public int getLevelCap()
-	{
-		return levelCap;
-	}
-
-	public double getSizeMultiplier()
-	{
-		return sizeMultiplier;
-	}
-
-	public String getTag()
-	{
-		return tag;
 	}
 
 	Selection kind(ObjectiveKind k)

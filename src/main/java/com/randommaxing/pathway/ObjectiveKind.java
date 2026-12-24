@@ -1,8 +1,11 @@
 package com.randommaxing.pathway;
 
 import com.randommaxing.model.ObjectiveType;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /** HOW MUCH a pathway objective asks for. Independent of which skills a pathway picks. */
+@RequiredArgsConstructor
 public enum ObjectiveKind
 {
 	FIXED_XP("Fixed XP", ObjectiveType.FIXED_XP),
@@ -14,18 +17,8 @@ public enum ObjectiveKind
 	MULTI_SKILL_XP("Multi-skill XP", ObjectiveType.MULTI_SKILL);
 
 	private final String label;
+	@Getter
 	private final ObjectiveType type;
-
-	ObjectiveKind(String label, ObjectiveType type)
-	{
-		this.label = label;
-		this.type = type;
-	}
-
-	public ObjectiveType getType()
-	{
-		return type;
-	}
 
 	public boolean isXp()
 	{

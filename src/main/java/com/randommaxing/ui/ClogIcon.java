@@ -3,22 +3,19 @@ package com.randommaxing.ui;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import javax.swing.Icon;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 /**
  * A clog in the skill list with a dot on its top-right corner: gold = needed, silver = optional. Paints the item image each time, so an image that's still loading shows once it arrives.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class ClogIcon implements Icon
 {
 	static final Color GOLD = new Color(255, 190, 40);
 	static final Color SILVER = new Color(185, 190, 200);
 	private final BufferedImage img;
 	private final boolean optional;
-
-	ClogIcon(BufferedImage img, boolean optional)
-	{
-		this.img = img;
-		this.optional = optional;
-	}
 
 	@Override
 	public void paintIcon(Component c, Graphics g0, int x, int y)

@@ -2,9 +2,12 @@ package com.randommaxing;
 
 import java.util.EnumSet;
 import java.util.Set;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.Skill;
 
 /** Trainable skills as a config list choice (net.runelite.api.Skill also lists Overall). */
+@RequiredArgsConstructor
 public enum SkillOption
 {
 	ATTACK(Skill.ATTACK),
@@ -32,17 +35,8 @@ public enum SkillOption
 	CONSTRUCTION(Skill.CONSTRUCTION),
 	SAILING(Skill.SAILING);
 
+	@Getter
 	private final Skill skill;
-
-	SkillOption(Skill skill)
-	{
-		this.skill = skill;
-	}
-
-	public Skill getSkill()
-	{
-		return skill;
-	}
 
 	public static Set<Skill> toSkills(Set<SkillOption> options)
 	{

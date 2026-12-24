@@ -2,6 +2,7 @@ package com.randommaxing.harvest;
 
 import java.util.HashMap;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /** What you can harvest. Names are saved, so keep them. */
 public enum Produce
@@ -69,17 +70,13 @@ public enum Produce
 	SUPERCOMPOST(Group.COMPOST, "Supercompost", 6034),
 	ULTRACOMPOST(Group.COMPOST, "Ultracompost", 21483);
 
+	@RequiredArgsConstructor
 	public enum Group
 	{
 		HERB("Herbs"), ALLOTMENT("Allotments"), FLOWER("Flowers"), BUSH("Bushes"), CACTUS("Cactus"), FRUIT("Fruit trees"),
 		HOPS("Hops"), OTHER("Other crops"), COMPOST("Compost buckets");
 
 		public final String label;
-
-		Group(String label)
-		{
-			this.label = label;
-		}
 	}
 
 	private static final Map<Integer, Produce> BY_ITEM = new HashMap<>();

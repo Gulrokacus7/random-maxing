@@ -1,6 +1,8 @@
 package com.randommaxing.bonus;
 
 import java.util.*;
+import lombok.Getter;
+import lombok.Setter;
 
 /**
  * Saved per account: the bonus objective on show, the ones waiting, run timers, snoozes and totals.
@@ -9,6 +11,8 @@ import java.util.*;
  */
 public class BonusState
 {
+	@Getter
+	@Setter
 	private BonusObjective current;
 	/** Waiting to be shown: timed activities first, then at most one random challenge. */
 	private List<BonusObjective> queue = new ArrayList<>();
@@ -27,8 +31,12 @@ public class BonusState
 
 	// ---- random challenges
 	/** assignedAt of the main objective that already had its halfway roll. */
+	@Getter
+	@Setter
 	private long midwayFor;
 	/** Last time a random challenge was offered or snoozed: the cooldown runs from here. */
+	@Getter
+	@Setter
 	private long lastOfferAt;
 	/** The bonuses you clicked in the game box (the glow stops; the box stays until they're done). */
 	private List<String> acknowledged;
@@ -63,6 +71,8 @@ public class BonusState
 	/** Farming Guild patches as you last saw them: patch name -> "value:epoch seconds". */
 	private Map<String, String> guildPatches;
 	/** The farming contract right now (worked out while you play, not saved). */
+	@Getter
+	@Setter
 	private transient FarmContract.Status contract;
 
 	public Map<String, String> getGuildPatches()
@@ -75,40 +85,22 @@ public class BonusState
 	}
 
 	/** Farming Guild patches being followed (worked out while you play, not saved): all ten, and when yours are ready by name. */
+	@Getter
+	@Setter
 	private transient List<FarmContract.PatchInfo> guildView;
+	@Setter
 	private transient Map<String, Long> guildTimers;
-
-	public List<FarmContract.PatchInfo> getGuildView()
-	{
-		return guildView;
-	}
-
-	public void setGuildView(List<FarmContract.PatchInfo> view)
-	{
-		guildView = view;
-	}
 
 	public Map<String, Long> getGuildTimers()
 	{
 		return guildTimers == null ? Collections.emptyMap() : guildTimers;
 	}
 
-	public void setGuildTimers(Map<String, Long> timers)
-	{
-		guildTimers = timers;
-	}
-
-	public FarmContract.Status getContract()
-	{
-		return contract;
-	}
-
-	public void setContract(FarmContract.Status contract)
-	{
-		this.contract = contract;
-	}
-
+	@Getter
+	@Setter
 	private String lastChallengeKind;
+	@Getter
+	@Setter
 	private int lastQuestId = -1;
 
 	// ---- shared
@@ -118,23 +110,21 @@ public class BonusState
 	private List<String> rewardedIds = new ArrayList<>();
 
 	// ---- totals
+	@Getter
+	@Setter
 	private int completed;
+	@Getter
+	@Setter
 	private int dismissed;
+	@Getter
+	@Setter
 	private int snoozed;
+	@Getter
+	@Setter
 	private int ignored;
 	private Map<String, Integer> completedByKind = new HashMap<>();
 	private Map<String, Integer> snoozedByKind = new HashMap<>();
 	private Map<String, Integer> ignoredByKind = new HashMap<>();
-
-	public BonusObjective getCurrent()
-	{
-		return current;
-	}
-
-	public void setCurrent(BonusObjective current)
-	{
-		this.current = current;
-	}
 
 	public List<BonusObjective> getQueue()
 	{
@@ -190,46 +180,6 @@ public class BonusState
 		return snoozedUntil;
 	}
 
-	public long getMidwayFor()
-	{
-		return midwayFor;
-	}
-
-	public void setMidwayFor(long midwayFor)
-	{
-		this.midwayFor = midwayFor;
-	}
-
-	public long getLastOfferAt()
-	{
-		return lastOfferAt;
-	}
-
-	public void setLastOfferAt(long lastOfferAt)
-	{
-		this.lastOfferAt = lastOfferAt;
-	}
-
-	public String getLastChallengeKind()
-	{
-		return lastChallengeKind;
-	}
-
-	public void setLastChallengeKind(String lastChallengeKind)
-	{
-		this.lastChallengeKind = lastChallengeKind;
-	}
-
-	public int getLastQuestId()
-	{
-		return lastQuestId;
-	}
-
-	public void setLastQuestId(int lastQuestId)
-	{
-		this.lastQuestId = lastQuestId;
-	}
-
 	public Map<String, Long> getIgnoredForObjective()
 	{
 		if (ignoredForObjective == null)
@@ -246,46 +196,6 @@ public class BonusState
 			rewardedIds = new ArrayList<>();
 		}
 		return rewardedIds;
-	}
-
-	public int getCompleted()
-	{
-		return completed;
-	}
-
-	public void setCompleted(int completed)
-	{
-		this.completed = completed;
-	}
-
-	public int getDismissed()
-	{
-		return dismissed;
-	}
-
-	public void setDismissed(int dismissed)
-	{
-		this.dismissed = dismissed;
-	}
-
-	public int getSnoozed()
-	{
-		return snoozed;
-	}
-
-	public void setSnoozed(int snoozed)
-	{
-		this.snoozed = snoozed;
-	}
-
-	public int getIgnored()
-	{
-		return ignored;
-	}
-
-	public void setIgnored(int ignored)
-	{
-		this.ignored = ignored;
 	}
 
 	public Map<String, Integer> getCompletedByKind()

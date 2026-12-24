@@ -8,6 +8,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /** What grows in the Farming Guild: its patches, crops, and what each patch's value in the game means. */
@@ -18,20 +20,17 @@ public final class GuildCrops
 	public static final int REGION = 4922;
 
 	/** The kinds of patch. The ones with a health check finish a contract when checked, not when harvested. */
+	@RequiredArgsConstructor
 	enum Type
 	{
 		ALLOTMENT(false), FLOWER(false), HERB(false), BUSH(true), TREE(true), FRUIT_TREE(true), CACTUS(true), CELASTRUS(true),
 		REDWOOD(true), COMPOST(false);
 
 		final boolean healthCheck;
-
-		Type(boolean healthCheck)
-		{
-			this.healthCheck = healthCheck;
-		}
 	}
 
 	/** The patches, with the varbit that holds what's in each (only right while you're there). */
+	@RequiredArgsConstructor
 	public enum Patch
 	{
 		HERB(4775, Type.HERB, "Herb"),
@@ -49,13 +48,6 @@ public final class GuildCrops
 		public final int varbit;
 		final Type type;
 		public final String label;
-
-		Patch(int varbit, Type type, String label)
-		{
-			this.varbit = varbit;
-			this.type = type;
-			this.label = label;
-		}
 	}
 
 	enum Growth
@@ -126,18 +118,12 @@ public final class GuildCrops
 		}
 	}
 
+	@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 	static final class State
 	{
 		final Crop crop;
 		final Growth growth;
 		final int stage;
-
-		private State(Crop crop, Growth growth, int stage)
-		{
-			this.crop = crop;
-			this.growth = growth;
-			this.stage = stage;
-		}
 	}
 
 	private static final Map<String, Crop> CROPS = new HashMap<>();

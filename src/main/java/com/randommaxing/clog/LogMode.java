@@ -1,6 +1,10 @@
 package com.randommaxing.clog;
 
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
 /** How Collection Log progression fits alongside skill objectives. */
+@RequiredArgsConstructor
 public enum LogMode
 {
 	INDEPENDENT("Independent", "Your log is tracked, but no log goals are given unless you ask for one on the Log tab."),
@@ -9,18 +13,8 @@ public enum LogMode
 	CHALLENGE("Challenge", "Every skill objective also needs a log goal done before it counts as complete.");
 
 	private final String label;
+	@Getter
 	private final String description;
-
-	LogMode(String label, String description)
-	{
-		this.label = label;
-		this.description = description;
-	}
-
-	public String getDescription()
-	{
-		return description;
-	}
 
 	@Override
 	public String toString()

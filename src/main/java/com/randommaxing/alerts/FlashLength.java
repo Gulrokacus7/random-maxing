@@ -1,6 +1,10 @@
 package com.randommaxing.alerts;
 
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
 /** How long the screen flash lasts. */
+@RequiredArgsConstructor
 public enum FlashLength
 {
 	SHORT("Short", 1000),
@@ -8,19 +12,9 @@ public enum FlashLength
 	LONG("Long", 4000);
 
 	private final String label;
-	private final long millis;
-
-	FlashLength(String label, long millis)
-	{
-		this.label = label;
-		this.millis = millis;
-	}
-
 	/** The length of the flash in milliseconds. */
-	public long getMillis()
-	{
-		return millis;
-	}
+	@Getter
+	private final long millis;
 
 	@Override
 	public String toString()
