@@ -621,7 +621,7 @@ final class ObjectiveView extends JPanel
 		onBonusAction = c == null ? (a, id) -> { } : c;
 	}
 
-	static final String IGNORE_OBJECTIVE_CONFIRM = "Ignore this bonus objective until your current main objective is completed?";
+	static final String DISABLE_CONFIRM = "Stop this bonus objective from coming up?\n\nYou can turn it back on any time in the Settings tab, under Bonus objectives.";
 	static final String IGNORE_SESSION_CONFIRM = "Ignore this bonus objective until you log out?\n\n"
 		+ "Next time you log in it can come back, if it is still due.";
 
@@ -808,30 +808,30 @@ final class ObjectiveView extends JPanel
 			}
 		}
 
-		JButton snooze = UiKit.smallButton(timed ? "Snooze " + UiKit.duration(cycle) : "Snooze");
-		snooze.setToolTipText(timed
-			? UiKit.tooltip("Snooze", (farmContract ? "Not now. It comes back in an hour. "
-				: "Not now. It comes back after one growth cycle if the run is still waiting. ")
-				+ "Your planting times aren't changed. No points, not a dismissal.")
-			: UiKit.tooltip("Snooze", "Not now. Another challenge can turn up later, but not this kind straight away. "
-				+ "No points, not a dismissal."));
-		snooze.addActionListener(e -> onBonusAction.accept(com.randommaxing.bonus.BonusAction.SNOOZE, b.getId()));
-
-		// Both ignores behind one button, so the card stays short.
-		JButton ignore = UiKit.smallButton("Ignore \u25BE");
-		ignore.setToolTipText(UiKit.tooltip("Ignore", "Hide it until your next objective, or until you log out."));
-		javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
-		javax.swing.JMenuItem untilObjective = new javax.swing.JMenuItem("Until my next objective");
-		untilObjective.setToolTipText("Hidden until your current main objective is done and a new one starts."
-			+ (timed ? " The run timer keeps going; if it's still ready then, it comes back." : ""));
-		untilObjective.addActionListener(e ->
+		// Snooze = remind me later; Dismiss = stop reminding me about this one. Same words as the box menu.
+		JButton snooze = UiKit.smallButton("Snooze \u25BE");
+		snooze.setToolTipText(UiKit.tooltip("Snooze", "Not now, but I'll do it. No points, not a dismissal."
+			+ (timed ? " Your planting times aren't changed." : "")));
+		javax.swing.JPopupMenu snoozeMenu = new javax.swing.JPopupMenu();
+		javax.swing.JMenuItem hour = new javax.swing.JMenuItem("1 hour");
+		hour.addActionListener(e -> onBonusAction.accept(com.randommaxing.bonus.BonusAction.SNOOZE_HOUR, b.getId()));
+		snoozeMenu.add(hour);
+		if (timed && !farmContract)
 		{
-			if (confirm(IGNORE_OBJECTIVE_CONFIRM))
-			{
-				onBonusAction.accept(com.randommaxing.bonus.BonusAction.IGNORE_FOR_OBJECTIVE, b.getId());
-			}
-		});
-		javax.swing.JMenuItem untilLogout = new javax.swing.JMenuItem("Until I log out");
+			javax.swing.JMenuItem nextCycle = new javax.swing.JMenuItem("Until next cycle (" + UiKit.duration(cycle) + ")");
+			nextCycle.setToolTipText("Skip this time: it comes back after one growth cycle if the run is still waiting.");
+			nextCycle.addActionListener(e -> onBonusAction.accept(com.randommaxing.bonus.BonusAction.SNOOZE, b.getId()));
+			snoozeMenu.add(nextCycle);
+		}
+		snooze.addActionListener(e -> snoozeMenu.show(snooze, 0, snooze.getHeight()));
+
+		JButton ignore = UiKit.smallButton("Dismiss \u25BE");
+		ignore.setToolTipText(UiKit.tooltip("Dismiss", "Stop reminding me about this objective, until I log out or for good."));
+		javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
+		javax.swing.JMenuItem forTask = new javax.swing.JMenuItem("For this task");
+		forTask.setToolTipText("Not again until your next main task. It can come back then if it's still due.");
+		forTask.addActionListener(e -> onBonusAction.accept(com.randommaxing.bonus.BonusAction.IGNORE_FOR_OBJECTIVE, b.getId()));
+		javax.swing.JMenuItem untilLogout = new javax.swing.JMenuItem("Until logout");
 		untilLogout.setToolTipText("Not again this login. Next time you log in it can come back if it's still due.");
 		untilLogout.addActionListener(e ->
 		{
@@ -840,8 +840,18 @@ final class ObjectiveView extends JPanel
 				onBonusAction.accept(com.randommaxing.bonus.BonusAction.IGNORE_FOR_SESSION, b.getId());
 			}
 		});
-		menu.add(untilObjective);
+		javax.swing.JMenuItem disable = new javax.swing.JMenuItem("Disable permanently\u2026");
+		disable.setToolTipText("Turns this kind off in the Settings tab (Bonus objectives); one tick there brings it back.");
+		disable.addActionListener(e ->
+		{
+			if (confirm(DISABLE_CONFIRM))
+			{
+				onBonusAction.accept(com.randommaxing.bonus.BonusAction.DISABLE, b.getId());
+			}
+		});
+		menu.add(forTask);
 		menu.add(untilLogout);
+		menu.add(disable);
 		ignore.addActionListener(e -> menu.show(ignore, 0, ignore.getHeight()));
 		card.add(UiKit.buttonsRow(snooze, ignore));
 		if (!b.runs().isEmpty() && !b.isLearning())

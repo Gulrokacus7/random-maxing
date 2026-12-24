@@ -5,12 +5,14 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.runelite.api.MenuAction;
 import net.runelite.client.ui.FontManager;
@@ -26,13 +28,12 @@ import net.runelite.client.ui.overlay.OverlayPosition;
  */
 public final class BonusOverlay extends Overlay
 {
-	/** "Hide for 1h" etc. */
-	public static final int[] HIDE_MINUTES = {60, 90, 120};
 	/**
 	 * The Shift+right-click menu: one entry per target, each opening a submenu (filled in by the plugin's
-	 * onMenuOpened from {@link BoxMenu}). Both boxes list all three, so either box can manage the other.
+	 * onMenuOpened from {@link BoxMenu}; objective entries are added there too). Both boxes list all of
+	 * them, so either box can manage the other.
 	 */
-	public static final String[] MENU_GROUPS = {"XP Tracker", "Bonus objectives", "Both"};
+	public static final String[] MENU_GROUPS = BoxMenu.FIXED;
 	/** The name in each box's right-click menu; it tells the two boxes apart. */
 	public static final String TARGET = "Random Maxing";
 	public static final String OWN_TARGET = "Random Maxing bonus";
@@ -58,6 +59,10 @@ public final class BonusOverlay extends Overlay
 		public String soon;
 		/** The Activity alerts switch at the top of the box, or null for none (the separate bonus box). */
 		public Boolean alertsOn;
+		/** Ids of the bonuses listed, in order (the one on show first): what the hover icons act on. */
+		public List<String> ids = Collections.emptyList();
+		/** Ids of those that can be marked complete by hand. */
+		public java.util.Set<String> completable = Collections.emptySet();
 		/** The glow of a new bonus. */
 		public GlowColor glowColor = GlowColor.GOLD;
 		public GlowStrength glowStrength = GlowStrength.NORMAL;
@@ -87,6 +92,40 @@ public final class BonusOverlay extends Overlay
 		}
 	}
 
+	/** The three small icons that appear on an objective's title row while the mouse is over it. */
+	public enum Quick
+	{
+		/** Clock: snooze for an hour. */
+		SNOOZE("Snooze 1 hour"),
+		/** Check: mark complete. */
+		COMPLETE("Complete"),
+		/** Ellipsis: every action for this objective. */
+		MORE("More actions");
+
+		public final String tooltip;
+
+		Quick(String tooltip)
+		{
+			this.tooltip = tooltip;
+		}
+	}
+
+	/** Where one hover icon was drawn (inside the box), and what it does. */
+	public static final class IconHit
+	{
+		public final String id;
+		public final Quick quick;
+		final Rectangle area;
+
+		IconHit(String id, Quick quick, Rectangle area)
+		{
+			this.id = id;
+			this.quick = quick;
+			this.area = area;
+		}
+	}
+
+	private static final int QUICK = 13;
 	static final int WIDTH = 190;
 	private static final int PAD = 6;
 	private static final int GAP = 4;
@@ -105,6 +144,12 @@ public final class BonusOverlay extends Overlay
 	private final String name;
 	/** Where the Activity alerts row was drawn (inside the box), or null. Read by the plugin's mouse listener. */
 	private volatile Rectangle pill;
+	/** The hover icons drawn last frame. Read by the plugin's mouse listener. */
+	private volatile List<IconHit> icons = Collections.emptyList();
+	/** Where the mouse is over the game (canvas pixels), or null. Set by the plugin. */
+	private volatile Supplier<Point> mouse = () -> null;
+	/** Told the tooltip text while the mouse is over a hover icon. Set by the plugin. */
+	private volatile Consumer<String> tooltip = t -> { };
 
 	public BonusOverlay(Supplier<View> view)
 	{
@@ -126,6 +171,34 @@ public final class BonusOverlay extends Overlay
 		}
 	}
 
+	public void setMouse(Supplier<Point> mouse)
+	{
+		this.mouse = mouse == null ? () -> null : mouse;
+	}
+
+	public void setTooltip(Consumer<String> tooltip)
+	{
+		this.tooltip = tooltip == null ? t -> { } : tooltip;
+	}
+
+	/** The hover icon under a point on the game canvas, or null. */
+	public IconHit iconAt(Point canvas)
+	{
+		Rectangle at = getBounds();
+		if (canvas == null || at == null)
+		{
+			return null;
+		}
+		for (IconHit h : icons)
+		{
+			if (new Rectangle(at.x + h.area.x, at.y + h.area.y, h.area.width, h.area.height).contains(canvas))
+			{
+				return h;
+			}
+		}
+		return null;
+	}
+
 	@Override
 	public String getName()
 	{
@@ -137,8 +210,10 @@ public final class BonusOverlay extends Overlay
 	{
 		View v = view.get();
 		pill = null;
+		List<IconHit> hitsNow = new ArrayList<>();
 		if (v == null || (v.mainTitle == null && v.category == null))
 		{
+			icons = Collections.emptyList();
 			return null;
 		}
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -266,11 +341,16 @@ public final class BonusOverlay extends Overlay
 			y = header(g, small, v.more.isEmpty() ? "BONUS \u00b7 " + v.category.toUpperCase() : "BONUS \u00b7 " + bonusTitles.size() + " READY", y);
 			for (int i = 0; i < bonusTitles.size(); i++)
 			{
-				y = lines(g, big, bonusTitles.get(i), GOLD, y + (i > 0 ? GAP : 0), PAD);
+				int blockTop = y + (i > 0 ? GAP : 0);
+				y = lines(g, big, bonusTitles.get(i), GOLD, blockTop, PAD);
 				g.setFont(FontManager.getRunescapeSmallFont());
 				g.setColor(Color.WHITE);
 				g.drawString(bonusProgress.get(i), PAD, y + small.getAscent());
 				y += small.getHeight();
+				if (i < v.ids.size() && hovering(blockTop, y))
+				{
+					quickIcons(g, v.ids.get(i), v.completable.contains(v.ids.get(i)), blockTop + 1, hitsNow);
+				}
 			}
 			Color quiet = v.glowing() && v.glowStrength.fill > 0 ? Color.WHITE : MUTED;
 			if (!soonLines.isEmpty())
@@ -289,7 +369,72 @@ public final class BonusOverlay extends Overlay
 				g.drawString("Click to stop the glow", PAD, y + small.getAscent());
 			}
 		}
+		// Published only once complete: the mouse listener reads it from another thread.
+		icons = hitsNow;
 		return new Dimension(WIDTH, h);
+	}
+
+	/** The mouse is over the box and between these two rows of it. */
+	private boolean hovering(int top, int bottom)
+	{
+		Point m = mouse.get();
+		Rectangle at = getBounds();
+		if (m == null || at == null || at.width <= 0)
+		{
+			return false;
+		}
+		int x = m.x - at.x;
+		int y = m.y - at.y;
+		return x >= 0 && x < WIDTH && y >= top && y < bottom;
+	}
+
+	/** Clock, check and "..." at the right end of the title row; records where each is for clicks and tooltips. */
+	private void quickIcons(Graphics2D g, String id, boolean completable, int top, List<IconHit> out)
+	{
+		List<Quick> shown = new ArrayList<>();
+		shown.add(Quick.SNOOZE);
+		if (completable)
+		{
+			shown.add(Quick.COMPLETE);
+		}
+		shown.add(Quick.MORE);
+		int x = WIDTH - PAD - shown.size() * (QUICK + 2) + 2;
+		Point m = mouse.get();
+		Rectangle at = getBounds();
+		for (Quick q : shown)
+		{
+			Rectangle r = new Rectangle(x, top, QUICK, QUICK);
+			boolean over = m != null && at != null && r.contains(m.x - at.x, m.y - at.y);
+			g.setColor(over ? new Color(110, 90, 50, 240) : new Color(20, 20, 20, 235));
+			g.fillRoundRect(r.x, r.y, QUICK, QUICK, 4, 4);
+			g.setColor(over ? Color.WHITE : GOLD);
+			g.setStroke(new BasicStroke(1.2f));
+			int cx = r.x + QUICK / 2;
+			int cy = r.y + QUICK / 2;
+			switch (q)
+			{
+				case SNOOZE:
+					g.drawOval(r.x + 2, r.y + 2, QUICK - 5, QUICK - 5);
+					g.drawLine(cx, cy, cx, cy - 3);
+					g.drawLine(cx, cy, cx + 2, cy);
+					break;
+				case COMPLETE:
+					g.drawLine(r.x + 3, cy, cx - 1, r.y + QUICK - 4);
+					g.drawLine(cx - 1, r.y + QUICK - 4, r.x + QUICK - 3, r.y + 3);
+					break;
+				default:
+					g.fillRect(r.x + 2, cy, 2, 2);
+					g.fillRect(cx - 1, cy, 2, 2);
+					g.fillRect(r.x + QUICK - 4, cy, 2, 2);
+					break;
+			}
+			if (over)
+			{
+				tooltip.accept(q.tooltip);
+			}
+			out.add(new IconHit(id, q, r));
+			x += QUICK + 2;
+		}
 	}
 
 	/** Where the Activity alerts row is, inside the box, or null when it isn't drawn. */

@@ -42,6 +42,19 @@ public class BoxMenuTest
 		return null;
 	}
 
+	private static Group named(List<Group> groups, String title)
+	{
+		for (Group g : groups)
+		{
+			if (g.title.equals(title))
+			{
+				return g;
+			}
+		}
+		fail("no group named " + title);
+		return null;
+	}
+
 	@Test
 	public void testMinutes()
 	{
@@ -49,181 +62,188 @@ public class BoxMenuTest
 		assertEquals("12m", BoxMenu.minutes(12));
 		assertEquals("1h", BoxMenu.minutes(60));
 		assertEquals("1h 30m", BoxMenu.minutes(90));
-		assertEquals("2h 5m", BoxMenu.minutes(125));
 	}
 
 	@Test
 	public void testHiddenText()
 	{
 		assertNull(BoxMenu.hiddenText(new BoxState(true, HideMode.NONE, 0)));
-		assertEquals("hidden 12m", BoxMenu.hiddenText(new BoxState(true, HideMode.TIMED, 12)));
-		assertEquals("hidden until you leave this area", BoxMenu.hiddenText(new BoxState(true, HideMode.AREA, 0)));
-		assertEquals("hidden until next login", BoxMenu.hiddenText(new BoxState(true, HideMode.LOGIN, 0)));
-		assertNull(BoxMenu.hiddenText(new BoxState(false, HideMode.LOGIN, 0)));
+		assertEquals("hidden \u00b7 42m left", BoxMenu.hiddenText(new BoxState(true, HideMode.TIMED, 42)));
+		assertEquals("hidden", BoxMenu.hiddenText(new BoxState(true, HideMode.MANUAL, 0)));
+		assertEquals("hidden until you leave", BoxMenu.hiddenText(new BoxState(true, HideMode.AREA, 0)));
+		assertNull(BoxMenu.hiddenText(new BoxState(false, HideMode.MANUAL, 0)));
 	}
 
 	@Test
 	public void testNothingOn()
 	{
-		List<Group> groups = BoxMenu.build(new Input());
-		assertNotNull(groups);
-		assertTrue(groups.isEmpty());
+		assertTrue(BoxMenu.build(new Input()).isEmpty());
+		assertTrue(BoxMenu.build(null).isEmpty());
 	}
 
 	@Test
-	public void testXpShownOnly()
-	{
-		Input in = new Input();
-		in.xp = BoxState.shown();
-		List<Group> groups = BoxMenu.build(in);
-		assertEquals(1, groups.size());
-		Group g = groups.get(0);
-		assertEquals(Box.XP, g.box);
-		assertEquals("XP Tracker", g.title);
-		assertNull(g.state);
-		assertEquals(Arrays.asList("Hide for 1h", "Hide for 1h 30m", "Hide for 2h",
-			"Hide until I leave this area", "Hide until next login", "Turn off"), labels(g.items));
-		int n = 0;
-		for (Item i : g.items)
-		{
-			if (i.act == Act.HIDE_FOR)
-			{
-				assertEquals(new int[]{60, 90, 120}[n], i.minutes);
-				n++;
-			}
-		}
-		assertEquals(3, n);
-	}
-
-	@Test
-	public void testXpHiddenTimed()
-	{
-		Input in = new Input();
-		in.xp = new BoxState(true, HideMode.TIMED, 12);
-		List<Group> groups = BoxMenu.build(in);
-		assertEquals(1, groups.size());
-		Group g = groups.get(0);
-		assertEquals("hidden 12m", g.state);
-		assertEquals(Arrays.asList("Show now", "Turn off"), labels(g.items));
-	}
-
-	@Test
-	public void testBonusesInsideXpBox()
-	{
-		Input in = new Input();
-		in.xp = BoxState.shown();
-		in.bonusesOn = true;
-		in.open = new ArrayList<>(Arrays.asList(new OpenBonus("a", "Herb run"), new OpenBonus("b", "Birdhouse run")));
-		List<Group> groups = BoxMenu.build(in);
-		assertEquals(2, groups.size());
-		assertEquals(Box.XP, groups.get(0).box);
-		assertEquals(Box.BONUS, groups.get(1).box);
-		Group b = group(groups, Box.BONUS);
-		assertEquals("Bonus objectives", b.title);
-		assertNull(b.state);
-		assertEquals(Arrays.asList("Snooze Herb run", "Snooze Birdhouse run",
-			"Ignore Herb run until I log out", "Ignore Herb run until my next objective",
-			"Ignore Birdhouse run until I log out", "Ignore Birdhouse run until my next objective"), labels(b.items));
-		assertEquals("a", b.items.get(0).bonusId);
-	}
-
-	@Test
-	public void testSeparateBonusBoxShown()
+	public void testHideChoicesAreTheSameOnEveryBox()
 	{
 		Input in = new Input();
 		in.xp = BoxState.shown();
 		in.bonus = BoxState.shown();
-		in.bonusesOn = true;
-		in.snoozed = 2;
 		List<Group> groups = BoxMenu.build(in);
-		assertEquals(3, groups.size());
-		assertEquals(Box.XP, groups.get(0).box);
-		assertEquals(Box.BONUS, groups.get(1).box);
-		assertEquals(Box.BOTH, groups.get(2).box);
+		Group xp = group(groups, Box.XP);
+		Group alerts = group(groups, Box.BONUS);
+		assertEquals("XP Tracker", xp.title);
+		assertEquals("Activity Alerts", alerts.title);
+		List<String> hide = Arrays.asList("Hide for 1 hour", "Hide until next login", "Hide until I leave this area");
+		assertEquals(hide, labels(xp.items));
+		assertEquals(hide, labels(alerts.items));
+		assertEquals(Act.HIDE_FOR, alerts.items.get(0).act);
+		assertEquals(Act.HIDE, alerts.items.get(1).act);
+		assertEquals(Act.HIDE_AREA, alerts.items.get(2).act);
+		assertNull(alerts.state);
+	}
 
-		Group b = group(groups, Box.BONUS);
-		assertEquals("2 snoozed", b.state);
-		assertEquals(Act.UNSNOOZE_ALL, b.items.get(0).act);
-		assertEquals("Unsnooze all (2)", b.items.get(0).label);
-		List<String> bl = labels(b.items);
-		List<String> tail = bl.subList(bl.size() - 6, bl.size());
-		assertEquals(Arrays.asList("Hide box for 1h", "Hide box for 1h 30m", "Hide box for 2h",
-			"Hide box until I leave this area", "Hide box until next login", "Turn off box"), tail);
+	@Test
+	public void testHiddenBoxOffersShowAndSaysHowLong()
+	{
+		Input in = new Input();
+		in.xp = BoxState.shown();
+		in.bonus = new BoxState(true, HideMode.TIMED, 42);
+		List<Group> groups = BoxMenu.build(in);
+		Group alerts = group(groups, Box.BONUS);
+		assertEquals("hidden \u00b7 42m left", alerts.state);
+		assertEquals(Arrays.asList("Show Activity Alerts"), labels(alerts.items));
+		assertEquals(Act.SHOW, alerts.items.get(0).act);
+		// The other box is untouched.
+		assertEquals(Arrays.asList("Hide for 1 hour", "Hide until next login", "Hide until I leave this area"), labels(group(groups, Box.XP).items));
+	}
 
-		Group both = group(groups, Box.BOTH);
+	@Test
+	public void testBothHidesOrShowsTheTwoBoxes()
+	{
+		Input in = new Input();
+		in.xp = BoxState.shown();
+		in.bonus = BoxState.shown();
+		Group both = group(BoxMenu.build(in), Box.BOTH);
+		assertEquals("Both", both.title);
 		assertNull(both.state);
-		for (Item i : both.items)
-		{
-			assertNotEquals(Act.SHOW, i.act);
-		}
-	}
+		assertEquals(Arrays.asList("Hide for 1 hour", "Hide until next login", "Hide until I leave this area"), labels(both.items));
+		assertEquals(Act.HIDE_AREA, both.items.get(2).act);
 
-	@Test
-	public void testBonusBoxHiddenLogin()
-	{
-		Input in = new Input();
-		in.bonus = new BoxState(true, HideMode.LOGIN, 0);
-		in.snoozed = 1;
-		List<Group> groups = BoxMenu.build(in);
-		assertEquals(1, groups.size());
-		Group b = groups.get(0);
-		assertEquals(Box.BONUS, b.box);
-		assertEquals("hidden until next login, 1 snoozed", b.state);
-		assertEquals(Act.SHOW, b.items.get(0).act);
-		assertEquals("Show box now", b.items.get(0).label);
-		assertEquals(Act.UNSNOOZE_ALL, b.items.get(1).act);
-		for (Item i : b.items)
-		{
-			assertFalse(i.label.startsWith("Hide box"));
-		}
-	}
-
-	@Test
-	public void testBothOneHidden()
-	{
-		Input in = new Input();
 		in.xp = new BoxState(true, HideMode.TIMED, 5);
-		in.bonus = BoxState.shown();
-		List<Group> groups = BoxMenu.build(in);
-		assertEquals(3, groups.size());
-		Group both = group(groups, Box.BOTH);
+		both = group(BoxMenu.build(in), Box.BOTH);
 		assertEquals("one hidden", both.state);
-		assertEquals("Show both now", both.items.get(0).label);
-		assertTrue(labels(both.items).contains("Hide both for 1h"));
-		assertEquals("Turn off both", both.items.get(both.items.size() - 1).label);
-	}
+		assertEquals(Arrays.asList("Show both", "Hide for 1 hour", "Hide until next login", "Hide until I leave this area"), labels(both.items));
 
-	@Test
-	public void testBothBothHidden()
-	{
-		Input in = new Input();
-		in.xp = new BoxState(true, HideMode.AREA, 0);
-		in.bonus = new BoxState(true, HideMode.LOGIN, 0);
-		List<Group> groups = BoxMenu.build(in);
-		assertEquals(3, groups.size());
-		Group both = group(groups, Box.BOTH);
+		in.bonus = new BoxState(true, HideMode.MANUAL, 0);
+		both = group(BoxMenu.build(in), Box.BOTH);
 		assertEquals("both hidden", both.state);
-		assertEquals(Arrays.asList("Show both now", "Turn off both"), labels(both.items));
+		assertEquals(Arrays.asList("Show both"), labels(both.items));
 	}
 
 	@Test
-	public void testItemBoxesMatchGroups()
+	public void testBothNeedsTwoBoxes()
 	{
 		Input in = new Input();
-		in.xp = new BoxState(true, HideMode.TIMED, 5);
-		in.bonus = new BoxState(true, HideMode.AREA, 0);
+		in.xp = BoxState.shown();
+		for (Group g : BoxMenu.build(in))
+		{
+			assertNotEquals(Box.BOTH, g.box);
+		}
+	}
+
+	@Test
+	public void testManualHideShowsAsHidden()
+	{
+		Input in = new Input();
+		in.xp = new BoxState(true, HideMode.MANUAL, 0);
+		Group xp = group(BoxMenu.build(in), Box.XP);
+		assertEquals("hidden", xp.state);
+		assertEquals(Arrays.asList("Show XP Tracker"), labels(xp.items));
+	}
+
+	@Test
+	public void testEachObjectiveHasItsOwnEntryWithItsNameOnce()
+	{
+		Input in = new Input();
+		in.xp = BoxState.shown();
 		in.bonusesOn = true;
-		in.snoozed = 1;
-		in.open = new ArrayList<>(Arrays.asList(new OpenBonus("a", "Herb run")));
+		in.open = new ArrayList<>(Arrays.asList(
+			new OpenBonus("a", "Herb run", true, true, true),
+			new OpenBonus("b", "Farming contract", true, false, false),
+			new OpenBonus("c", "Raid", false, false, false)));
 		List<Group> groups = BoxMenu.build(in);
-		assertFalse(groups.isEmpty());
+
+		Group herb = named(groups, "Herb run");
+		assertEquals(Box.OBJECTIVE, herb.box);
+		assertEquals(Arrays.asList("Snooze 1 hour", "Skip this time", "Complete", "Dismiss for this task", "Dismiss until logout", "Disable permanently\u2026"), labels(herb.items));
+		assertEquals(Act.SNOOZE_HOUR, herb.items.get(0).act);
+		assertEquals(Act.SKIP, herb.items.get(1).act);
+		for (Item i : herb.items)
+		{
+			assertEquals("every action carries its own objective", "a", i.bonusId);
+		}
+
+		// A one-hour cycle: skipping would be the same as snoozing, so it isn't offered; nothing to complete by hand.
+		assertEquals(Arrays.asList("Snooze 1 hour", "Dismiss for this task", "Dismiss until logout", "Disable permanently\u2026"), labels(named(groups, "Farming contract").items));
+		assertEquals(Arrays.asList("Snooze 1 hour", "Dismiss for this task", "Dismiss until logout", "Disable permanently\u2026"), labels(named(groups, "Raid").items));
+
+		// No item anywhere repeats an objective name.
 		for (Group g : groups)
 		{
 			for (Item i : g.items)
 			{
-				assertEquals(g.box, i.box);
+				assertFalse(i.label, i.label.contains("Herb run") || i.label.contains("Raid") || i.label.contains("Farming contract"));
 			}
 		}
+	}
+
+	@Test
+	public void testMenuStaysShortWithManyObjectives()
+	{
+		Input in = new Input();
+		in.xp = BoxState.shown();
+		in.bonus = BoxState.shown();
+		in.bonusesOn = true;
+		for (int i = 0; i < 6; i++)
+		{
+			in.open.add(new OpenBonus("id" + i, "Objective " + i, true, true, true));
+		}
+		List<Group> groups = BoxMenu.build(in);
+		// Top level: Activity Alerts, XP Tracker, Both, six objectives, Manage. Never one entry per action.
+		assertEquals(3 + 6 + 1, groups.size());
+	}
+
+	@Test
+	public void testObjectivesNeedBonusesOn()
+	{
+		Input in = new Input();
+		in.xp = BoxState.shown();
+		in.open = new ArrayList<>(Arrays.asList(new OpenBonus("a", "Herb run", true, true, true)));
+		for (Group g : BoxMenu.build(in))
+		{
+			assertNotEquals(Box.OBJECTIVE, g.box);
+		}
+	}
+
+	@Test
+	public void testManage()
+	{
+		Input in = new Input();
+		in.bonusesOn = true;
+		Group m = group(BoxMenu.build(in), Box.MANAGE);
+		assertNull(m.state);
+		assertEquals(Arrays.asList("Settings\u2026"), labels(m.items));
+
+		in.snoozed = 2;
+		m = group(BoxMenu.build(in), Box.MANAGE);
+		assertEquals("2 snoozed", m.state);
+		assertEquals(Arrays.asList("Unsnooze all (2)", "Settings\u2026"), labels(m.items));
+		assertEquals(Act.UNSNOOZE_ALL, m.items.get(0).act);
+	}
+
+	@Test
+	public void testFixedEntriesMatchTheOverlay()
+	{
+		assertArrayEquals(new String[]{"Activity Alerts", "XP Tracker", "Both", "Manage"}, BonusOverlay.MENU_GROUPS);
 	}
 
 	@Test

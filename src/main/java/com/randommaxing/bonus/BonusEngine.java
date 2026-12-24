@@ -463,6 +463,20 @@ public class BonusEngine
 				st.setSnoozed(st.getSnoozed() + 1);
 				st.getSnoozedByKind().merge(b.getKind().name(), 1, Integer::sum);
 				break;
+			case SNOOZE_HOUR:
+				if (timed)
+				{
+					TimedActivities.snoozeHour(st, b, now);
+				}
+				else
+				{
+					// Back to the random pool, and no other challenge for at least an hour.
+					st.setLastOfferAt(now + FarmContract.SNOOZE_MS);
+					st.setLastChallengeKind(b.getKind().name());
+				}
+				st.setSnoozed(st.getSnoozed() + 1);
+				st.getSnoozedByKind().merge(b.getKind().name(), 1, Integer::sum);
+				break;
 			case IGNORE_FOR_OBJECTIVE:
 				for (String k : b.keys())
 				{
@@ -471,6 +485,7 @@ public class BonusEngine
 				ignored(st, b);
 				break;
 			case IGNORE_FOR_SESSION:
+			case DISABLE:
 				session.addAll(b.keys());
 				ignored(st, b);
 				break;

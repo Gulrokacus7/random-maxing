@@ -316,6 +316,21 @@ public final class TimedActivities
 		return "Ready soon: " + String.join(", ", parts);
 	}
 
+	/** Snooze for an hour: not offered again before then. Planting times are left alone. */
+	static void snoozeHour(BonusState st, BonusObjective b, long now)
+	{
+		long until = now + FarmContract.SNOOZE_MS;
+		if (b.getKind() == BonusKind.FARM_CONTRACT || b.getKind() == BonusKind.GUILD_PATCHES)
+		{
+			st.getSnoozedUntil().put(b.getKind().name(), until);
+		}
+		for (RunType t : b.runs())
+		{
+			st.getSnoozedUntil().put(t.name(), until);
+			st.getReadyOffered().remove(t.name());
+		}
+	}
+
 	/** Snooze: not offered again for one full growth cycle. Planting times are left alone. */
 	static void snooze(BonusState st, BonusObjective b, long now)
 	{

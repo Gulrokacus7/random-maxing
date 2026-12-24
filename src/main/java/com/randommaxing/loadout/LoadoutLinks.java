@@ -39,6 +39,9 @@ public final class LoadoutLinks
 		return BONUS + k.name();
 	}
 
+	/** The merged contracts + patches box. */
+	public static final String GUILD_BOX = "Farming Guild";
+
 	public static String activity(RunType r)
 	{
 		return ACTIVITY + r.name();
@@ -57,7 +60,7 @@ public final class LoadoutLinks
 			return quest(b.getQuestId());
 		}
 		Skill s = b.getKind() == BonusKind.SKILL_BURST ? skillOf(b.getSkill()) : null;
-		return s == null ? bonus(b.getKind()) : skill(s);
+		return s == null ? bonus(shared(b.getKind())) : skill(s);
 	}
 
 	/** Loadouts for the bonus on show, in their saved order; empty if there is no bonus or nothing fits. */
@@ -74,7 +77,11 @@ public final class LoadoutLinks
 		}
 		if (out.isEmpty())
 		{
-			out = linked(st, Collections.singleton(bonus(b.getKind())));
+			Set<String> keys = new LinkedHashSet<>();
+			keys.add(bonus(shared(b.getKind())));
+			// Loadouts saved before the two Farming Guild boxes were merged.
+			keys.add(bonus(b.getKind()));
+			out = linked(st, keys);
 		}
 		if (out.isEmpty())
 		{
@@ -130,13 +137,19 @@ public final class LoadoutLinks
 		return preferred.isEmpty() ? all : preferred;
 	}
 
-	/** Bonuses a loadout can be for. XP bursts use the skill's loadout instead. */
+	/** Farming Guild contracts and patches share one loadout box. */
+	private static BonusKind shared(BonusKind k)
+	{
+		return k == BonusKind.GUILD_PATCHES ? BonusKind.FARM_CONTRACT : k;
+	}
+
+	/** Bonuses a loadout can be for. XP bursts use the skill's loadout instead; the Guild's two share one. */
 	public static List<BonusKind> offered()
 	{
 		List<BonusKind> out = new ArrayList<>();
 		for (BonusKind k : BonusKind.values())
 		{
-			if (k != BonusKind.SKILL_BURST)
+			if (k != BonusKind.SKILL_BURST && k != BonusKind.GUILD_PATCHES)
 			{
 				out.add(k);
 			}
@@ -155,7 +168,8 @@ public final class LoadoutLinks
 			}
 			if (link.startsWith(BONUS))
 			{
-				return BonusKind.valueOf(link.substring(BONUS.length())).getLabel();
+				BonusKind k = BonusKind.valueOf(link.substring(BONUS.length()));
+				return k == BonusKind.FARM_CONTRACT || k == BonusKind.GUILD_PATCHES ? GUILD_BOX : k.getLabel();
 			}
 			if (link.startsWith(ACTIVITY))
 			{

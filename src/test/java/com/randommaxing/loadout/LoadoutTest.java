@@ -186,7 +186,7 @@ public class LoadoutTest
 	{
 		for (BonusKind k : LoadoutLinks.offered())
 		{
-			assertEquals(k.getLabel(), LoadoutLinks.describe(LoadoutLinks.bonus(k)));
+			assertEquals(k == BonusKind.FARM_CONTRACT ? LoadoutLinks.GUILD_BOX : k.getLabel(), LoadoutLinks.describe(LoadoutLinks.bonus(k)));
 		}
 		assertEquals("Something no longer in the plugin", LoadoutLinks.describe("BONUS:OLD_THING"));
 	}

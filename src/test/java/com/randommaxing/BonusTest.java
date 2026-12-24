@@ -606,6 +606,56 @@ public class BonusTest
 	}
 
 	@Test
+	public void snoozeForAnHourComesBackAfterTheHourEvenWhenTheCycleIsLonger()
+	{
+		BonusSettings s = timed();
+		BonusState st = new BonusState();
+		BonusEngine.onPlant(st, RunType.HERB, "Ranarr seed", 0);
+		assertNotNull(refresh(s, st, 80 * MIN));
+		assertTrue(BonusEngine.act(BonusAction.SNOOZE_HOUR, st, 100 * MIN, OBJ_A, new HashSet<>()));
+		assertNull(st.getCurrent());
+		assertEquals("planting info untouched", Long.valueOf(80 * MIN), st.getReadyAt().get("HERB"));
+		assertNull(refresh(s, st, 159 * MIN));
+		BonusObjective back = refresh(s, st, 160 * MIN);
+		assertNotNull("back after one hour, not one 80 minute cycle", back);
+		assertEquals(BonusKind.HERB_RUN, back.getKind());
+		assertEquals(1, st.getSnoozed());
+		assertEquals(0, st.getIgnored());
+	}
+
+	@Test
+	public void challengeSnoozeForAnHourHoldsEveryChallengeForAtLeastAnHour()
+	{
+		BonusSettings s = challenges(BonusKind.RAID, BonusKind.COMBAT_TASK);
+		s.cooldownMinutes = 20;
+		BonusEngine e = new BonusEngine(new Random(3));
+		BonusState st = new BonusState();
+		long t = 1000 * MIN;
+		roll(e, s, st, t);
+		refresh(s, st, t);
+		BonusEngine.act(BonusAction.SNOOZE_HOUR, st, t + MIN, OBJ_A, new HashSet<>());
+		assertNull(st.getCurrent());
+		assertNull(roll(e, s, st, t + 59 * MIN));
+		assertNotNull(roll(e, s, st, t + 90 * MIN));
+		assertEquals(0, st.getDismissed());
+	}
+
+	@Test
+	public void disableHidesItForThisLoginLikeIgnoreUntilLogout()
+	{
+		BonusSettings s = timed();
+		BonusState st = new BonusState();
+		BonusEngine.onPlant(st, RunType.HERB, "Ranarr seed", 0);
+		assertNotNull(refresh(s, st, 80 * MIN));
+		Set<String> session = new HashSet<>();
+		assertTrue(BonusEngine.act(BonusAction.DISABLE, st, 81 * MIN, OBJ_A, session));
+		assertNull(st.getCurrent());
+		assertTrue(session.contains("HERB"));
+		assertEquals(1, st.getIgnored());
+		assertEquals(0, st.getCompleted());
+	}
+
+	@Test
 	public void challengeSnoozeDoesNotRerollTheSameChallengeStraightAway()
 	{
 		BonusSettings s = challenges(BonusKind.RAID, BonusKind.COMBAT_TASK);

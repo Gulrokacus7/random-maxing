@@ -98,6 +98,9 @@ public class RandomMaxingPlugin extends Plugin
 	private Client client;
 
 	@Inject
+	private net.runelite.client.ui.overlay.tooltip.TooltipManager tooltipManager;
+
+	@Inject
 	private ClientThread clientThread;
 
 	@Inject
@@ -176,6 +179,20 @@ public class RandomMaxingPlugin extends Plugin
 				e.consume();
 				return e;
 			}
+			if (javax.swing.SwingUtilities.isLeftMouseButton(e) && !e.isAltDown())
+			{
+				com.randommaxing.bonus.BonusOverlay.IconHit hit = main == null ? null : main.iconAt(toAwt(e));
+				if (hit == null && ownBonusOverlay != null)
+				{
+					hit = ownBonusOverlay.iconAt(toAwt(e));
+				}
+				if (hit != null)
+				{
+					quickAction(hit, e.getPoint());
+					e.consume();
+					return e;
+				}
+			}
 			com.randommaxing.bonus.BonusOverlay box = glowingBox;
 			if (javax.swing.SwingUtilities.isLeftMouseButton(e) && !e.isAltDown() && box != null
 				&& box.getBounds() != null && box.getBounds().contains(e.getPoint()))
@@ -252,6 +269,15 @@ public class RandomMaxingPlugin extends Plugin
 		ownBonusOverlay = new com.randommaxing.bonus.BonusOverlay(this::ownBonusBoxView, "RandomMaxingBonusBox",
 			com.randommaxing.bonus.BonusOverlay.OWN_TARGET);
 		overlayManager.add(ownBonusOverlay);
+		for (com.randommaxing.bonus.BonusOverlay o : new com.randommaxing.bonus.BonusOverlay[]{bonusOverlay, ownBonusOverlay})
+		{
+			o.setMouse(() ->
+			{
+				net.runelite.api.Point m = client.getMouseCanvasPosition();
+				return m == null || m.getX() < 0 ? null : new java.awt.Point(m.getX(), m.getY());
+			});
+			o.setTooltip(text -> tooltipManager.add(new net.runelite.client.ui.overlay.tooltip.Tooltip(text)));
+		}
 		flashOverlay = new com.randommaxing.alerts.ActivityFlashOverlay(client);
 		overlayManager.add(flashOverlay);
 		mouseManager.registerMouseListener(bonusBoxClick);
@@ -499,15 +525,18 @@ public class RandomMaxingPlugin extends Plugin
 	}
 
 	/**
-	 * Shift+right-click on a box: "XP Tracker", "Bonus objectives" and "Both", each opening a submenu of the
-	 * choices that make sense right now (see BoxMenu), with the target's state beside it ("hidden 12m").
-	 * Both boxes list all three, so a hidden box can be shown again from the other one.
+	 * Shift+right-click on a box: "Activity Alerts", "XP Tracker" and "Manage" (fixed entries), plus one entry
+	 * per bonus objective on show, each a one-level submenu (see BoxMenu). Both boxes list all of them, so a
+	 * hidden box can be shown again from the other one.
 	 */
 	@Subscribe
 	public void onMenuOpened(net.runelite.api.events.MenuOpened e)
 	{
 		net.runelite.api.Menu menu = client.getMenu();
 		List<com.randommaxing.bonus.BoxMenu.Group> groups = null;
+		boolean objectivesAdded = false;
+		java.util.Map<net.runelite.api.MenuEntry, Integer> fixed = new java.util.IdentityHashMap<>();
+		java.util.Set<net.runelite.api.MenuEntry> objectives = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 		for (net.runelite.api.MenuEntry m : menu.getMenuEntries())
 		{
 			if (m.getType() != net.runelite.api.MenuAction.RUNELITE_OVERLAY || m.getTarget() == null)
@@ -526,7 +555,7 @@ public class RandomMaxingPlugin extends Plugin
 			com.randommaxing.bonus.BoxMenu.Group g = null;
 			for (com.randommaxing.bonus.BoxMenu.Group x : groups)
 			{
-				if (x.title.equals(m.getOption()))
+				if (x.box != com.randommaxing.bonus.BoxMenu.Box.OBJECTIVE && x.title.equals(m.getOption()))
 				{
 					g = x;
 				}
@@ -536,16 +565,145 @@ public class RandomMaxingPlugin extends Plugin
 				menu.removeMenuEntry(m);
 				continue;
 			}
-			m.setTarget(g.state == null ? "" : net.runelite.client.util.ColorUtil.wrapWithColorTag("(" + g.state + ")",
-				net.runelite.client.ui.JagexColors.MENU_TARGET));
-			net.runelite.api.Menu sub = m.createSubMenu();
-			// Menus list their last entry first, so add bottom-up. One level only: the game asserts (and the
-			// client crashes) when it draws a submenu inside a submenu, so never call createSubMenu on these.
-			for (int i = g.items.size() - 1; i >= 0; i--)
+			fillSubmenu(m, g, true);
+			fixed.put(m, java.util.Arrays.asList(com.randommaxing.bonus.BoxMenu.FIXED).indexOf(g.title));
+			if (!objectivesAdded)
 			{
-				com.randommaxing.bonus.BoxMenu.Item item = g.items.get(i);
-				subEntry(sub, item.label, () -> boxMenuClick(item));
+				// One entry per objective, added once even when two boxes are on screen.
+				objectivesAdded = true;
+				for (com.randommaxing.bonus.BoxMenu.Group x : groups)
+				{
+					if (x.box == com.randommaxing.bonus.BoxMenu.Box.OBJECTIVE)
+					{
+						net.runelite.api.MenuEntry entry = menu.createMenuEntry(-1)
+							.setOption(x.title)
+							.setTarget("")
+							.setType(net.runelite.api.MenuAction.RUNELITE);
+						fillSubmenu(entry, x, false);
+						objectives.add(entry);
+					}
+				}
 			}
+		}
+		if (fixed.isEmpty())
+		{
+			return;
+		}
+		// Ours go to the top, marked with a star: Activity Alerts, XP Tracker, Manage, then the objectives, then the
+		// game's own entries. The top of the list is the end of the array. (Entries only exist while this menu is open,
+		// so the game's left-click action isn't affected.)
+		List<net.runelite.api.MenuEntry> rest = new ArrayList<>();
+		List<net.runelite.api.MenuEntry> mine = new ArrayList<>();
+		List<net.runelite.api.MenuEntry> top = new ArrayList<>();
+		for (net.runelite.api.MenuEntry m : menu.getMenuEntries())
+		{
+			if (fixed.containsKey(m))
+			{
+				top.add(m);
+			}
+			else if (objectives.contains(m))
+			{
+				mine.add(m);
+			}
+			else
+			{
+				rest.add(m);
+			}
+		}
+		top.sort((a, b) -> Integer.compare(fixed.get(b), fixed.get(a)));
+		rest.addAll(mine);
+		rest.addAll(top);
+		menu.setMenuEntries(rest.toArray(new net.runelite.api.MenuEntry[0]));
+	}
+
+	private static java.awt.Point toAwt(java.awt.event.MouseEvent e)
+	{
+		return e.getPoint();
+	}
+
+	/** A click on one of the hover icons: clock = snooze an hour, check = complete, "..." = every action in a popup. */
+	private void quickAction(com.randommaxing.bonus.BonusOverlay.IconHit hit, java.awt.Point at)
+	{
+		clientThread.invoke(() ->
+		{
+			switch (hit.quick)
+			{
+				case SNOOZE:
+					requestBonusAction(com.randommaxing.bonus.BonusAction.SNOOZE_HOUR, hit.id);
+					break;
+				case COMPLETE:
+					for (com.randommaxing.bonus.BonusObjective b : shownBonuses())
+					{
+						if (hit.id.equals(b.getId()))
+						{
+							for (com.randommaxing.bonus.RunType part : new ArrayList<>(b.runs()))
+							{
+								requestRunDone(b.getId(), part);
+							}
+						}
+					}
+					break;
+				default:
+					com.randommaxing.bonus.BoxMenu.Group g = null;
+					for (com.randommaxing.bonus.BoxMenu.Group x : com.randommaxing.bonus.BoxMenu.build(boxMenuInput()))
+					{
+						if (x.box == com.randommaxing.bonus.BoxMenu.Box.OBJECTIVE && !x.items.isEmpty() && hit.id.equals(x.items.get(0).bonusId))
+						{
+							g = x;
+						}
+					}
+					if (g != null)
+					{
+						final com.randommaxing.bonus.BoxMenu.Group group = g;
+						javax.swing.SwingUtilities.invokeLater(() ->
+						{
+							javax.swing.JPopupMenu popup = new javax.swing.JPopupMenu();
+							for (com.randommaxing.bonus.BoxMenu.Item item : group.items)
+							{
+								javax.swing.JMenuItem mi = new javax.swing.JMenuItem(item.label);
+								mi.addActionListener(ev -> clientThread.invoke(() -> boxMenuClick(group.box, item)));
+								popup.add(mi);
+							}
+							popup.show(client.getCanvas(), at.x, at.y);
+						});
+					}
+					break;
+			}
+		});
+	}
+
+	/** Tells the box which bonuses its hover icons act on, and which of them can be completed by hand. */
+	private void quickIds(List<com.randommaxing.bonus.BonusObjective> open, com.randommaxing.bonus.BonusOverlay.View v)
+	{
+		List<String> ids = new ArrayList<>();
+		java.util.Set<String> completable = new java.util.HashSet<>();
+		for (com.randommaxing.bonus.BonusObjective b : open)
+		{
+			ids.add(b.getId());
+			if (!b.runs().isEmpty() && !b.isLearning())
+			{
+				completable.add(b.getId());
+			}
+		}
+		v.ids = ids;
+		v.completable = completable;
+	}
+
+	private void fillSubmenu(net.runelite.api.MenuEntry entry, com.randommaxing.bonus.BoxMenu.Group g, boolean star)
+	{
+		if (star)
+		{
+			entry.setOption(net.runelite.client.util.ColorUtil.wrapWithColorTag("* ", java.awt.Color.YELLOW) + g.title);
+		}
+		entry.setTarget(g.state == null ? "" : net.runelite.client.util.ColorUtil.wrapWithColorTag("(" + g.state + ")",
+			net.runelite.client.ui.JagexColors.MENU_TARGET));
+		net.runelite.api.Menu sub = entry.createSubMenu();
+		// Menus list their last entry first, so add bottom-up. One level only: the game asserts (and the
+		// client crashes) when it draws a submenu inside a submenu, so never call createSubMenu on these.
+		for (int i = g.items.size() - 1; i >= 0; i--)
+		{
+			com.randommaxing.bonus.BoxMenu.Item item = g.items.get(i);
+			subEntry(sub, item.label, () -> boxMenuClick(g.box, item));
 		}
 	}
 
@@ -555,61 +713,86 @@ public class RandomMaxingPlugin extends Plugin
 		long now = System.currentTimeMillis();
 		com.randommaxing.bonus.BoxMenu.Input in = new com.randommaxing.bonus.BoxMenu.Input();
 		in.xp = config.bonusOverlay() ? mainHidden.state(now) : com.randommaxing.bonus.BoxMenu.BoxState.off();
-		in.bonus = config.bonusBox() == com.randommaxing.bonus.BonusBoxMode.SEPARATE ? bonusHidden.state(now)
-			: com.randommaxing.bonus.BoxMenu.BoxState.off();
+		in.bonus = bonusBoxExists() ? bonusHidden.state(now) : com.randommaxing.bonus.BoxMenu.BoxState.off();
 		in.bonusesOn = bonusActive();
 		for (com.randommaxing.bonus.BonusObjective b : shownBonuses())
 		{
-			in.open.add(new com.randommaxing.bonus.BoxMenu.OpenBonus(b.getId(), shortName(b)));
+			boolean timed = b.getCategory() == com.randommaxing.bonus.BonusCategory.TIMED;
+			boolean farmContract = b.getKind() == com.randommaxing.bonus.BonusKind.FARM_CONTRACT || b.getKind() == com.randommaxing.bonus.BonusKind.GUILD_PATCHES;
+			in.open.add(new com.randommaxing.bonus.BoxMenu.OpenBonus(b.getId(), shortName(b), timed, timed && !farmContract,
+				!b.runs().isEmpty() && !b.isLearning()));
 		}
 		in.snoozed = in.bonusesOn ? com.randommaxing.bonus.BonusEngine.activeSnoozes(bonusCtl.getState(), now) : 0;
-		in.hideMinutes = com.randommaxing.bonus.BonusOverlay.HIDE_MINUTES;
 		return in;
 	}
 
-	/** A choice from the box menu (on the client thread). */
-	private void boxMenuClick(com.randommaxing.bonus.BoxMenu.Item item)
+	/** The bonus part has somewhere to show: its own box, or a section of the progress box. */
+	private boolean bonusBoxExists()
 	{
-		com.randommaxing.bonus.BoxMenu.Box box = item.box;
-		List<Hidden> boxes = box == com.randommaxing.bonus.BoxMenu.Box.XP ? java.util.Collections.singletonList(mainHidden)
-			: box == com.randommaxing.bonus.BoxMenu.Box.BONUS ? java.util.Collections.singletonList(bonusHidden)
-			: java.util.Arrays.asList(mainHidden, bonusHidden);
+		com.randommaxing.bonus.BonusBoxMode mode = config.bonusBox();
+		return mode == com.randommaxing.bonus.BonusBoxMode.SEPARATE
+			|| (mode == com.randommaxing.bonus.BonusBoxMode.TOGETHER && config.bonusOverlay());
+	}
+
+	/** A choice from the box menu (on the client thread). */
+	private void boxMenuClick(com.randommaxing.bonus.BoxMenu.Box box, com.randommaxing.bonus.BoxMenu.Item item)
+	{
+		List<Hidden> targets = box == com.randommaxing.bonus.BoxMenu.Box.XP ? java.util.Collections.singletonList(mainHidden)
+			: box == com.randommaxing.bonus.BoxMenu.Box.BOTH ? java.util.Arrays.asList(mainHidden, bonusHidden)
+			: java.util.Collections.singletonList(bonusHidden);
 		switch (item.act)
 		{
 			case SHOW:
-				boxes.forEach(Hidden::clear);
+				targets.forEach(Hidden::clear);
 				break;
 			case HIDE_FOR:
-				boxes.forEach(h -> h.until = System.currentTimeMillis() + item.minutes * 60_000L);
+				targets.forEach(h ->
+				{
+					h.clear();
+					h.until = System.currentTimeMillis() + com.randommaxing.bonus.BoxMenu.HIDE_MINUTES * 60_000L;
+				});
 				break;
 			case HIDE_AREA:
 				String here = areaKey();
-				boxes.forEach(h -> h.area = here);
-				break;
-			case HIDE_LOGIN:
-				boxes.forEach(h -> h.untilLogin = true);
-				break;
-			case TURN_OFF:
-				if (box != com.randommaxing.bonus.BoxMenu.Box.BONUS)
+				targets.forEach(h ->
 				{
-					configManager.setConfiguration(RandomMaxingConfig.GROUP, "bonusOverlay", false);
-				}
-				if (box != com.randommaxing.bonus.BoxMenu.Box.XP)
-				{
-					configManager.setConfiguration(RandomMaxingConfig.GROUP, "bonusBox", com.randommaxing.bonus.BonusBoxMode.OFF);
-				}
-				chat(box == com.randommaxing.bonus.BoxMenu.Box.XP ? "XP box turned off. Turn it back on with \"Progress box\" in the Settings tab."
-					: box == com.randommaxing.bonus.BoxMenu.Box.BONUS ? "Bonus box turned off. Turn it back on with \"Bonus shows\" in the Settings tab."
-					: "Both boxes turned off. Turn them back on with \"Progress box\" and \"Bonus shows\" in the Settings tab.");
+					h.clear();
+					h.area = here;
+				});
 				break;
-			case SNOOZE:
+			case HIDE:
+				targets.forEach(h ->
+				{
+					h.clear();
+					h.manual = true;
+				});
+				break;
+			case SNOOZE_HOUR:
+				requestBonusAction(com.randommaxing.bonus.BonusAction.SNOOZE_HOUR, item.bonusId);
+				break;
+			case SKIP:
 				requestBonusAction(com.randommaxing.bonus.BonusAction.SNOOZE, item.bonusId);
 				break;
-			case IGNORE_SESSION:
+			case DISMISS_TASK:
+				requestBonusAction(com.randommaxing.bonus.BonusAction.IGNORE_FOR_OBJECTIVE, item.bonusId);
+				break;
+			case DISMISS_SESSION:
 				requestBonusAction(com.randommaxing.bonus.BonusAction.IGNORE_FOR_SESSION, item.bonusId);
 				break;
-			case IGNORE_OBJECTIVE:
-				requestBonusAction(com.randommaxing.bonus.BonusAction.IGNORE_FOR_OBJECTIVE, item.bonusId);
+			case DISABLE:
+				requestDisable(item.bonusId);
+				break;
+			case COMPLETE:
+				for (com.randommaxing.bonus.BonusObjective b : shownBonuses())
+				{
+					if (item.bonusId != null && item.bonusId.equals(b.getId()))
+					{
+						for (com.randommaxing.bonus.RunType part : new ArrayList<>(b.runs()))
+						{
+							requestRunDone(b.getId(), part);
+						}
+					}
+				}
 				break;
 			case UNSNOOZE_ALL:
 				if (bonusActive())
@@ -619,10 +802,83 @@ public class RandomMaxingPlugin extends Plugin
 					refreshBonus();
 				}
 				break;
+			case OPEN_SETTINGS:
+				javax.swing.SwingUtilities.invokeLater(() ->
+				{
+					if (navButton != null && panel != null)
+					{
+						panel.showSettings();
+						clientToolbar.openPanel(navButton);
+					}
+				});
+				break;
 			default:
 				break;
 		}
 		panelDirty = true;
+	}
+
+	/**
+	 * "Disable permanently": asks first, then dismisses the objective for this login and switches its kind off in
+	 * Settings (Bonus objectives), where one tick turns it back on. A herb + birdhouse run switches both off.
+	 */
+	private void requestDisable(String id)
+	{
+		com.randommaxing.bonus.BonusObjective found = null;
+		for (com.randommaxing.bonus.BonusObjective b : shownBonuses())
+		{
+			if (id != null && id.equals(b.getId()))
+			{
+				found = b;
+			}
+		}
+		if (found == null)
+		{
+			return;
+		}
+		final String name = shortName(found);
+		javax.swing.SwingUtilities.invokeLater(() ->
+		{
+			boolean yes = javax.swing.JOptionPane.showConfirmDialog(null,
+				"Stop " + name + " from coming up as a bonus objective?\n\nYou can turn it back on any time in the Settings tab, under Bonus objectives.",
+				"Random Maxing", javax.swing.JOptionPane.YES_NO_OPTION, javax.swing.JOptionPane.QUESTION_MESSAGE) == javax.swing.JOptionPane.YES_OPTION;
+			if (yes)
+			{
+				requestBonusAction(com.randommaxing.bonus.BonusAction.DISABLE, id);
+			}
+		});
+	}
+
+	/** Dismisses the objective for this login and switches its kind off in Settings (a herb + birdhouse run: both). */
+	private void disableObjective(String id)
+	{
+		com.randommaxing.bonus.BonusObjective found = null;
+		for (com.randommaxing.bonus.BonusObjective b : shownBonuses())
+		{
+			if (id.equals(b.getId()))
+			{
+				found = b;
+			}
+		}
+		if (found == null)
+		{
+			return;
+		}
+		com.randommaxing.bonus.BonusKind kind = found.getKind();
+		String name = shortName(found);
+		com.randommaxing.bonus.BonusEngine.act(com.randommaxing.bonus.BonusAction.DISABLE, id, bonusCtl.getState(), System.currentTimeMillis(),
+			mainKey(), bonusCtl.getSessionIgnored());
+		List<com.randommaxing.bonus.BonusKind> kinds = kind == com.randommaxing.bonus.BonusKind.FARM_AND_BIRDHOUSE
+			? java.util.Arrays.asList(com.randommaxing.bonus.BonusKind.HERB_RUN, com.randommaxing.bonus.BonusKind.BIRDHOUSE_RUN)
+			: java.util.Collections.singletonList(kind);
+		for (com.randommaxing.bonus.BonusKind k : kinds)
+		{
+			configManager.setConfiguration(RandomMaxingConfig.GROUP, k.getConfigKey(), false);
+		}
+		bonusCtl.save();
+		chat(name + " turned off. Turn it back on in the Settings tab, under Bonus objectives.");
+		refreshBonus();
+		pushPanel();
 	}
 
 	private static void subEntry(net.runelite.api.Menu sub, String option, Runnable click)
@@ -2348,30 +2604,25 @@ public class RandomMaxingPlugin extends Plugin
 		}
 	}
 
-	/** A box hidden by its right-click menu: until you leave this area, until you log out, or for a while. */
+	/** A box hidden by its right-click menu: for an hour, or until you show it again (a login also shows it). */
 	private static final class Hidden
 	{
+		private boolean manual;
 		private String area;
-		private boolean untilLogin;
 		private long until;
 
 		boolean now()
 		{
-			return untilLogin || area != null || System.currentTimeMillis() < until;
+			return manual || area != null || System.currentTimeMillis() < until;
 		}
 
 		void login()
 		{
-			untilLogin = false;
+			manual = false;
 			area = null;
 		}
 
-		void clear()
-		{
-			login();
-			until = 0;
-		}
-
+		/** Called every tick: leaving the area it was hidden in shows it again. */
 		void moved(String here)
 		{
 			if (area != null && !area.equals(here))
@@ -2380,10 +2631,16 @@ public class RandomMaxingPlugin extends Plugin
 			}
 		}
 
-		/** For the box menu and the Home tab: how the box is hidden (the longest-lasting reason). */
+		void clear()
+		{
+			login();
+			until = 0;
+		}
+
+		/** For the box menu and the Home tab: how the box is hidden. */
 		com.randommaxing.bonus.BoxMenu.BoxState state(long now)
 		{
-			com.randommaxing.bonus.BoxMenu.HideMode mode = untilLogin ? com.randommaxing.bonus.BoxMenu.HideMode.LOGIN
+			com.randommaxing.bonus.BoxMenu.HideMode mode = manual ? com.randommaxing.bonus.BoxMenu.HideMode.MANUAL
 				: area != null ? com.randommaxing.bonus.BoxMenu.HideMode.AREA
 				: now < until ? com.randommaxing.bonus.BoxMenu.HideMode.TIMED : com.randommaxing.bonus.BoxMenu.HideMode.NONE;
 			return new com.randommaxing.bonus.BoxMenu.BoxState(true, mode, (until - now + 59_999) / 60_000);
@@ -2402,7 +2659,7 @@ public class RandomMaxingPlugin extends Plugin
 
 	private boolean bonusBoxHidden()
 	{
-		return config.bonusBox() == com.randommaxing.bonus.BonusBoxMode.SEPARATE && bonusHidden.now();
+		return bonusBoxExists() && bonusHidden.now();
 	}
 	/** Last tick you hit or were hit (the box hides in combat). */
 	private int lastCombatTick = -100;
@@ -2427,7 +2684,7 @@ public class RandomMaxingPlugin extends Plugin
 	private com.randommaxing.bonus.BonusOverlay.View bonusBoxView()
 	{
 		com.randommaxing.bonus.BonusOverlay.View v = config.bonusOverlay() && boxesAllowed() && !mainHidden.now()
-			? buildBoxView(config.bonusBox() == com.randommaxing.bonus.BonusBoxMode.TOGETHER) : null;
+			? buildBoxView(config.bonusBox() == com.randommaxing.bonus.BonusBoxMode.TOGETHER && !bonusHidden.now()) : null;
 		if (v != null)
 		{
 			v.alertsOn = config.alertsOn();
@@ -2567,6 +2824,7 @@ public class RandomMaxingPlugin extends Plugin
 				v.more.add(new String[]{b.getTitle(), b.progressText(xp)});
 			}
 		}
+		quickIds(open, v);
 		long now = System.currentTimeMillis();
 		if (now - soonAt >= 1000)
 		{
@@ -2764,6 +3022,11 @@ public class RandomMaxingPlugin extends Plugin
 		{
 			if (!bonusActive() || id == null)
 			{
+				return;
+			}
+			if (action == com.randommaxing.bonus.BonusAction.DISABLE)
+			{
+				disableObjective(id);
 				return;
 			}
 			if (com.randommaxing.bonus.BonusEngine.act(action, id, bonusCtl.getState(), System.currentTimeMillis(), mainKey(),
