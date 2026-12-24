@@ -495,6 +495,7 @@ public class RandomMaxingPlugin extends Plugin
 	public void onGameTick(GameTick tick)
 	{
 		tickAlerts();
+		quiet.setRaid(inRaid());
 		mainHidden.moved(areaKey());
 		bonusHidden.moved(areaKey());
 		if (loginPending)
@@ -2642,7 +2643,8 @@ public class RandomMaxingPlugin extends Plugin
 		/** Called every tick: leaving the area it was hidden in shows it again. */
 		void moved(String here)
 		{
-			if (area != null && !area.equals(here))
+			// Empty = position not known yet, which isn't leaving.
+			if (area != null && !here.isEmpty() && !area.equals(here))
 			{
 				area = null;
 			}
@@ -2678,8 +2680,8 @@ public class RandomMaxingPlugin extends Plugin
 	{
 		return bonusBoxExists() && bonusHidden.now();
 	}
-	/** Last tick you hit or were hit (the box hides in combat). */
-	private int lastCombatTick = -100;
+	/** Keeps the boxes away in combat and raids. */
+	private final QuietTime quiet = new QuietTime();
 	/** The box whose bonus is glowing, or null (read by the mouse listener, off the client thread). */
 	private volatile BonusOverlay glowingBox;
 
@@ -2695,6 +2697,14 @@ public class RandomMaxingPlugin extends Plugin
 			return "instance";
 		}
 		return "region " + client.getLocalPlayer().getWorldLocation().getRegionID();
+	}
+
+	private boolean inRaid()
+	{
+		Player me = client.getLocalPlayer();
+		return me != null && QuietTime.inRaid(client.getVarbitValue(VarbitID.RAIDS_CLIENT_INDUNGEON),
+			client.getVarbitValue(VarbitID.TOB_CLIENT_PARTYSTATUS),
+			client.isInInstancedRegion() ? WorldPoint.fromLocalInstance(client, me.getLocalLocation()).getRegionID() : 0);
 	}
 
 	/** What the in-game progress box shows, or null to hide it. */
@@ -2793,10 +2803,10 @@ public class RandomMaxingPlugin extends Plugin
 		return noteGlow(ownBonusOverlay, v);
 	}
 
-	/** Logged in and not in combat. */
+	/** Logged in, and not in combat or a raid. */
 	private boolean boxesAllowed()
 	{
-		return state != null && !loginPending && client.getTickCount() - lastCombatTick >= 8;
+		return state != null && !loginPending && !quiet.now(client.getTickCount());
 	}
 
 	private BonusOverlay.View noteGlow(BonusOverlay box, BonusOverlay.View v)
@@ -2942,10 +2952,10 @@ public class RandomMaxingPlugin extends Plugin
 		{
 			return;
 		}
-		// You were hit, or you hit what you're fighting.
-		if (e.getActor() == me || (e.getHitsplat().isMine() && e.getActor() == me.getInteracting()))
+		// You were hit, or you hit anything: also a target that just died, or one of several.
+		if (e.getActor() == me || e.getHitsplat().isMine())
 		{
-			lastCombatTick = client.getTickCount();
+			quiet.hit(client.getTickCount());
 		}
 	}
 

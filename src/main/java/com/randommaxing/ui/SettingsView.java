@@ -102,7 +102,7 @@ final class SettingsView extends JPanel
 	private void general(Map<String, Object> s)
 	{
 		JPanel box = section("On the game screen");
-		check(box, s, "bonusOverlay", "Progress box", "Hides in combat. Hold Alt to drag it.");
+		check(box, s, "bonusOverlay", "Progress box", "Hides in combat (and for 10 seconds after) and in raids. Hold Alt to drag it.");
 		pick(box, s, "bonusBox", "Bonus shows", BonusBoxMode.values());
 		pick(box, s, "glowColor", "Glow color", GlowColor.values());
 		pick(box, s, "glowStrength", "Glow", GlowStrength.values());
