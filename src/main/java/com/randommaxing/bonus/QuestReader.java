@@ -1,12 +1,9 @@
 package com.randommaxing.bonus;
 
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
+import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.WorldType;
@@ -46,7 +43,7 @@ public class QuestReader
 		}
 		List<QuestEligibility.Quest> all = new ArrayList<>();
 		boolean onMembersWorld = client.getWorldType().contains(WorldType.MEMBERS);
-		for (net.runelite.api.Quest q : net.runelite.api.Quest.values())
+		for (Quest q : Quest.values())
 		{
 			QuestEligibility.Quest r = requirements.get(q.getId());
 			if (r == null)
@@ -89,7 +86,7 @@ public class QuestReader
 	/** Whether a quest is finished (used to complete a quest bonus). */
 	public boolean isFinished(int questId)
 	{
-		for (net.runelite.api.Quest q : net.runelite.api.Quest.values())
+		for (Quest q : Quest.values())
 		{
 			if (q.getId() == questId)
 			{
@@ -115,7 +112,7 @@ public class QuestReader
 		Map<Integer, QuestEligibility.Quest> map = new HashMap<>();
 		int withSkills = 0;
 		int withPrereqs = 0;
-		for (net.runelite.api.Quest q : net.runelite.api.Quest.values())
+		for (Quest q : Quest.values())
 		{
 			int row = q.getId();
 			QuestEligibility.Quest r = new QuestEligibility.Quest(row, q.getName(), null);

@@ -1,21 +1,26 @@
 package com.randommaxing.ui;
 
+import com.randommaxing.bonus.BonusCategory;
+import com.randommaxing.bonus.BonusKind;
+import com.randommaxing.bonus.BonusState;
+import com.randommaxing.engine.PointsEngine;
 import com.randommaxing.engine.ProgressionService;
 import com.randommaxing.engine.Skills;
+import com.randommaxing.harvest.HarvestLog;
+import com.randommaxing.harvest.Produce;
 import com.randommaxing.model.CompletedObjective;
+import com.randommaxing.model.PointsState;
 import com.randommaxing.model.ProgressionState;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.FlowLayout;
+import com.randommaxing.model.TaskRecord;
+import com.randommaxing.pathway.PathwayId;
+import java.awt.*;
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
+import javax.swing.*;
 import net.runelite.api.Skill;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
@@ -42,29 +47,29 @@ final class StatsView extends JPanel
 	/** Room for a reason beside its points. */
 	private static final int REASON_WIDTH = 165;
 
-	private static final java.time.format.DateTimeFormatter DAY = java.time.format.DateTimeFormatter.ofPattern("MMM d");
+	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("MMM d");
 
 	/** The points score: total, recent days, where it came from and the latest gains. */
 	private void addPoints(PanelSnapshot snap)
 	{
-		com.randommaxing.model.PointsState p = snap.state.getPoints();
+		PointsState p = snap.state.getPoints();
 		long now = System.currentTimeMillis();
 		add(UiKit.sectionHeader("Points"));
 		JPanel card = UiKit.card();
 		card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
 		card.add(UiKit.statRow("Total", UiKit.num(p.getEarned()), UiKit.GOLD));
-		card.add(stat("Today", UiKit.num(com.randommaxing.engine.PointsEngine.lastDays(p, 1, now))));
-		card.add(stat("Last 7 days", UiKit.num(com.randommaxing.engine.PointsEngine.lastDays(p, 7, now))));
+		card.add(stat("Today", UiKit.num(PointsEngine.lastDays(p, 1, now))));
+		card.add(stat("Last 7 days", UiKit.num(PointsEngine.lastDays(p, 7, now))));
 		if (p.getBestDay() != null)
 		{
-			card.add(stat("Best day", UiKit.num(p.getBestDayPoints()) + " (" + java.time.LocalDate.parse(p.getBestDay()).format(DAY) + ")"));
+			card.add(stat("Best day", UiKit.num(p.getBestDayPoints()) + " (" + LocalDate.parse(p.getBestDay()).format(DAY) + ")"));
 		}
 		int next10 = (snap.state.getCurrentStreak() / 10 + 1) * 10;
-		card.add(stat("At a streak of " + next10, "+" + com.randommaxing.engine.PointsEngine.forObjective(next10)));
+		card.add(stat("At a streak of " + next10, "+" + PointsEngine.forObjective(next10)));
 		if (p.getEarned() > 0)
 		{
 			card.add(UiKit.subHeader("From"));
-			for (com.randommaxing.engine.PointsEngine.Source s : com.randommaxing.engine.PointsEngine.Source.values())
+			for (PointsEngine.Source s : PointsEngine.Source.values())
 			{
 				int n = p.getSources().getOrDefault(s.name(), 0);
 				if (n > 0)
@@ -72,19 +77,19 @@ final class StatsView extends JPanel
 					card.add(stat(s.getLabel(), UiKit.num(n)));
 				}
 			}
-			int earlier = com.randommaxing.engine.PointsEngine.earlier(p);
+			int earlier = PointsEngine.earlier(p);
 			if (earlier > 0)
 			{
 				card.add(stat("Earlier", UiKit.num(earlier)));
 			}
 		}
-		List<com.randommaxing.model.PointsState.PointsEntry> log = p.getLog();
+		List<PointsState.PointsEntry> log = p.getLog();
 		if (!log.isEmpty())
 		{
 			card.add(UiKit.subHeader("Latest"));
 			for (int i = log.size() - 1, n = 0; i >= 0 && n < 5; i--, n++)
 			{
-				com.randommaxing.model.PointsState.PointsEntry e = log.get(i);
+				PointsState.PointsEntry e = log.get(i);
 				JPanel row = new JPanel(new BorderLayout(6, 0));
 				row.setOpaque(false);
 				row.setBorder(BorderFactory.createEmptyBorder(3, 0, 3, 0));
@@ -97,20 +102,20 @@ final class StatsView extends JPanel
 				row.add(reason, BorderLayout.CENTER);
 				JLabel amount = UiKit.label("+" + e.getAmount(), FontManager.getRunescapeFont(),
 					new Color(90, 200, 90));
-				amount.setVerticalAlignment(javax.swing.SwingConstants.TOP);
+				amount.setVerticalAlignment(SwingConstants.TOP);
 				row.add(amount, BorderLayout.EAST);
 				card.add(row);
 			}
 		}
-		for (java.awt.Component c : card.getComponents())
+		for (Component c : card.getComponents())
 		{
-			if (c instanceof javax.swing.JComponent)
+			if (c instanceof JComponent)
 			{
-				((javax.swing.JComponent) c).setAlignmentX(0f);
+				((JComponent) c).setAlignmentX(0f);
 			}
 			if (c instanceof JButton)
 			{
-				c.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, c.getPreferredSize().height));
+				c.setMaximumSize(new Dimension(Integer.MAX_VALUE, c.getPreferredSize().height));
 			}
 		}
 		UiKit.stretch(card);
@@ -203,13 +208,13 @@ final class StatsView extends JPanel
 
 	static String systemName(String key)
 	{
-		com.randommaxing.pathway.PathwayId id = com.randommaxing.pathway.PathwayId.fromId(key);
+		PathwayId id = PathwayId.fromId(key);
 		return id == null ? "Random Roll" : id.getDisplayName();
 	}
 
 	private static String shortSystem(String pathway)
 	{
-		com.randommaxing.pathway.PathwayId id = com.randommaxing.pathway.PathwayId.fromId(pathway);
+		PathwayId id = PathwayId.fromId(pathway);
 		if (id == null)
 		{
 			return "Roll";
@@ -232,7 +237,7 @@ final class StatsView extends JPanel
 		{
 			sb.append(" \u00B7 took ").append(UiKit.duration(c.getActiveMillis()));
 		}
-		for (com.randommaxing.model.TaskRecord t : c.getTasks())
+		for (TaskRecord t : c.getTasks())
 		{
 			String name;
 			try
@@ -250,19 +255,19 @@ final class StatsView extends JPanel
 	}
 
 	/** Bonus objectives: totals, then per kind (timed activities and random challenges apart). */
-	private void addHarvest(com.randommaxing.harvest.HarvestLog h)
+	private void addHarvest(HarvestLog h)
 	{
 		add(UiKit.sectionHeader("Harvested"));
 		JPanel card = UiKit.card();
 		card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
 		card.add(h.getSince() == 0 ? stat("Nothing yet", "")
 			: stat("Counting since", new SimpleDateFormat("MMM d, yyyy").format(new Date(h.getSince()))));
-		for (com.randommaxing.harvest.Produce.Group g : com.randommaxing.harvest.Produce.Group.values())
+		for (Produce.Group g : Produce.Group.values())
 		{
 			if (h.of(g) > 0)
 			{
 				card.add(UiKit.subHeader(g.label + ": " + UiKit.num(h.of(g))));
-				java.util.Arrays.stream(com.randommaxing.harvest.Produce.values()).filter(p -> p.group == g && h.of(p) > 0)
+				Arrays.stream(Produce.values()).filter(p -> p.group == g && h.of(p) > 0)
 					.sorted((a, b) -> Integer.compare(h.of(b), h.of(a))).forEach(p -> card.add(stat(p.label, UiKit.num(h.of(p)))));
 			}
 		}
@@ -276,7 +281,7 @@ final class StatsView extends JPanel
 		add(card);
 	}
 
-	private void addBonusStats(com.randommaxing.bonus.BonusState b)
+	private void addBonusStats(BonusState b)
 	{
 		add(UiKit.sectionHeader("Bonus objectives"));
 		JPanel card = UiKit.card();
@@ -288,10 +293,10 @@ final class StatsView extends JPanel
 		{
 			card.add(stat("Dismissed (older versions)", String.valueOf(b.getDismissed())));
 		}
-		for (com.randommaxing.bonus.BonusCategory c : com.randommaxing.bonus.BonusCategory.values())
+		for (BonusCategory c : BonusCategory.values())
 		{
 			boolean header = false;
-			for (com.randommaxing.bonus.BonusKind k : com.randommaxing.bonus.BonusKind.values())
+			for (BonusKind k : BonusKind.values())
 			{
 				if (k.getCategory() != c)
 				{
@@ -306,7 +311,7 @@ final class StatsView extends JPanel
 				}
 				if (!header)
 				{
-					card.add(UiKit.subHeader(c == com.randommaxing.bonus.BonusCategory.TIMED ? "Timed activities" : "Random challenges"));
+					card.add(UiKit.subHeader(c == BonusCategory.TIMED ? "Timed activities" : "Random challenges"));
 					header = true;
 				}
 				String extra = (snoozed > 0 ? " \u00b7 " + snoozed + " snoozed" : "") + (ignored > 0 ? " \u00b7 " + ignored + " ignored" : "");

@@ -1,11 +1,6 @@
 package com.randommaxing.clog;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.EnumSet;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 /** Which Collection Log objectives may be generated, and from where. */
 public final class LogSettings
@@ -17,7 +12,7 @@ public final class LogSettings
 	public boolean skilling = true;
 	/** Lower-case page names never used for objectives. */
 	public Set<String> excludedPages = new HashSet<>();
-	public List<Integer> multiCounts = new ArrayList<>(java.util.Arrays.asList(3, 5));
+	public List<Integer> multiCounts = new ArrayList<>(Arrays.asList(3, 5));
 	/** "Complete a collection" only for synced pages missing at most this many items. */
 	public int completePageMaxMissing = 3;
 

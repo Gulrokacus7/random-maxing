@@ -1,12 +1,6 @@
 package com.randommaxing.clog;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Turns game events into Collection Log records. Pure logic (no RuneLite calls) so every rule is
@@ -218,7 +212,7 @@ public final class LogTracker
 	 * recorded (as an existing entry if it wasn't known) and the page counts as known. Returns how many
 	 * items were added. Page names starting with the flag's name also match (special characters).
 	 */
-	public static int applyCompletedPages(LogState state, LogStructure structure, java.util.Set<String> completed, long now)
+	public static int applyCompletedPages(LogState state, LogStructure structure, Set<String> completed, long now)
 	{
 		int added = 0;
 		state.setFlagsRead(true);

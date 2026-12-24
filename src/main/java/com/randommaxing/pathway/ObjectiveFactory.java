@@ -1,6 +1,7 @@
 package com.randommaxing.pathway;
 
 import com.randommaxing.engine.Skills;
+import com.randommaxing.engine.XpScaling;
 import com.randommaxing.model.Objective;
 import com.randommaxing.model.ObjectiveTask;
 import java.util.ArrayList;
@@ -16,12 +17,12 @@ import net.runelite.api.Skill;
 public class ObjectiveFactory
 {
 	private final Random rng;
-	private final com.randommaxing.engine.XpScaling scaling;
+	private final XpScaling scaling;
 
 	public ObjectiveFactory(Random rng)
 	{
 		this.rng = rng;
-		this.scaling = new com.randommaxing.engine.XpScaling(rng);
+		this.scaling = new XpScaling(rng);
 	}
 
 	public Objective build(Selection sel, PathwaySettings s, Map<Skill, Integer> xp, long now)
@@ -49,7 +50,7 @@ public class ObjectiveFactory
 			// the post-99 table sizes it by virtual level.
 			long amount = kind == ObjectiveKind.FIXED_XP ? scaleXp(s.fixedXp, size)
 				: s.levelScaling ? scaling.target(start, size) : scaleXp(randomBetween(s.minXp, s.maxXp), size);
-			amount = com.randommaxing.engine.XpScaling.capped(start, (int) Math.min(Integer.MAX_VALUE, amount));
+			amount = XpScaling.capped(start, (int) Math.min(Integer.MAX_VALUE, amount));
 			return new ObjectiveTask(skill, start, (int) Math.min(Skills.XP_CAP, start + amount), 0);
 		}
 		if (sel.oneLevel)

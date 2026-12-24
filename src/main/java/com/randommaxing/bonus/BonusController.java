@@ -2,11 +2,7 @@ package com.randommaxing.bonus;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.Item;
@@ -40,7 +36,7 @@ public class BonusController
 	 * "Ignore until logout": run or challenge keys hidden for this login session. Kept in memory only and
 	 * never saved, so a logout, a plugin restart, a client restart or a crash all clear it.
 	 */
-	private final java.util.Set<String> sessionIgnored = new java.util.HashSet<>();
+	private final Set<String> sessionIgnored = new HashSet<>();
 
 	private static final class Pending
 	{
@@ -70,7 +66,7 @@ public class BonusController
 	}
 
 	/** Bonuses you've been told about this login, so each is announced once. */
-	private final java.util.Set<String> announced = new java.util.HashSet<>();
+	private final Set<String> announced = new HashSet<>();
 
 	/** The open bonuses you haven't been told about yet; they count as announced from now on. */
 	public List<BonusObjective> newlyOpen()
@@ -89,7 +85,7 @@ public class BonusController
 		return out;
 	}
 
-	public java.util.Set<String> getSessionIgnored()
+	public Set<String> getSessionIgnored()
 	{
 		return sessionIgnored;
 	}

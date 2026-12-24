@@ -1,13 +1,6 @@
 package com.randommaxing.clog;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Collection Log pages and pets you fill by training each skill, following the OSRS Wiki's
@@ -89,7 +82,7 @@ public final class SkillCollections
 		}
 
 		/** Missing items, leaving out {@code skip} (e.g. pets). */
-		public List<Integer> missing(LogState state, java.util.Set<Integer> skip)
+		public List<Integer> missing(LogState state, Set<Integer> skip)
 		{
 			List<Integer> out = new ArrayList<>();
 			for (int id : items)
@@ -111,9 +104,9 @@ public final class SkillCollections
 		"Evil chicken head", "Evil chicken wings", "Evil chicken legs", "Evil chicken feet", // bird nests
 		"Golden tench"); // Aerial Fishing, about 1 in 20,000
 
-	public static java.util.Set<Integer> rare(LogStructure structure)
+	public static Set<Integer> rare(LogStructure structure)
 	{
-		java.util.Set<Integer> out = new java.util.HashSet<>();
+		Set<Integer> out = new HashSet<>();
 		for (String n : RARE)
 		{
 			out.addAll(structure.idsNamed(n));
@@ -122,9 +115,9 @@ public final class SkillCollections
 	}
 
 	/** Items a skill's log doesn't require: pets and rare items, unless each is turned on. */
-	public static java.util.Set<Integer> optional(LogStructure structure, boolean petsRequired, boolean rareRequired)
+	public static Set<Integer> optional(LogStructure structure, boolean petsRequired, boolean rareRequired)
 	{
-		java.util.Set<Integer> out = new java.util.HashSet<>();
+		Set<Integer> out = new HashSet<>();
 		if (!petsRequired)
 		{
 			out.addAll(pets(structure));
@@ -140,9 +133,9 @@ public final class SkillCollections
 	 * Optional items with your right-click choices applied on top: ones you made optional are added and
 	 * ones you made required are taken out.
 	 */
-	public static java.util.Set<Integer> optional(LogStructure structure, LogState state, boolean petsRequired, boolean rareRequired)
+	public static Set<Integer> optional(LogStructure structure, LogState state, boolean petsRequired, boolean rareRequired)
 	{
-		java.util.Set<Integer> out = optional(structure, petsRequired, rareRequired);
+		Set<Integer> out = optional(structure, petsRequired, rareRequired);
 		out.addAll(state.getMarkedOptional());
 		out.removeAll(state.getMarkedRequired());
 		return out;
@@ -169,10 +162,10 @@ public final class SkillCollections
 	}
 
 	/** Every pet item (the "All Pets" page); empty if the page isn't known. */
-	public static java.util.Set<Integer> pets(LogStructure structure)
+	public static Set<Integer> pets(LogStructure structure)
 	{
 		LogPage p = structure.page("All Pets");
-		return p == null ? Collections.emptySet() : new java.util.HashSet<>(p.getItems());
+		return p == null ? Collections.emptySet() : new HashSet<>(p.getItems());
 	}
 
 	/** Collections for a skill (by Skill enum name); empty for skills with none (combat skills, Crafting, Slayer). */
@@ -190,7 +183,7 @@ public final class SkillCollections
 			}
 		}
 		// Single items, grouped under the page they're logged on (e.g. "Skilling Pets", "Miscellaneous").
-		Map<String, List<Integer>> byPage = new java.util.LinkedHashMap<>();
+		Map<String, List<Integer>> byPage = new LinkedHashMap<>();
 		Map<String, Boolean> pageSynced = new HashMap<>();
 		for (String name : PETS.getOrDefault(skill, Collections.emptyList()))
 		{

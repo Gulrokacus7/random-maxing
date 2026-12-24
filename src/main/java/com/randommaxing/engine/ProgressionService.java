@@ -1,10 +1,6 @@
 package com.randommaxing.engine;
 
-import com.randommaxing.model.CompletedObjective;
-import com.randommaxing.model.Objective;
-import com.randommaxing.model.ObjectiveTask;
-import com.randommaxing.model.ProgressionState;
-import com.randommaxing.model.TaskRecord;
+import com.randommaxing.model.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

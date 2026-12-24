@@ -1,10 +1,6 @@
 package com.randommaxing.bonus;
 
-import java.util.ArrayList;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Timed activities: farm and birdhouse runs, driven only by their timers. A recorded planting sets
@@ -306,7 +302,7 @@ public final class TimedActivities
 		{
 			return null;
 		}
-		found.sort(java.util.Comparator.comparingLong(f -> (long) f[0]));
+		found.sort(Comparator.comparingLong(f -> (long) f[0]));
 		List<String> parts = new ArrayList<>();
 		for (Object[] f : found)
 		{

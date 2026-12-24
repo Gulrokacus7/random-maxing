@@ -1,11 +1,6 @@
 package com.randommaxing.loadout;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 /** Every loadout of one account, in display order. */
 public class LoadoutState

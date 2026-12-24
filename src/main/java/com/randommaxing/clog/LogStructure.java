@@ -1,13 +1,6 @@
 package com.randommaxing.clog;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * The Collection Log's structure (tabs, pages, items), read from the game cache at login so new

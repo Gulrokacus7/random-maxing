@@ -1,12 +1,6 @@
 package com.randommaxing.clog;
 
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Random;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Supplier;
 
 /**
@@ -251,7 +245,7 @@ public final class LogEngine
 	{
 		// Pets and rare items always count towards the goal; when they're optional they're never what's
 		// required, so a skill (or activity) whose only missing clogs are optional doesn't get a goal.
-		java.util.Set<Integer> skip = SkillCollections.optional(structure, state, pets, rare);
+		Set<Integer> skip = SkillCollections.optional(structure, state, pets, rare);
 		List<SkillCollections.Group> groups = SkillCollections.forSkill(skillName, structure, state);
 		List<SkillCollections.Group> open = new ArrayList<>();
 		for (SkillCollections.Group g : groups)
@@ -267,8 +261,8 @@ public final class LogEngine
 		}
 		if (scope == SkillClogScope.ANY_IN_SKILL)
 		{
-			java.util.LinkedHashSet<Integer> required = new java.util.LinkedHashSet<>();
-			java.util.LinkedHashSet<Integer> all = new java.util.LinkedHashSet<>();
+			LinkedHashSet<Integer> required = new LinkedHashSet<>();
+			LinkedHashSet<Integer> all = new LinkedHashSet<>();
 			for (SkillCollections.Group g : groups)
 			{
 				required.addAll(g.missing(state, skip));

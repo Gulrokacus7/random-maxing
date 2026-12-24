@@ -1,11 +1,8 @@
 package com.randommaxing.bonus;
 
 import com.randommaxing.engine.Skills;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Random;
-import java.util.Set;
+import com.randommaxing.engine.XpScaling;
+import java.util.*;
 import java.util.function.Supplier;
 import net.runelite.api.Skill;
 
@@ -20,12 +17,12 @@ public final class RandomChallenges
 	private final Random rng;
 
 	/** Burst sizes: the shared level table, its own memory of the last draw. */
-	private final com.randommaxing.engine.XpScaling burstScaling;
+	private final XpScaling burstScaling;
 
 	public RandomChallenges(Random rng)
 	{
 		this.rng = rng;
-		this.burstScaling = new com.randommaxing.engine.XpScaling(rng);
+		this.burstScaling = new XpScaling(rng);
 	}
 
 	/**

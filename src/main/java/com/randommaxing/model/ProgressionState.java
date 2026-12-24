@@ -1,5 +1,6 @@
 package com.randommaxing.model;
 
+import com.randommaxing.clog.LogObjective;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -43,7 +44,7 @@ public class ProgressionState
 	/** Objectives saved when switching away from a mode, by {@link #slot(String)}; resumed on return. */
 	private Map<String, Objective> savedObjectives = new HashMap<>();
 	/** CLog Based Skilling goals saved the same way. */
-	private Map<String, com.randommaxing.clog.LogObjective> savedLogGoals = new HashMap<>();
+	private Map<String, LogObjective> savedLogGoals = new HashMap<>();
 	/** Completed objectives and XP earned per system ("RANDOM_ROLL" or a pathway id). */
 	private Map<String, Integer> pathwayCompleted = new HashMap<>();
 	private Map<String, Long> pathwayXp = new HashMap<>();
@@ -274,7 +275,7 @@ public class ProgressionState
 		return savedObjectives;
 	}
 
-	public Map<String, com.randommaxing.clog.LogObjective> getSavedLogGoals()
+	public Map<String, LogObjective> getSavedLogGoals()
 	{
 		if (savedLogGoals == null)
 		{
@@ -291,7 +292,7 @@ public class ProgressionState
 		{
 			return o.getTitle();
 		}
-		com.randommaxing.clog.LogObjective l = getSavedLogGoals().get(slot(pathway));
+		LogObjective l = getSavedLogGoals().get(slot(pathway));
 		return l == null ? null : l.getTitle();
 	}
 }

@@ -2,10 +2,8 @@ package com.randommaxing.pathway;
 
 import com.randommaxing.engine.GeneratorSettings;
 import com.randommaxing.engine.Skills;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.TreeSet;
+import com.randommaxing.engine.XpTable;
+import java.util.*;
 import net.runelite.api.Skill;
 
 /** Plain snapshot of every pathway-related setting. Built from config by the plugin, or by tests. */
@@ -22,7 +20,7 @@ public class PathwaySettings
 	/** Smaller XP objectives for low-level skills (the shared table in XpScaling); the plugin sets it from config. */
 	public boolean levelScaling = false;
 	/** XP amounts by level, used while levelScaling is on. */
-	public com.randommaxing.engine.XpTable xpTable = com.randommaxing.engine.XpTable.DEFAULT;
+	public XpTable xpTable = XpTable.DEFAULT;
 	public int maxXp = 250_000;
 	public int fixedLevels = 1;
 	public int minLevels = 1;
@@ -51,19 +49,19 @@ public class PathwaySettings
 
 	// ---- Mix of All ----
 	/** Pathways Mix of All draws from; empty = all of them. */
-	public java.util.Set<PathwayId> mixPathways = java.util.EnumSet.noneOf(PathwayId.class);
+	public Set<PathwayId> mixPathways = EnumSet.noneOf(PathwayId.class);
 	public boolean mixRandomRoll = true;
 	/** Random Roll's own settings, for Mix of All; null leaves Random Roll out. */
 	public GeneratorSettings randomRoll;
 
 	// ---- CLog Based Skilling ----
 	/** Missing skilling collection log items per skill; empty when Collection Log tracking is off. */
-	public java.util.Map<Skill, Integer> missingClogs = new java.util.EnumMap<>(Skill.class);
+	public Map<Skill, Integer> missingClogs = new EnumMap<>(Skill.class);
 	public boolean clogsAvailable;
 	/** Collection Log tracking is on but its data hasn't loaded yet (just after login). */
 	public boolean clogsLoading;
 	/** 99s that CLog Based Skilling may still pick (empty: none). */
-	public java.util.Set<Skill> clogMaxed = java.util.EnumSet.noneOf(Skill.class);
+	public Set<Skill> clogMaxed = EnumSet.noneOf(Skill.class);
 
 	public static final String DEFAULT_GROUPS =
 		"Mining > Smithing > Crafting; Fishing > Cooking; Woodcutting > Firemaking > Fletching; "

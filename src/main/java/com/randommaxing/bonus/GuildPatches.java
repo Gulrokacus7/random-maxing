@@ -5,13 +5,7 @@ import com.randommaxing.bonus.FarmContract.Seen;
 import com.randommaxing.bonus.GuildCrops.Growth;
 import com.randommaxing.bonus.GuildCrops.Patch;
 import com.randommaxing.bonus.GuildCrops.State;
-import java.util.ArrayList;
-import java.util.EnumSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.function.IntUnaryOperator;
 
 /**
@@ -22,10 +16,10 @@ import java.util.function.IntUnaryOperator;
 public final class GuildPatches
 {
 	/** The patches you can pick. */
-	public static final Set<Patch> CHOICES = java.util.Collections.unmodifiableSet(EnumSet.complementOf(EnumSet.of(Patch.HERB)));
+	public static final Set<Patch> CHOICES = Collections.unmodifiableSet(EnumSet.complementOf(EnumSet.of(Patch.HERB)));
 
 	/** The patches whose crops grow back after you pick them. */
-	public static final Set<Patch> REGROWS = java.util.Collections.unmodifiableSet(EnumSet.of(Patch.BUSH, Patch.CACTUS, Patch.FRUIT_TREE));
+	public static final Set<Patch> REGROWS = Collections.unmodifiableSet(EnumSet.of(Patch.BUSH, Patch.CACTUS, Patch.FRUIT_TREE));
 
 	private enum Now
 	{

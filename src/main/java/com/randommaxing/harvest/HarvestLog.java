@@ -2,6 +2,7 @@ package com.randommaxing.harvest;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import lombok.Getter;
 
 /** Everything an account has harvested since counting started. Saved as JSON. */
@@ -58,7 +59,7 @@ public class HarvestLog
 		{
 			items = new LinkedHashMap<>();
 		}
-		items.values().removeIf(java.util.Objects::isNull);
+		items.values().removeIf(Objects::isNull);
 	}
 
 	public HarvestLog copy()

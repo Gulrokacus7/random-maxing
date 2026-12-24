@@ -1,6 +1,10 @@
 package com.randommaxing.ui;
 
+import com.randommaxing.bonus.BonusKind;
+import com.randommaxing.bonus.RunType;
 import com.randommaxing.clog.LogMode;
+import com.randommaxing.clog.SkillClogScope;
+import java.util.*;
 
 /** Choices on the first-run setup card (also shown again after "Delete all my data"). */
 public final class FirstRun
@@ -15,7 +19,7 @@ public final class FirstRun
 	public boolean progressBox = true;
 	public LogMode logMode = LogMode.INDEPENDENT;
 	public boolean markPages = true;
-	public com.randommaxing.clog.SkillClogScope clogScope = com.randommaxing.clog.SkillClogScope.ANY_IN_SKILL;
+	public SkillClogScope clogScope = SkillClogScope.ANY_IN_SKILL;
 	public boolean clogPets;
 	public boolean clogRare;
 	/** Bonus timed activities (farm and birdhouse runs). */
@@ -27,11 +31,11 @@ public final class FirstRun
 	/** Timed activities: count the runs as ready now instead of waiting for the first planting. */
 	public boolean startRunsNow = true;
 	/** Patches (or birdhouses) you do per run; 0 = not sure, count my first run. */
-	public java.util.Map<com.randommaxing.bonus.RunType, Integer> patches = new java.util.EnumMap<>(com.randommaxing.bonus.RunType.class);
+	public Map<RunType, Integer> patches = new EnumMap<>(RunType.class);
 	/** The patches ticked in setup (only for showing the lists again; the count is what's saved). */
-	public java.util.Map<com.randommaxing.bonus.RunType, java.util.Set<String>> patchNames =
-		new java.util.EnumMap<>(com.randommaxing.bonus.RunType.class);
-	public java.util.Set<com.randommaxing.bonus.BonusKind> bonusKinds = java.util.EnumSet.noneOf(com.randommaxing.bonus.BonusKind.class);
+	public Map<RunType, Set<String>> patchNames =
+		new EnumMap<>(RunType.class);
+	public Set<BonusKind> bonusKinds = EnumSet.noneOf(BonusKind.class);
 
 	public FirstRun copy()
 	{
@@ -52,15 +56,15 @@ public final class FirstRun
 		c.challengesEnabled = challengesEnabled;
 		c.challengeFrequency = challengeFrequency;
 		c.startRunsNow = startRunsNow;
-		c.patches = new java.util.EnumMap<>(com.randommaxing.bonus.RunType.class);
+		c.patches = new EnumMap<>(RunType.class);
 		c.patches.putAll(patches);
-		c.patchNames = new java.util.EnumMap<>(com.randommaxing.bonus.RunType.class);
-		for (java.util.Map.Entry<com.randommaxing.bonus.RunType, java.util.Set<String>> e : patchNames.entrySet())
+		c.patchNames = new EnumMap<>(RunType.class);
+		for (Map.Entry<RunType, Set<String>> e : patchNames.entrySet())
 		{
-			c.patchNames.put(e.getKey(), new java.util.LinkedHashSet<>(e.getValue()));
+			c.patchNames.put(e.getKey(), new LinkedHashSet<>(e.getValue()));
 		}
-		c.bonusKinds = bonusKinds.isEmpty() ? java.util.EnumSet.noneOf(com.randommaxing.bonus.BonusKind.class)
-			: java.util.EnumSet.copyOf(bonusKinds);
+		c.bonusKinds = bonusKinds.isEmpty() ? EnumSet.noneOf(BonusKind.class)
+			: EnumSet.copyOf(bonusKinds);
 		return c;
 	}
 }

@@ -2,11 +2,7 @@ package com.randommaxing.clog;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.EnumComposition;
@@ -156,9 +152,9 @@ public final class LogController
 	}
 
 	/** Pages the game flags as completed. */
-	public java.util.Set<String> readCompletedPages()
+	public Set<String> readCompletedPages()
 	{
-		java.util.Set<String> done = PageFlags.completed(client::getVarbitValue);
+		Set<String> done = PageFlags.completed(client::getVarbitValue);
 		log.debug("Collection log: game flags {} of {} pages as completed", done.size(), PageFlags.all().size());
 		return done;
 	}
@@ -292,7 +288,7 @@ public final class LogController
 		{
 			if (kids != null)
 			{
-				texts.addAll(java.util.Arrays.asList(kids));
+				texts.addAll(Arrays.asList(kids));
 			}
 		}
 		LogPage page = null;

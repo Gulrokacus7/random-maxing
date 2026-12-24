@@ -1,13 +1,7 @@
 package com.randommaxing.ui;
 
 import com.randommaxing.engine.Skills;
-import java.awt.BasicStroke;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.GridLayout;
-import java.awt.RenderingHints;
+import java.awt.*;
 import java.util.Set;
 import javax.swing.ImageIcon;
 import javax.swing.JComponent;

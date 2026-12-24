@@ -1,9 +1,6 @@
 package com.randommaxing.bonus;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Saved per account: the bonus objective on show, the ones waiting, run timers, snoozes and totals.
@@ -93,7 +90,7 @@ public class BonusState
 
 	public Map<String, Long> getGuildTimers()
 	{
-		return guildTimers == null ? java.util.Collections.emptyMap() : guildTimers;
+		return guildTimers == null ? Collections.emptyMap() : guildTimers;
 	}
 
 	public void setGuildTimers(Map<String, Long> timers)

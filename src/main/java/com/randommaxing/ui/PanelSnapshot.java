@@ -1,12 +1,10 @@
 package com.randommaxing.ui;
 
+import com.randommaxing.harvest.HarvestLog;
+import com.randommaxing.loadout.Loadout;
 import com.randommaxing.model.Objective;
 import com.randommaxing.model.ProgressionState;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.EnumSet;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import net.runelite.api.Skill;
 
 /**
@@ -32,13 +30,13 @@ public final class PanelSnapshot
 	/** Bonus objectives; null when off or logged out. */
 	public BonusPanelData bonus;
 	/** The fine-tuning options of the Settings tab, in order. */
-	public java.util.List<FineOption> fine = java.util.Collections.emptyList();
+	public List<FineOption> fine = Collections.emptyList();
 	/** Config key to value, for the Settings tab (also filled when logged out). */
-	public final Map<String, Object> settings = new java.util.HashMap<>();
+	public final Map<String, Object> settings = new HashMap<>();
 	/** Copies of the bank loadouts, in order (empty while logged out). */
 	/** What this account has harvested; null while logged out. */
-	public com.randommaxing.harvest.HarvestLog harvest;
-	public java.util.List<com.randommaxing.loadout.Loadout> loadouts = Collections.emptyList();
+	public HarvestLog harvest;
+	public List<Loadout> loadouts = Collections.emptyList();
 	/** Set while the first-run setup hasn't been completed. */
 	public FirstRun firstRun;
 	/** Your current choices as a setup draft (for Change path); always filled when logged in. */

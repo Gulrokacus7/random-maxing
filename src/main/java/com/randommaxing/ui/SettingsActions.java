@@ -1,6 +1,7 @@
 package com.randommaxing.ui;
 
 import com.randommaxing.bonus.RunType;
+import com.randommaxing.loadout.Loadout;
 
 /** What the Settings tab can do. Called on the Swing thread. */
 public interface SettingsActions
@@ -30,7 +31,7 @@ public interface SettingsActions
 	}
 
 	/** Saves an edited bank loadout. */
-	default void saveLoadout(com.randommaxing.loadout.Loadout edited)
+	default void saveLoadout(Loadout edited)
 	{
 	}
 

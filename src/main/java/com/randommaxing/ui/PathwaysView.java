@@ -1,22 +1,22 @@
 package com.randommaxing.ui;
 
-import com.randommaxing.pathway.PathwayId;
-import com.randommaxing.pathway.SwitchMode;
+import com.randommaxing.clog.SkillClogScope;
+import com.randommaxing.engine.Difficulty;
+import com.randommaxing.engine.FixedIncrement;
+import com.randommaxing.engine.RandomizationMode;
+import com.randommaxing.engine.Skills;
+import com.randommaxing.pathway.*;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.BiConsumer;
-import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import javax.swing.*;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 
@@ -31,7 +31,7 @@ final class PathwaysView extends JPanel
 
 	private final BiConsumer<String, SwitchMode> onSwitch;
 	private PanelSnapshot last;
-	private java.util.function.Consumer<PathSetup> onSetup = s -> { };
+	private Consumer<PathSetup> onSetup = s -> { };
 	/** The opened mode: a PathwayId name, RANDOM_ROLL, or null. */
 	private String expanded;
 
@@ -42,7 +42,7 @@ final class PathwaysView extends JPanel
 		setOpaque(false);
 	}
 
-	void setOnSetup(java.util.function.Consumer<PathSetup> onSetup)
+	void setOnSetup(Consumer<PathSetup> onSetup)
 	{
 		this.onSetup = onSetup;
 	}
@@ -213,34 +213,34 @@ final class PathwaysView extends JPanel
 		Map<String, Object> o = snap.paths.options;
 		if (id == null)
 		{
-			optCombo(card, "Objective type:", "mode", com.randommaxing.engine.RandomizationMode.values(), o.get("mode"));
+			optCombo(card, "Objective type:", "mode", RandomizationMode.values(), o.get("mode"));
 			rollSize(card, o);
 		}
 		else if (id.isClogPath())
 		{
-			optCombo(card, "Clog goal:", "skillClogScope", com.randommaxing.clog.SkillClogScope.values(), o.get("skillClogScope"));
+			optCombo(card, "Clog goal:", "skillClogScope", SkillClogScope.values(), o.get("skillClogScope"));
 			optCheck(card, "Pets are required", "skillClogPets", o.get("skillClogPets"));
 			optCheck(card, "Rare items are required too", "skillClogRare", o.get("skillClogRare"));
 			if (id == PathwayId.SKILLING_CLOGS_XP)
 			{
-				optCombo(card, "Backup XP type:", "pathwayKind", com.randommaxing.pathway.ObjectiveKind.values(), o.get("pathwayKind"));
-				pathSize(card, o, (com.randommaxing.pathway.ObjectiveKind) o.get("pathwayKind"));
+				optCombo(card, "Backup XP type:", "pathwayKind", ObjectiveKind.values(), o.get("pathwayKind"));
+				pathSize(card, o, (ObjectiveKind) o.get("pathwayKind"));
 			}
 		}
 		else
 		{
-			if (!com.randommaxing.pathway.PathwayInfo.ownKind(id))
+			if (!PathwayInfo.ownKind(id))
 			{
-				optCombo(card, "Objective type:", "pathwayKind", com.randommaxing.pathway.ObjectiveKind.values(), o.get("pathwayKind"));
+				optCombo(card, "Objective type:", "pathwayKind", ObjectiveKind.values(), o.get("pathwayKind"));
 			}
 			if (id != PathwayId.NEXT_LEVEL) // always one level
 			{
-				pathSize(card, o, com.randommaxing.pathway.PathwayInfo.ownKind(id) ? null
-					: (com.randommaxing.pathway.ObjectiveKind) o.get("pathwayKind"));
+				pathSize(card, o, PathwayInfo.ownKind(id) ? null
+					: (ObjectiveKind) o.get("pathwayKind"));
 			}
-			if (com.randommaxing.pathway.PathwayInfo.freeCount(id))
+			if (PathwayInfo.freeCount(id))
 			{
-				if (o.get("pathwayKind") == com.randommaxing.pathway.ObjectiveKind.MULTI_SKILL_XP)
+				if (o.get("pathwayKind") == ObjectiveKind.MULTI_SKILL_XP)
 				{
 					optCombo(card, "Skills per objective:", "multiSkillCount", new Integer[]{2, 3}, o.get("multiSkillCount"));
 				}
@@ -255,33 +255,33 @@ final class PathwaysView extends JPanel
 	/** Random Roll: how big objectives are, with the real amounts, and where to change your own. */
 	private void rollSize(JPanel card, Map<String, Object> o)
 	{
-		com.randommaxing.engine.RandomizationMode mode = (com.randommaxing.engine.RandomizationMode) o.get("mode");
-		if (mode == com.randommaxing.engine.RandomizationMode.MILESTONE)
+		RandomizationMode mode = (RandomizationMode) o.get("mode");
+		if (mode == RandomizationMode.MILESTONE)
 		{
 			return; // the next milestone is the size
 		}
-		boolean levels = mode == com.randommaxing.engine.RandomizationMode.LEVELS;
-		boolean fixed = mode == com.randommaxing.engine.RandomizationMode.FIXED_XP;
-		List<com.randommaxing.engine.Difficulty> sizes = new java.util.ArrayList<>(
-			java.util.Arrays.asList(com.randommaxing.engine.Difficulty.values()));
+		boolean levels = mode == RandomizationMode.LEVELS;
+		boolean fixed = mode == RandomizationMode.FIXED_XP;
+		List<Difficulty> sizes = new ArrayList<>(
+			Arrays.asList(Difficulty.values()));
 		Object size = o.get("difficulty");
 		if (levels || fixed)
 		{
-			sizes.remove(com.randommaxing.engine.Difficulty.TABLE);
-			size = size == com.randommaxing.engine.Difficulty.TABLE ? com.randommaxing.engine.Difficulty.CUSTOM : size;
+			sizes.remove(Difficulty.TABLE);
+			size = size == Difficulty.TABLE ? Difficulty.CUSTOM : size;
 		}
 		String mine = levels ? levelRange(o) : fixed ? String.valueOf(o.get("fixedIncrement")) : xpRange(o);
-		optCombo(card, "Size:", "difficulty", sizes.toArray(new com.randommaxing.engine.Difficulty[0]), size, d -> d.describe(mode, mine));
-		if (size == com.randommaxing.engine.Difficulty.TABLE)
+		optCombo(card, "Size:", "difficulty", sizes.toArray(new Difficulty[0]), size, d -> d.describe(mode, mine));
+		if (size == Difficulty.TABLE)
 		{
 			tableButton(card, o);
 			return;
 		}
-		if (size == com.randommaxing.engine.Difficulty.CUSTOM)
+		if (size == Difficulty.CUSTOM)
 		{
 			if (fixed)
 			{
-				optCombo(card, "XP per objective:", "fixedIncrement", com.randommaxing.engine.FixedIncrement.values(), o.get("fixedIncrement"));
+				optCombo(card, "XP per objective:", "fixedIncrement", FixedIncrement.values(), o.get("fixedIncrement"));
 			}
 			else
 			{
@@ -295,7 +295,7 @@ final class PathwaysView extends JPanel
 	}
 
 	/** Pathways: where the amounts come from, then easier or harder. {@code kind} null: the path decides its own. */
-	private void pathSize(JPanel card, Map<String, Object> o, com.randommaxing.pathway.ObjectiveKind kind)
+	private void pathSize(JPanel card, Map<String, Object> o, ObjectiveKind kind)
 	{
 		if (kind != null)
 		{
@@ -305,11 +305,11 @@ final class PathwaysView extends JPanel
 				case RANDOM_MILESTONE:
 					return; // the milestone is the size
 				case FIXED_XP:
-					optCombo(card, "XP per objective:", "fixedIncrement", com.randommaxing.engine.FixedIncrement.values(), o.get("fixedIncrement"));
+					optCombo(card, "XP per objective:", "fixedIncrement", FixedIncrement.values(), o.get("fixedIncrement"));
 					break;
 				case FIXED_LEVELS:
 					Integer[] counts = new Integer[98];
-					java.util.Arrays.setAll(counts, i -> i + 1);
+					Arrays.setAll(counts, i -> i + 1);
 					optCombo(card, "Levels per objective:", "fixedLevels", counts, o.get("fixedLevels"));
 					break;
 				case RANDOM_LEVELS:
@@ -330,12 +330,12 @@ final class PathwaysView extends JPanel
 		}
 		// Medium and Normal are the same, so only Normal is offered.
 		Object now = o.get("pathwayDifficulty");
-		com.randommaxing.pathway.PathwayDifficulty[] sizes = {
-			com.randommaxing.pathway.PathwayDifficulty.EASY, com.randommaxing.pathway.PathwayDifficulty.CUSTOM,
-			com.randommaxing.pathway.PathwayDifficulty.HARD, com.randommaxing.pathway.PathwayDifficulty.EXTREME};
-		boolean levels = kind == com.randommaxing.pathway.ObjectiveKind.FIXED_LEVELS || kind == com.randommaxing.pathway.ObjectiveKind.RANDOM_LEVELS;
+		PathwayDifficulty[] sizes = {
+			PathwayDifficulty.EASY, PathwayDifficulty.CUSTOM,
+			PathwayDifficulty.HARD, PathwayDifficulty.EXTREME};
+		boolean levels = kind == ObjectiveKind.FIXED_LEVELS || kind == ObjectiveKind.RANDOM_LEVELS;
 		optCombo(card, "Difficulty:", "pathwayDifficulty", sizes,
-			now == com.randommaxing.pathway.PathwayDifficulty.MEDIUM ? com.randommaxing.pathway.PathwayDifficulty.CUSTOM : now,
+			now == PathwayDifficulty.MEDIUM ? PathwayDifficulty.CUSTOM : now,
 			d -> levels ? d.toString().replace("the XP", "the levels") : d.toString());
 	}
 
@@ -347,8 +347,8 @@ final class PathwaysView extends JPanel
 
 	private static String xpRange(Map<String, Object> o)
 	{
-		return com.randommaxing.engine.Skills.shortXp(number(o, "minXp")) + "-"
-			+ com.randommaxing.engine.Skills.shortXp(number(o, "maxXp")) + " XP";
+		return Skills.shortXp(number(o, "minXp")) + "-"
+			+ Skills.shortXp(number(o, "maxXp")) + " XP";
 	}
 
 	private static String levelRange(Map<String, Object> o)
@@ -370,7 +370,7 @@ final class PathwaysView extends JPanel
 		String hi = levels ? "maxLevels" : "maxXp";
 		JButton b = UiKit.smallButton(levels ? "Edit: " + levelRange(o) : "Edit my amounts");
 		b.addActionListener(e -> XpTableEditor.askRange(this, levels ? "Levels per objective" : "XP per objective",
-			number(o, lo), number(o, hi), levels ? 98 : com.randommaxing.engine.Skills.MAX_XP, (a, z) ->
+			number(o, lo), number(o, hi), levels ? 98 : Skills.MAX_XP, (a, z) ->
 			{
 				onOption.accept(lo, a);
 				onOption.accept(hi, z);
@@ -383,21 +383,21 @@ final class PathwaysView extends JPanel
 		optCombo(card, label, key, values, current, String::valueOf);
 	}
 
-	private <E> void optCombo(JPanel card, String label, String key, E[] values, Object current, java.util.function.Function<E, String> text)
+	private <E> void optCombo(JPanel card, String label, String key, E[] values, Object current, Function<E, String> text)
 	{
 		JLabel l = UiKit.label(label, FontManager.getRunescapeFont(), Color.WHITE);
 		l.setBorder(BorderFactory.createEmptyBorder(4, 0, 1, 0));
 		card.add(left(l));
-		javax.swing.JComboBox<E> c = new javax.swing.JComboBox<>(values);
+		JComboBox<E> c = new JComboBox<>(values);
 		if (current != null)
 		{
 			c.setSelectedItem(current);
 		}
 		UiKit.styleCombo(c);
-		javax.swing.ListCellRenderer<? super E> base = c.getRenderer();
+		ListCellRenderer<? super E> base = c.getRenderer();
 		c.setRenderer((list, value, index, selected, focus) ->
 		{
-			java.awt.Component x = base.getListCellRendererComponent(list, value, index, selected, focus);
+			Component x = base.getListCellRendererComponent(list, value, index, selected, focus);
 			if (value != null && x instanceof JLabel)
 			{
 				((JLabel) x).setText(text.apply(value));
@@ -421,7 +421,7 @@ final class PathwaysView extends JPanel
 
 	private void optCheck(JPanel card, String label, String key, Object current)
 	{
-		javax.swing.JCheckBox c = UiKit.check(label, Boolean.TRUE.equals(current));
+		JCheckBox c = UiKit.check(label, Boolean.TRUE.equals(current));
 		c.addActionListener(e -> onOption.accept(key, c.isSelected()));
 		card.add(left(c));
 	}
@@ -437,7 +437,7 @@ final class PathwaysView extends JPanel
 		onOption.accept("skillClogRare", f.clogRare);
 		expanded = null;
 		onSetup.accept(f.setup.copy());
-		if (!java.util.Objects.equals(f.pathway, snap.paths.activePathway))
+		if (!Objects.equals(f.pathway, snap.paths.activePathway))
 		{
 			choose(snap, f.pathway);
 		}

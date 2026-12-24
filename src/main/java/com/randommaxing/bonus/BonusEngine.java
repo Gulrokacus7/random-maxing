@@ -1,12 +1,8 @@
 package com.randommaxing.bonus;
 
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.Random;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Skill;
 
@@ -312,13 +308,13 @@ public class BonusEngine
 		return onPlant(st, type, item, now, TimedActivities.DEFAULT_WINDOW_MS);
 	}
 
-	private static final java.util.regex.Pattern RAID_DONE = java.util.regex.Pattern.compile(
-		"^Your completed (Chambers of Xeric|Theatre of Blood|Tombs of Amascut)\\b.* count is", java.util.regex.Pattern.CASE_INSENSITIVE);
-	private static final java.util.regex.Pattern COMBAT_TASK_DONE = java.util.regex.Pattern.compile(
-		"^Congratulations, you've completed an? \\w+ combat task", java.util.regex.Pattern.CASE_INSENSITIVE);
+	private static final Pattern RAID_DONE = Pattern.compile(
+		"^Your completed (Chambers of Xeric|Theatre of Blood|Tombs of Amascut)\\b.* count is", Pattern.CASE_INSENSITIVE);
+	private static final Pattern COMBAT_TASK_DONE = Pattern.compile(
+		"^Congratulations, you've completed an? \\w+ combat task", Pattern.CASE_INSENSITIVE);
 	/** Old saves only: the generic "complete any quest" bonus. Specific quests are checked by their state. */
-	private static final java.util.regex.Pattern QUEST_DONE = java.util.regex.Pattern.compile(
-		"^Congratulations,? you've completed a quest", java.util.regex.Pattern.CASE_INSENSITIVE);
+	private static final Pattern QUEST_DONE = Pattern.compile(
+		"^Congratulations,? you've completed a quest", Pattern.CASE_INSENSITIVE);
 
 	/** A game message that finishes the raid or combat task on show; returns true if it moved. */
 	public static boolean onGameMessage(BonusState st, String message)

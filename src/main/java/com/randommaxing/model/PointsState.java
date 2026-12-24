@@ -1,10 +1,6 @@
 package com.randommaxing.model;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
+import java.util.*;
 
 /** The points score: total, where it came from, totals per day and the latest gains. */
 public class PointsState

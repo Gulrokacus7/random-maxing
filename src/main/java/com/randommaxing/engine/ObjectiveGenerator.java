@@ -3,11 +3,7 @@ package com.randommaxing.engine;
 import com.randommaxing.model.Objective;
 import com.randommaxing.model.ObjectiveTask;
 import com.randommaxing.model.ObjectiveType;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Random;
+import java.util.*;
 import net.runelite.api.Skill;
 
 /**

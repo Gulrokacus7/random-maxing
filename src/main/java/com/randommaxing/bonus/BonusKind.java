@@ -1,5 +1,9 @@
 package com.randommaxing.bonus;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
 /** Kinds of bonus objective. Farming runs map to a {@link RunType}; more kinds can be added here. */
 public enum BonusKind
 {
@@ -58,13 +62,13 @@ public enum BonusKind
 	}
 
 	/** The runs this kind is made of (empty for challenges and farming contracts). */
-	public java.util.List<RunType> runs()
+	public List<RunType> runs()
 	{
 		if (this == FARM_AND_BIRDHOUSE)
 		{
-			return java.util.Arrays.asList(RunType.HERB, RunType.BIRDHOUSE);
+			return Arrays.asList(RunType.HERB, RunType.BIRDHOUSE);
 		}
-		return run == null ? java.util.Collections.emptyList() : java.util.Collections.singletonList(run);
+		return run == null ? Collections.emptyList() : Collections.singletonList(run);
 	}
 
 	public static BonusKind forRun(RunType run)

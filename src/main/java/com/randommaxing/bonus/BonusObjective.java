@@ -1,7 +1,10 @@
 package com.randommaxing.bonus;
 
 import com.randommaxing.engine.Skills;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 import net.runelite.api.Skill;
 
 /** An optional extra objective shown alongside the main one. It never affects the main objective. */
@@ -38,13 +41,13 @@ public class BonusObjective
 	private boolean handIn;
 
 	/** Farming Guild patches: the ones still to do, and the ones done. */
-	private java.util.List<String> guildLeft;
-	private java.util.List<String> guildDone;
+	private List<String> guildLeft;
+	private List<String> guildDone;
 
 	/** A run with an unknown patch count finishes this long after your last planting. */
 	public static final long LEARN_FINISH_MS = 10 * 60_000L;
 
-	private static final java.util.concurrent.atomic.AtomicLong SEQ = new java.util.concurrent.atomic.AtomicLong();
+	private static final AtomicLong SEQ = new AtomicLong();
 
 	public BonusObjective()
 	{
@@ -114,26 +117,26 @@ public class BonusObjective
 	}
 
 	/** Farming Guild patches that are ready. */
-	static BonusObjective guildPatches(java.util.List<String> ready, long now)
+	static BonusObjective guildPatches(List<String> ready, long now)
 	{
 		BonusObjective b = new BonusObjective();
 		b.kind = BonusKind.GUILD_PATCHES;
 		b.trigger = BonusTrigger.READY;
 		b.offeredAt = now;
 		b.id = newId(b.kind, now);
-		b.guildLeft = new java.util.ArrayList<>();
-		b.guildDone = new java.util.ArrayList<>();
+		b.guildLeft = new ArrayList<>();
+		b.guildDone = new ArrayList<>();
 		b.guildAdd(ready);
 		return b;
 	}
 
 	/** The patches still to do (a copy). */
-	java.util.List<String> guildLeft()
+	List<String> guildLeft()
 	{
-		return guildLeft == null ? new java.util.ArrayList<>() : new java.util.ArrayList<>(guildLeft);
+		return guildLeft == null ? new ArrayList<>() : new ArrayList<>(guildLeft);
 	}
 
-	void guildAdd(java.util.List<String> ready)
+	void guildAdd(List<String> ready)
 	{
 		for (String p : ready)
 		{
@@ -162,7 +165,7 @@ public class BonusObjective
 	{
 		done = guildDone.size();
 		required = done + guildLeft.size();
-		java.util.List<String> names = new java.util.ArrayList<>();
+		List<String> names = new ArrayList<>();
 		for (String p : guildLeft.isEmpty() ? guildDone : guildLeft)
 		{
 			names.add(GuildPatches.name(GuildCrops.Patch.valueOf(p)));
@@ -332,9 +335,9 @@ public class BonusObjective
 	 * What snoozing and ignoring apply to: the runs of a timed activity (so the herb + birdhouse run and
 	 * a plain herb run share their herb timer), or the kind of a random challenge.
 	 */
-	public java.util.List<String> keys()
+	public List<String> keys()
 	{
-		java.util.List<String> out = new java.util.ArrayList<>();
+		List<String> out = new ArrayList<>();
 		for (RunType t : kind.runs())
 		{
 			out.add(t.name());
@@ -517,7 +520,7 @@ public class BonusObjective
 	}
 
 	/** The runs this objective is made of (for snoozing their timers). */
-	public java.util.List<RunType> runs()
+	public List<RunType> runs()
 	{
 		return kind.runs();
 	}
@@ -543,8 +546,8 @@ public class BonusObjective
 		b.questName = questName;
 		b.crop = crop;
 		b.handIn = handIn;
-		b.guildLeft = guildLeft == null ? null : new java.util.ArrayList<>(guildLeft);
-		b.guildDone = guildDone == null ? null : new java.util.ArrayList<>(guildDone);
+		b.guildLeft = guildLeft == null ? null : new ArrayList<>(guildLeft);
+		b.guildDone = guildDone == null ? null : new ArrayList<>(guildDone);
 		b.started = started;
 		return b;
 	}

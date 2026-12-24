@@ -1,17 +1,11 @@
 package com.randommaxing.bonus;
 
-import java.awt.BasicStroke;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.FontMetrics;
-import java.awt.Graphics2D;
-import java.awt.Point;
-import java.awt.Rectangle;
-import java.awt.RenderingHints;
+import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.runelite.api.MenuAction;
@@ -62,7 +56,7 @@ public final class BonusOverlay extends Overlay
 		/** Ids of the bonuses listed, in order (the one on show first): what the hover icons act on. */
 		public List<String> ids = Collections.emptyList();
 		/** Ids of those that can be marked complete by hand. */
-		public java.util.Set<String> completable = Collections.emptySet();
+		public Set<String> completable = Collections.emptySet();
 		/** The glow of a new bonus. */
 		public GlowColor glowColor = GlowColor.GOLD;
 		public GlowStrength glowStrength = GlowStrength.NORMAL;

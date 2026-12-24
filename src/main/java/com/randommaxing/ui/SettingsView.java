@@ -2,38 +2,22 @@ package com.randommaxing.ui;
 
 import com.randommaxing.MaxedSkills;
 import com.randommaxing.RandomMaxingConfig;
-import com.randommaxing.bonus.BonusBoxMode;
-import com.randommaxing.bonus.BonusKind;
+import com.randommaxing.alerts.*;
+import com.randommaxing.bonus.*;
 import com.randommaxing.clog.LogMode;
-import com.randommaxing.bonus.BonusState;
-import com.randommaxing.bonus.GlowColor;
-import com.randommaxing.bonus.GlowStrength;
-import com.randommaxing.bonus.RunType;
-import com.randommaxing.bonus.TimedActivities;
+import com.randommaxing.clog.SkillClogScope;
+import com.randommaxing.engine.Difficulty;
+import com.randommaxing.engine.FixedIncrement;
 import com.randommaxing.engine.Skills;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.GridLayout;
-import java.util.EnumMap;
-import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
+import com.randommaxing.loadout.Loadout;
+import com.randommaxing.pathway.*;
+import java.awt.*;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JCheckBox;
-import javax.swing.JComboBox;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JMenuItem;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JPopupMenu;
+import javax.swing.*;
 import net.runelite.api.Skill;
 import net.runelite.client.ui.FontManager;
 
@@ -78,7 +62,7 @@ final class SettingsView extends JPanel
 		BonusState st = snap.bonus == null ? null : snap.bonus.state;
 		lastSnap = snap;
 		Map<String, Object> settings = new HashMap<>(snap.settings);
-		Object now = java.util.Arrays.asList(settings, snap.loggedIn, nines(snap), clogPath(snap),
+		Object now = Arrays.asList(settings, snap.loggedIn, nines(snap), clogPath(snap),
 			st == null ? null : new HashMap<>(st.getPatchesKnown()), snap.loadouts);
 		if (now.equals(drawn))
 		{
@@ -138,16 +122,16 @@ final class SettingsView extends JPanel
 		JPanel card = section("Activity alerts");
 		check(card, s, "alertsOn", "Activity alerts", "The same switch as the top of the progress box.");
 		card.add(UiKit.subHeader("Alert me when I stop"));
-		java.util.Set<com.randommaxing.alerts.AlertActivity> chosen = alertActivities(s);
-		JPanel grid = new JPanel(new java.awt.GridLayout(0, 2, 2, 0));
+		Set<AlertActivity> chosen = alertActivities(s);
+		JPanel grid = new JPanel(new GridLayout(0, 2, 2, 0));
 		grid.setOpaque(false);
-		for (com.randommaxing.alerts.AlertActivity a : com.randommaxing.alerts.AlertActivity.values())
+		for (AlertActivity a : AlertActivity.values())
 		{
 			JCheckBox c = UiKit.check(a.getLabel(), chosen.contains(a));
 			c.setFont(FontManager.getRunescapeSmallFont());
 			c.addActionListener(e ->
 			{
-				java.util.Set<com.randommaxing.alerts.AlertActivity> now = alertActivities(s);
+				Set<AlertActivity> now = alertActivities(s);
 				if (c.isSelected())
 				{
 					now.add(a);
@@ -157,7 +141,7 @@ final class SettingsView extends JPanel
 					now.remove(a);
 				}
 				StringBuilder csv = new StringBuilder();
-				for (com.randommaxing.alerts.AlertActivity x : now)
+				for (AlertActivity x : now)
 				{
 					csv.append(csv.length() == 0 ? "" : ",").append(x.name());
 				}
@@ -167,20 +151,20 @@ final class SettingsView extends JPanel
 		}
 		UiKit.stretch(grid);
 		card.add(grid);
-		pick(card, s, "alertDelay", "After", com.randommaxing.alerts.AlertDelay.values());
+		pick(card, s, "alertDelay", "After", AlertDelay.values());
 		card.add(UiKit.subHeader("How"));
 		check(card, s, "alertSound", "Sound", null);
 		if (on(s, "alertSound"))
 		{
-			pick(card, s, "alertSoundChoice", "Sound", com.randommaxing.alerts.AlertSound.values());
-			pick(card, s, "alertVolume", "Volume", com.randommaxing.alerts.AlertVolume.values());
+			pick(card, s, "alertSoundChoice", "Sound", AlertSound.values());
+			pick(card, s, "alertVolume", "Volume", AlertVolume.values());
 		}
 		check(card, s, "alertFlash", "Flash the screen edges", null);
 		if (on(s, "alertFlash"))
 		{
 			pick(card, s, "alertFlashColor", "Color", GlowColor.values());
-			pick(card, s, "alertFlashStrength", "Strength", com.randommaxing.alerts.FlashStrength.values());
-			pick(card, s, "alertFlashLength", "Length", com.randommaxing.alerts.FlashLength.values());
+			pick(card, s, "alertFlashStrength", "Strength", FlashStrength.values());
+			pick(card, s, "alertFlashLength", "Length", FlashLength.values());
 		}
 		check(card, s, "alertOnlyUnfocused", "Only when RuneLite isn't the active window", null);
 		JButton sound = UiKit.button("Test sound");
@@ -192,15 +176,15 @@ final class SettingsView extends JPanel
 	}
 
 	/** The activities ticked in the Activity alerts section. */
-	static java.util.Set<com.randommaxing.alerts.AlertActivity> alertActivities(Map<String, Object> s)
+	static Set<AlertActivity> alertActivities(Map<String, Object> s)
 	{
-		java.util.Set<com.randommaxing.alerts.AlertActivity> out = EnumSet.noneOf(com.randommaxing.alerts.AlertActivity.class);
+		Set<AlertActivity> out = EnumSet.noneOf(AlertActivity.class);
 		Object v = s.get("alertActivities");
 		if (v instanceof String)
 		{
 			for (String part : ((String) v).split(","))
 			{
-				for (com.randommaxing.alerts.AlertActivity a : com.randommaxing.alerts.AlertActivity.values())
+				for (AlertActivity a : AlertActivity.values())
 				{
 					if (a.name().equals(part.trim()))
 					{
@@ -220,10 +204,10 @@ final class SettingsView extends JPanel
 		edit.addActionListener(e -> XpTableEditor.open(this, (String) s.get("xpTable"), t -> actions.set("xpTable", t)));
 		card.add(UiKit.buttonsRow(edit));
 		Object size = s.get("difficulty");
-		JCheckBox roll = UiKit.check("Use it for Random Roll", size == com.randommaxing.engine.Difficulty.TABLE);
+		JCheckBox roll = UiKit.check("Use it for Random Roll", size == Difficulty.TABLE);
 		roll.setToolTipText("Pathways and XP bursts use the table already. Off: the size picked on the Paths tab.");
 		roll.addActionListener(e -> actions.set("difficulty",
-			roll.isSelected() ? com.randommaxing.engine.Difficulty.TABLE : com.randommaxing.engine.Difficulty.CUSTOM));
+			roll.isSelected() ? Difficulty.TABLE : Difficulty.CUSTOM));
 		card.add(UiKit.fill(roll));
 		finish(card);
 	}
@@ -294,7 +278,7 @@ final class SettingsView extends JPanel
 						choice(card, SetupWizard.patchNoun(t), c);
 					}
 				}
-				Set<Integer> minutes = new TreeSet<>(java.util.Arrays.asList(15, 30, 45, 60, 90, 120));
+				Set<Integer> minutes = new TreeSet<>(Arrays.asList(15, 30, 45, 60, 90, 120));
 				int group = number(s, "bonusGroupingMinutes");
 				minutes.add(group);
 				JComboBox<Integer> c = new JComboBox<>(minutes.toArray(new Integer[0]));
@@ -312,8 +296,8 @@ final class SettingsView extends JPanel
 	private void guildPatches(JPanel card, Map<String, Object> s)
 	{
 		Set<?> saved = (Set<?>) s.get("bonusGuildPatchList");
-		Set<com.randommaxing.bonus.GuildCrops.Patch> picked = EnumSet.noneOf(com.randommaxing.bonus.GuildCrops.Patch.class);
-		for (com.randommaxing.bonus.GuildCrops.Patch p : com.randommaxing.bonus.GuildPatches.CHOICES)
+		Set<GuildCrops.Patch> picked = EnumSet.noneOf(GuildCrops.Patch.class);
+		for (GuildCrops.Patch p : GuildPatches.CHOICES)
 		{
 			if (saved != null && saved.contains(p))
 			{
@@ -321,7 +305,7 @@ final class SettingsView extends JPanel
 			}
 			JCheckBox c = UiKit.check(p.label, picked.contains(p));
 			c.setBorder(BorderFactory.createEmptyBorder(0, 18, 0, 0));
-			JComponent when = com.randommaxing.bonus.GuildPatches.REGROWS.contains(p) ? regrow(s, p) : null;
+			JComponent when = GuildPatches.REGROWS.contains(p) ? regrow(s, p) : null;
 			c.addActionListener(e ->
 			{
 				if (when != null)
@@ -337,7 +321,7 @@ final class SettingsView extends JPanel
 				{
 					picked.remove(p);
 				}
-				setQuietly("bonusGuildPatchList", picked.isEmpty() ? EnumSet.noneOf(com.randommaxing.bonus.GuildCrops.Patch.class) : EnumSet.copyOf(picked));
+				setQuietly("bonusGuildPatchList", picked.isEmpty() ? EnumSet.noneOf(GuildCrops.Patch.class) : EnumSet.copyOf(picked));
 			});
 			card.add(UiKit.fill(c));
 			if (when != null)
@@ -360,7 +344,7 @@ final class SettingsView extends JPanel
 	}
 
 	/** For a patch that grows back: bring it up each time it's full, or only when a new one has grown. */
-	private JComponent regrow(Map<String, Object> s, com.randommaxing.bonus.GuildCrops.Patch p)
+	private JComponent regrow(Map<String, Object> s, GuildCrops.Patch p)
 	{
 		Set<?> saved = (Set<?>) s.get("bonusGuildRegrow");
 		JComboBox<String> c = new JComboBox<>(new String[]{"Each time it's full", "Only newly grown"});
@@ -369,9 +353,9 @@ final class SettingsView extends JPanel
 		c.setToolTipText("It grows back after you pick it. Follow that too, or only a new one you planted?");
 		c.addActionListener(e ->
 		{
-			Set<com.randommaxing.bonus.GuildCrops.Patch> next = EnumSet.noneOf(com.randommaxing.bonus.GuildCrops.Patch.class);
+			Set<GuildCrops.Patch> next = EnumSet.noneOf(GuildCrops.Patch.class);
 			Set<?> now = (Set<?>) (drawnSettings == null ? s : drawnSettings).get("bonusGuildRegrow");
-			for (com.randommaxing.bonus.GuildCrops.Patch o : com.randommaxing.bonus.GuildPatches.REGROWS)
+			for (GuildCrops.Patch o : GuildPatches.REGROWS)
 			{
 				if (o == p ? c.getSelectedIndex() == 0 : now == null || now.contains(o))
 				{
@@ -380,7 +364,7 @@ final class SettingsView extends JPanel
 			}
 			setQuietly("bonusGuildRegrow", next);
 		});
-		JPanel row = new JPanel(new java.awt.BorderLayout());
+		JPanel row = new JPanel(new BorderLayout());
 		row.setOpaque(false);
 		row.setBorder(BorderFactory.createEmptyBorder(1, 36, 3, 0));
 		row.add(c);
@@ -391,7 +375,7 @@ final class SettingsView extends JPanel
 	private void soonField(JPanel card, Map<String, Object> s)
 	{
 		String key = "bonusSoonMinutes";
-		javax.swing.JTextField c = new javax.swing.JTextField(String.valueOf(number(s, key)));
+		JTextField c = new JTextField(String.valueOf(number(s, key)));
 		c.setToolTipText("<html><body style='width:200px'>When a run is ready, the box also says what else will be ready "
 			+ "within this many minutes. 0 = off.</body></html>");
 		Runnable save = () ->
@@ -409,10 +393,10 @@ final class SettingsView extends JPanel
 			}
 		};
 		c.addActionListener(e -> save.run());
-		c.addFocusListener(new java.awt.event.FocusAdapter()
+		c.addFocusListener(new FocusAdapter()
 		{
 			@Override
-			public void focusLost(java.awt.event.FocusEvent e)
+			public void focusLost(FocusEvent e)
 			{
 				save.run();
 			}
@@ -445,7 +429,7 @@ final class SettingsView extends JPanel
 			choice(card, "How often", often);
 			if (on(s, BonusKind.SKILL_BURST.getConfigKey()))
 			{
-				Set<Integer> sizes = new TreeSet<>(java.util.Arrays.asList(10, 25, 50, 75, 100));
+				Set<Integer> sizes = new TreeSet<>(Arrays.asList(10, 25, 50, 75, 100));
 				int size = number(s, "bonusBurstSize");
 				sizes.add(size);
 				JComboBox<String> c = new JComboBox<>();
@@ -464,7 +448,7 @@ final class SettingsView extends JPanel
 	}
 
 	/** The parts under Advanced by config section, with their titles. */
-	static final Map<String, String> FINE = new java.util.LinkedHashMap<>();
+	static final Map<String, String> FINE = new LinkedHashMap<>();
 	static
 	{
 		FINE.put(RandomMaxingConfig.xpSection, "XP amounts");
@@ -480,7 +464,7 @@ final class SettingsView extends JPanel
 
 	private static final String ADVANCED = "advanced";
 	/** The Advanced button and the parts under it that are open. */
-	private final Set<String> open = new java.util.HashSet<>();
+	private final Set<String> open = new HashSet<>();
 
 	/** Opens Advanced and every part, for the preview. */
 	void openAdvanced()
@@ -569,7 +553,7 @@ final class SettingsView extends JPanel
 		else if (v instanceof Integer)
 		{
 			int now = Math.max(o.min, Math.min(o.max, (Integer) v));
-			javax.swing.JSpinner c = new javax.swing.JSpinner(new javax.swing.SpinnerNumberModel(now, o.min, o.max, o.max > 1000 ? 5000 : 1));
+			JSpinner c = new JSpinner(new SpinnerNumberModel(now, o.min, o.max, o.max > 1000 ? 5000 : 1));
 			c.addChangeListener(e -> setQuietly(o.key, c.getValue()));
 			row(list, o.name, tip, c, o.max > 1000 ? 100 : 62);
 		}
@@ -584,7 +568,7 @@ final class SettingsView extends JPanel
 		}
 		else if (v instanceof String)
 		{
-			javax.swing.JTextField c = new javax.swing.JTextField((String) v);
+			JTextField c = new JTextField((String) v);
 			c.setToolTipText(tip);
 			Runnable save = () ->
 			{
@@ -595,10 +579,10 @@ final class SettingsView extends JPanel
 				}
 			};
 			c.addActionListener(e -> save.run());
-			c.addFocusListener(new java.awt.event.FocusAdapter()
+			c.addFocusListener(new FocusAdapter()
 			{
 				@Override
-				public void focusLost(java.awt.event.FocusEvent e)
+				public void focusLost(FocusEvent e)
 				{
 					save.run();
 				}
@@ -609,8 +593,8 @@ final class SettingsView extends JPanel
 		else if ("mixPathways".equals(o.key) && v instanceof Set)
 		{
 			list.add(caption("Mix of All uses (none ticked = all)", null));
-			Set<com.randommaxing.pathway.MixPathway> picked = EnumSet.noneOf(com.randommaxing.pathway.MixPathway.class);
-			for (com.randommaxing.pathway.MixPathway p : com.randommaxing.pathway.MixPathway.values())
+			Set<MixPathway> picked = EnumSet.noneOf(MixPathway.class);
+			for (MixPathway p : MixPathway.values())
 			{
 				if (((Set<?>) v).contains(p))
 				{
@@ -637,15 +621,15 @@ final class SettingsView extends JPanel
 	/** Every choice for an option that picks from a list. */
 	static Object[] choices(Object v)
 	{
-		return v instanceof com.randommaxing.engine.FixedIncrement ? com.randommaxing.engine.FixedIncrement.values()
-			: v instanceof com.randommaxing.pathway.ObjectiveKind ? com.randommaxing.pathway.ObjectiveKind.values()
-			: v instanceof com.randommaxing.pathway.PathwayDifficulty ? com.randommaxing.pathway.PathwayDifficulty.values()
-			: v instanceof com.randommaxing.pathway.BaselineMode ? com.randommaxing.pathway.BaselineMode.values()
-			: v instanceof com.randommaxing.clog.SkillClogScope ? com.randommaxing.clog.SkillClogScope.values()
+		return v instanceof FixedIncrement ? FixedIncrement.values()
+			: v instanceof ObjectiveKind ? ObjectiveKind.values()
+			: v instanceof PathwayDifficulty ? PathwayDifficulty.values()
+			: v instanceof BaselineMode ? BaselineMode.values()
+			: v instanceof SkillClogScope ? SkillClogScope.values()
 			: new Object[]{v};
 	}
 
-	private static javax.swing.JComponent caption(String name, String tip)
+	private static JComponent caption(String name, String tip)
 	{
 		JLabel l = UiKit.label(UiKit.wrap(name, TEXT_WIDTH), FontManager.getRunescapeSmallFont(), UiKit.TEXT);
 		l.setToolTipText(tip);
@@ -653,7 +637,7 @@ final class SettingsView extends JPanel
 		return UiKit.fill(l);
 	}
 
-	private static void row(JPanel list, String name, String tip, javax.swing.JComponent c, int width)
+	private static void row(JPanel list, String name, String tip, JComponent c, int width)
 	{
 		JPanel row = new JPanel(new BorderLayout(6, 0));
 		row.setOpaque(false);
@@ -661,8 +645,8 @@ final class SettingsView extends JPanel
 		JLabel l = UiKit.label(UiKit.wrap(name, width > 90 ? 66 : 96), FontManager.getRunescapeSmallFont(), UiKit.TEXT);
 		l.setToolTipText(tip);
 		row.add(l, BorderLayout.CENTER);
-		c.setPreferredSize(new java.awt.Dimension(width, 24));
-		JPanel holder = new JPanel(new java.awt.GridBagLayout());
+		c.setPreferredSize(new Dimension(width, 24));
+		JPanel holder = new JPanel(new GridBagLayout());
 		holder.setOpaque(false);
 		holder.add(c);
 		row.add(holder, BorderLayout.EAST);
@@ -692,7 +676,7 @@ final class SettingsView extends JPanel
 			}
 			if (s.get("logMode") == LogMode.COMBINED)
 			{
-				Set<Integer> chances = new TreeSet<>(java.util.Arrays.asList(10, 25, 50, 75, 90));
+				Set<Integer> chances = new TreeSet<>(Arrays.asList(10, 25, 50, 75, 90));
 				int chance = number(s, "logCombinedChance");
 				chances.add(chance);
 				JComboBox<String> c = new JComboBox<>(chances.stream().map(n -> n + "%").toArray(String[]::new));
@@ -721,7 +705,7 @@ final class SettingsView extends JPanel
 			check(card, s, "loadoutMain", "Items for my objective", null);
 			check(card, s, "loadoutBonus", "Items for my bonus", "Only while that bonus is on show.");
 			card.add(UiKit.subHeader("My loadouts"));
-			for (com.randommaxing.loadout.Loadout l : snap.loadouts)
+			for (Loadout l : snap.loadouts)
 			{
 				JPanel row = new JPanel(new BorderLayout(6, 0));
 				row.setOpaque(false);
@@ -829,7 +813,7 @@ final class SettingsView extends JPanel
 
 	private static boolean clogPath(PanelSnapshot snap)
 	{
-		return snap.paths != null && com.randommaxing.pathway.PathwayId.isClogPath(snap.paths.activePathway);
+		return snap.paths != null && PathwayId.isClogPath(snap.paths.activePathway);
 	}
 
 	private static Set<Skill> nines(PanelSnapshot snap)
@@ -867,7 +851,7 @@ final class SettingsView extends JPanel
 		item(menu, "Clear timer", () -> actions.clearTimer(t));
 		JButton edit = UiKit.smallButton("Edit ▾");
 		edit.addActionListener(e -> menu.show(edit, 0, edit.getHeight()));
-		JPanel east = new JPanel(new java.awt.GridBagLayout());
+		JPanel east = new JPanel(new GridBagLayout());
 		east.setOpaque(false);
 		east.add(edit);
 		row.add(east, BorderLayout.EAST);
@@ -1008,7 +992,7 @@ final class SettingsView extends JPanel
 		JLabel l = UiKit.label(UiKit.wrap(label, 54), FontManager.getRunescapeSmallFont(), UiKit.TEXT);
 		l.setToolTipText(c.getToolTipText());
 		row.add(l, BorderLayout.CENTER);
-		c.setPreferredSize(new java.awt.Dimension(118, c.getPreferredSize().height));
+		c.setPreferredSize(new Dimension(118, c.getPreferredSize().height));
 		row.add(c, BorderLayout.EAST);
 		card.add(UiKit.fill(row));
 	}

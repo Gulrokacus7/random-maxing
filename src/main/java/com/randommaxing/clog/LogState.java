@@ -1,9 +1,6 @@
 package com.randommaxing.clog;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Collection Log progress for one account, saved separately from skill progress so the two
@@ -42,23 +39,23 @@ public final class LogState
 	private int entriesViaObjectives;
 	private int rerolls;
 	/** Your own choices from the right-click menu: clogs you made optional, and ones you made required. */
-	private java.util.Set<Integer> markedOptional;
-	private java.util.Set<Integer> markedRequired;
+	private Set<Integer> markedOptional;
+	private Set<Integer> markedRequired;
 
-	public java.util.Set<Integer> getMarkedOptional()
+	public Set<Integer> getMarkedOptional()
 	{
 		if (markedOptional == null)
 		{
-			markedOptional = new java.util.HashSet<>();
+			markedOptional = new HashSet<>();
 		}
 		return markedOptional;
 	}
 
-	public java.util.Set<Integer> getMarkedRequired()
+	public Set<Integer> getMarkedRequired()
 	{
 		if (markedRequired == null)
 		{
-			markedRequired = new java.util.HashSet<>();
+			markedRequired = new HashSet<>();
 		}
 		return markedRequired;
 	}

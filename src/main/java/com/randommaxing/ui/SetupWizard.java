@@ -1,30 +1,18 @@
 package com.randommaxing.ui;
 
 import com.randommaxing.MaxedSkills;
+import com.randommaxing.bonus.BonusCategory;
 import com.randommaxing.bonus.BonusKind;
+import com.randommaxing.bonus.BonusSettings;
+import com.randommaxing.bonus.RunType;
 import com.randommaxing.clog.SkillClogScope;
 import com.randommaxing.engine.Skills;
 import com.randommaxing.pathway.PathwayId;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.GridLayout;
-import java.awt.Window;
-import java.util.Map;
+import java.awt.*;
+import java.util.*;
 import java.util.function.Consumer;
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JCheckBox;
-import javax.swing.JComboBox;
-import javax.swing.JComponent;
-import javax.swing.JDialog;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.SwingUtilities;
-import javax.swing.WindowConstants;
+import java.util.function.IntConsumer;
+import javax.swing.*;
 import net.runelite.api.Skill;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
@@ -432,7 +420,7 @@ final class SetupWizard
 			{
 				f.clogScope = (SkillClogScope) scope.getSelectedItem();
 				// Rebuild the step so the example gets the room it needs (it can be one line or three).
-				javax.swing.SwingUtilities.invokeLater(this::redraw);
+				SwingUtilities.invokeLater(this::redraw);
 			});
 			gap(3);
 			add(scope);
@@ -511,7 +499,7 @@ final class SetupWizard
 		chal.addActionListener(e ->
 		{
 			f.challengesEnabled = chal.isSelected();
-			if (f.challengesEnabled && java.util.Collections.disjoint(f.bonusKinds, java.util.Arrays.asList(CHALLENGE_ORDER)))
+			if (f.challengesEnabled && Collections.disjoint(f.bonusKinds, Arrays.asList(CHALLENGE_ORDER)))
 			{
 				f.bonusKinds.add(BonusKind.SKILL_BURST);
 			}
@@ -546,7 +534,7 @@ final class SetupWizard
 				{
 					f.bonusKinds.remove(k);
 				}
-				if (k.getCategory() == com.randommaxing.bonus.BonusCategory.TIMED)
+				if (k.getCategory() == BonusCategory.TIMED)
 				{
 					redraw();
 				}
@@ -575,7 +563,7 @@ final class SetupWizard
 		}
 		row("Timed activities", f.timedEnabled ? count(TIMED_ORDER) : "Off");
 		row("Random challenges", f.challengesEnabled ? count(CHALLENGE_ORDER) + " \u00b7 "
-			+ com.randommaxing.bonus.BonusSettings.frequencyWord(f.challengeFrequency).toLowerCase() : "Off");
+			+ BonusSettings.frequencyWord(f.challengeFrequency).toLowerCase() : "Off");
 
 		body.add(UiKit.subHeader("While you play"));
 		JCheckBox box = UiKit.check("Progress box in game", f.progressBox);
@@ -621,14 +609,14 @@ final class SetupWizard
 	}
 
 	/** Patch locations (OSRS Wiki, Dec 2026), for the "tick the patches you use" lists. */
-	static final java.util.Map<com.randommaxing.bonus.RunType, String[]> PATCHES = new java.util.EnumMap<>(com.randommaxing.bonus.RunType.class);
+	static final Map<RunType, String[]> PATCHES = new EnumMap<>(RunType.class);
 	static
 	{
-		PATCHES.put(com.randommaxing.bonus.RunType.HERB, new String[]{"Falador", "Port Phasmatys", "Catherby", "Ardougne",
+		PATCHES.put(RunType.HERB, new String[]{"Falador", "Port Phasmatys", "Catherby", "Ardougne",
 			"Hosidius", "Troll Stronghold", "Harmony Island", "Weiss", "Farming Guild", "Ortus Farm"});
-		PATCHES.put(com.randommaxing.bonus.RunType.TREE, new String[]{"Lumbridge", "Varrock", "Falador", "Taverley",
+		PATCHES.put(RunType.TREE, new String[]{"Lumbridge", "Varrock", "Falador", "Taverley",
 			"Gnome Stronghold", "Farming Guild", "Nemus Retreat"});
-		PATCHES.put(com.randommaxing.bonus.RunType.FRUIT_TREE, new String[]{"Gnome Stronghold", "Catherby", "Tree Gnome Village",
+		PATCHES.put(RunType.FRUIT_TREE, new String[]{"Gnome Stronghold", "Catherby", "Tree Gnome Village",
 			"Brimhaven", "Lletya", "Farming Guild", "Kastori"});
 	}
 
@@ -636,8 +624,8 @@ final class SetupWizard
 	private void patchLists()
 	{
 		boolean any = false;
-		for (com.randommaxing.bonus.RunType t : new com.randommaxing.bonus.RunType[]{com.randommaxing.bonus.RunType.HERB,
-			com.randommaxing.bonus.RunType.TREE, com.randommaxing.bonus.RunType.FRUIT_TREE, com.randommaxing.bonus.RunType.BIRDHOUSE})
+		for (RunType t : new RunType[]{RunType.HERB,
+			RunType.TREE, RunType.FRUIT_TREE, RunType.BIRDHOUSE})
 		{
 			boolean on = false;
 			for (BonusKind k : f.bonusKinds)
@@ -650,7 +638,7 @@ final class SetupWizard
 			}
 			any = true;
 			gap(6);
-			if (t == com.randommaxing.bonus.RunType.BIRDHOUSE)
+			if (t == RunType.BIRDHOUSE)
 			{
 				JPanel row = new JPanel(new GridLayout(1, 2, 6, 0));
 				row.setOpaque(false);
@@ -661,10 +649,10 @@ final class SetupWizard
 				continue;
 			}
 			String[] names = PATCHES.get(t);
-			java.util.Set<String> ticked = f.patchNames.computeIfAbsent(t, k ->
+			Set<String> ticked = f.patchNames.computeIfAbsent(t, k ->
 			{
 				// Coming back to setup: tick as many as your saved number.
-				java.util.Set<String> start = new java.util.LinkedHashSet<>();
+				Set<String> start = new LinkedHashSet<>();
 				for (int i = 0; i < Math.min(names.length, f.patches.getOrDefault(t, 0)); i++)
 				{
 					start.add(names[i]);
@@ -702,7 +690,7 @@ final class SetupWizard
 		}
 	}
 
-	static String patchNoun(com.randommaxing.bonus.RunType t)
+	static String patchNoun(RunType t)
 	{
 		switch (t)
 		{
@@ -720,13 +708,13 @@ final class SetupWizard
 		}
 	}
 
-	static int patchMax(com.randommaxing.bonus.RunType t)
+	static int patchMax(RunType t)
 	{
-		return com.randommaxing.bonus.BonusSettings.max(t);
+		return BonusSettings.max(t);
 	}
 
 	/** "Not sure", 1, 2 ... for a run's patch count; 0 = not sure. */
-	static JComboBox<String> patchCombo(com.randommaxing.bonus.RunType t, int value, java.util.function.IntConsumer onPick)
+	static JComboBox<String> patchCombo(RunType t, int value, IntConsumer onPick)
 	{
 		String[] items = new String[patchMax(t) + 1];
 		items[0] = "Not sure";
@@ -746,24 +734,24 @@ final class SetupWizard
 	{
 		JPanel p = new JPanel(new BorderLayout(8, 0));
 		p.setOpaque(false);
-		javax.swing.JSlider slider = new javax.swing.JSlider(1, 10, Math.max(1, Math.min(10, f.challengeFrequency)));
+		JSlider slider = new JSlider(1, 10, Math.max(1, Math.min(10, f.challengeFrequency)));
 		slider.setOpaque(false);
 		slider.setMajorTickSpacing(1);
 		slider.setSnapToTicks(true);
 		slider.setPaintTicks(true);
-		java.util.Hashtable<Integer, JComponent> labels = new java.util.Hashtable<>();
+		Hashtable<Integer, JComponent> labels = new Hashtable<>();
 		labels.put(1, UiKit.label("Rare", FontManager.getRunescapeSmallFont(), UiKit.MUTED));
 		labels.put(10, UiKit.label("Often", FontManager.getRunescapeSmallFont(), UiKit.MUTED));
 		slider.setLabelTable(labels);
 		slider.setPaintLabels(true);
 		slider.setEnabled(enabled);
-		JLabel word = UiKit.label(com.randommaxing.bonus.BonusSettings.frequencyWord(slider.getValue()),
+		JLabel word = UiKit.label(BonusSettings.frequencyWord(slider.getValue()),
 			FontManager.getRunescapeFont(), enabled ? Color.WHITE : UiKit.MUTED);
 		word.setPreferredSize(new Dimension(80, word.getPreferredSize().height));
 		slider.addChangeListener(e ->
 		{
 			f.challengeFrequency = slider.getValue();
-			word.setText(com.randommaxing.bonus.BonusSettings.frequencyWord(slider.getValue()));
+			word.setText(BonusSettings.frequencyWord(slider.getValue()));
 		});
 		p.add(slider, BorderLayout.CENTER);
 		p.add(word, BorderLayout.EAST);

@@ -4,13 +4,7 @@ import com.randommaxing.bonus.BonusKind;
 import com.randommaxing.bonus.BonusObjective;
 import com.randommaxing.bonus.RunType;
 import com.randommaxing.engine.Skills;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
+import java.util.*;
 import net.runelite.api.Skill;
 
 /**

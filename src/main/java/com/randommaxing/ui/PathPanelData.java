@@ -2,6 +2,7 @@ package com.randommaxing.ui;
 
 import com.randommaxing.pathway.PathwayId;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.runelite.api.Skill;
@@ -19,7 +20,7 @@ public final class PathPanelData
 	/** Current combat / 99 choices for the Setup sections (null in previews and tests). */
 	public PathSetup setup;
 	/** Current values of the options editable on the active card, by config key. */
-	public Map<String, Object> options = new java.util.HashMap<>();
+	public Map<String, Object> options = new HashMap<>();
 
 	public PathPanelData(String activePathway, String status,
 		Map<PathwayId, List<String>> settings, Map<Skill, Double> normalized)

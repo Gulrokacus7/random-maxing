@@ -1,5 +1,6 @@
 package com.randommaxing.ui;
 
+import com.randommaxing.bonus.BonusSettings;
 import com.randommaxing.bonus.BonusState;
 
 /** Bonus objective data for the panel. */
@@ -17,7 +18,7 @@ public class BonusPanelData
 	public final boolean challengesOn;
 
 	/** The bonus settings, for which timers to show; null = all of them. */
-	public com.randommaxing.bonus.BonusSettings settings;
+	public BonusSettings settings;
 
 	public BonusPanelData(boolean enabled, BonusState state, long now, int points)
 	{

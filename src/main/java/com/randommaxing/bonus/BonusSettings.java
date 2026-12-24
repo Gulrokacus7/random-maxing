@@ -1,5 +1,6 @@
 package com.randommaxing.bonus;
 
+import com.randommaxing.engine.XpTable;
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -62,7 +63,7 @@ public class BonusSettings
 	 */
 	public int burstSize = 25;
 	/** XP amounts by level; bursts take a share of them. */
-	public com.randommaxing.engine.XpTable xpTable = com.randommaxing.engine.XpTable.DEFAULT;
+	public XpTable xpTable = XpTable.DEFAULT;
 
 	/** The kind is on and its system is on. */
 	public boolean allows(BonusKind k)

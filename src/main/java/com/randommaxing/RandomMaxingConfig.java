@@ -1,8 +1,15 @@
 package com.randommaxing;
 
+import com.randommaxing.alerts.*;
+import com.randommaxing.bonus.*;
+import com.randommaxing.clog.LogMode;
+import com.randommaxing.clog.SkillClogScope;
 import com.randommaxing.engine.Difficulty;
 import com.randommaxing.engine.FixedIncrement;
 import com.randommaxing.engine.RandomizationMode;
+import com.randommaxing.pathway.*;
+import java.util.Collections;
+import java.util.Set;
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
@@ -223,9 +230,9 @@ public interface RandomMaxingConfig extends Config
 
 	@ConfigItem(keyName = "maxedChosen", name = "Chosen maxed skills", position = 1, hidden = true,
 		description = "With 'Only the chosen skills': which 99s stay in rotation (Ctrl-click to pick several)")
-	default java.util.Set<SkillOption> maxedChosen()
+	default Set<SkillOption> maxedChosen()
 	{
-		return java.util.Collections.emptySet();
+		return Collections.emptySet();
 	}
 
 	@ConfigItem(keyName = "skillWeights", name = "Skill weights", position = 3, section = selectionSection, hidden = true,
@@ -440,16 +447,16 @@ public interface RandomMaxingConfig extends Config
 
 	@ConfigItem(keyName = "pathwayKind", name = "Objective type", position = 0, section = pathwayObjectiveSection, hidden = true,
 		description = "What a pathway objective asks for.")
-	default com.randommaxing.pathway.ObjectiveKind pathwayKind()
+	default ObjectiveKind pathwayKind()
 	{
-		return com.randommaxing.pathway.ObjectiveKind.RANDOM_XP;
+		return ObjectiveKind.RANDOM_XP;
 	}
 
 	@ConfigItem(keyName = "pathwayDifficulty", name = "Pathway difficulty", position = 1, section = pathwayObjectiveSection, hidden = true,
 		description = "Makes pathway objectives smaller or bigger. Normal leaves them as they are.")
-	default com.randommaxing.pathway.PathwayDifficulty pathwayDifficulty()
+	default PathwayDifficulty pathwayDifficulty()
 	{
-		return com.randommaxing.pathway.PathwayDifficulty.CUSTOM;
+		return PathwayDifficulty.CUSTOM;
 	}
 
 	@Range(min = 1, max = 98)
@@ -487,9 +494,9 @@ public interface RandomMaxingConfig extends Config
 
 	@ConfigItem(keyName = "baselineMode", name = "Progress measured from", position = 0, section = pathwayRuleSection, hidden = true,
 		description = "Normalized progress = (current XP - start) / (99 XP - start). Start is either your XP when the journey began, or 0.")
-	default com.randommaxing.pathway.BaselineMode baselineMode()
+	default BaselineMode baselineMode()
 	{
-		return com.randommaxing.pathway.BaselineMode.JOURNEY_START;
+		return BaselineMode.JOURNEY_START;
 	}
 
 	@Range(max = 100)
@@ -522,7 +529,7 @@ public interface RandomMaxingConfig extends Config
 		description = "Dependency pathway groups, separated by ';', skills in a chain separated by '>'")
 	default String dependencyGroups()
 	{
-		return com.randommaxing.pathway.PathwaySettings.DEFAULT_GROUPS;
+		return PathwaySettings.DEFAULT_GROUPS;
 	}
 
 	@Range(max = 100)
@@ -591,9 +598,9 @@ public interface RandomMaxingConfig extends Config
 
 	@ConfigItem(keyName = "mixPathways", name = "Mix of All: pathways", position = 14, section = pathwayRuleSection, hidden = true,
 		description = "Which pathways Mix of All draws from (Ctrl-click to pick several). None selected = all of them.")
-	default java.util.Set<com.randommaxing.pathway.MixPathway> mixPathways()
+	default Set<MixPathway> mixPathways()
 	{
-		return java.util.Collections.emptySet();
+		return Collections.emptySet();
 	}
 
 	@ConfigItem(keyName = "mixRandomRoll", name = "Mix of All: Random Roll", position = 15, section = pathwayRuleSection, hidden = true,
@@ -613,9 +620,9 @@ public interface RandomMaxingConfig extends Config
 
 	@ConfigItem(keyName = "clogMaxedChosen", name = "Skilling clogs: chosen 99s", position = 17, hidden = true,
 		description = "With 'Only the chosen skills': which 99s CLog Based Skilling can pick (Ctrl-click to pick several)")
-	default java.util.Set<SkillOption> clogMaxedChosen()
+	default Set<SkillOption> clogMaxedChosen()
 	{
-		return java.util.Collections.emptySet();
+		return Collections.emptySet();
 	}
 
 	// ---------------------------------------------------------------- Collection Log
@@ -636,9 +643,9 @@ public interface RandomMaxingConfig extends Config
 
 	@ConfigItem(keyName = "logMode", name = "Integration mode", position = 2, hidden = true,
 		description = "Independent: on its own. Secondary goal: always runs beside your skill objective. Combined: each objective is either kind. Challenge: each skill objective also needs a log one.")
-	default com.randommaxing.clog.LogMode logMode()
+	default LogMode logMode()
 	{
-		return com.randommaxing.clog.LogMode.INDEPENDENT;
+		return LogMode.INDEPENDENT;
 	}
 
 	@Range(min = 5, max = 95)
@@ -695,9 +702,9 @@ public interface RandomMaxingConfig extends Config
 
 	@ConfigItem(keyName = "skillClogScope", name = "Skilling clog goal", position = 9, section = clogSection, hidden = true,
 		description = "Any clog from the skill, or clogs from one activity at a time (e.g. only Wintertodt).")
-	default com.randommaxing.clog.SkillClogScope skillClogScope()
+	default SkillClogScope skillClogScope()
 	{
-		return com.randommaxing.clog.SkillClogScope.ANY_IN_SKILL;
+		return SkillClogScope.ANY_IN_SKILL;
 	}
 
 	@ConfigItem(keyName = "logNewAny", name = "New entry", position = 0, section = clogObjectiveSection, hidden = true,
@@ -819,23 +826,23 @@ public interface RandomMaxingConfig extends Config
 	}
 	@ConfigItem(keyName = "bonusBox", name = "Bonus in game", position = 5, hidden = true,
 		description = "Where a bonus objective shows on the game screen")
-	default com.randommaxing.bonus.BonusBoxMode bonusBox()
+	default BonusBoxMode bonusBox()
 	{
-		return com.randommaxing.bonus.BonusBoxMode.TOGETHER;
+		return BonusBoxMode.TOGETHER;
 	}
 
 	@ConfigItem(keyName = "glowColor", name = "Glow color", position = 6, hidden = true,
 		description = "The color a new bonus objective glows in")
-	default com.randommaxing.bonus.GlowColor glowColor()
+	default GlowColor glowColor()
 	{
-		return com.randommaxing.bonus.GlowColor.GOLD;
+		return GlowColor.GOLD;
 	}
 
 	@ConfigItem(keyName = "glowStrength", name = "Glow strength", position = 7, hidden = true,
 		description = "How much a new bonus objective stands out")
-	default com.randommaxing.bonus.GlowStrength glowStrength()
+	default GlowStrength glowStrength()
 	{
-		return com.randommaxing.bonus.GlowStrength.NORMAL;
+		return GlowStrength.NORMAL;
 	}
 
 	@ConfigItem(keyName = "bonusSoonMinutes", name = "Ready soon note", position = 8, hidden = true,
@@ -899,16 +906,16 @@ public interface RandomMaxingConfig extends Config
 
 	@ConfigItem(keyName = "bonusGuildPatchList", name = "Guild patches to follow", position = 4, hidden = true,
 		description = "Which Farming Guild patches to follow")
-	default java.util.Set<com.randommaxing.bonus.GuildCrops.Patch> bonusGuildPatchList()
+	default Set<GuildCrops.Patch> bonusGuildPatchList()
 	{
-		return com.randommaxing.bonus.GuildPatches.CHOICES;
+		return GuildPatches.CHOICES;
 	}
 
 	@ConfigItem(keyName = "bonusGuildRegrow", name = "Guild patches to follow as they regrow", position = 4, hidden = true,
 		description = "Guild patches to bring up each time they're full again, not only when newly grown")
-	default java.util.Set<com.randommaxing.bonus.GuildCrops.Patch> bonusGuildRegrow()
+	default Set<GuildCrops.Patch> bonusGuildRegrow()
 	{
-		return com.randommaxing.bonus.GuildPatches.REGROWS;
+		return GuildPatches.REGROWS;
 	}
 
 	@ConfigItem(keyName = "bonusContractWithRuns", name = "Farming contracts with my runs", position = 4, hidden = true,
@@ -1088,9 +1095,9 @@ public interface RandomMaxingConfig extends Config
 
 	@ConfigItem(keyName = "alertDelay", name = "Alert after", position = 42, hidden = true,
 		description = "How long you must be stopped before the alert")
-	default com.randommaxing.alerts.AlertDelay alertDelay()
+	default AlertDelay alertDelay()
 	{
-		return com.randommaxing.alerts.AlertDelay.S5;
+		return AlertDelay.S5;
 	}
 
 	@ConfigItem(keyName = "alertSound", name = "Alert sound", position = 43, hidden = true,
@@ -1102,16 +1109,16 @@ public interface RandomMaxingConfig extends Config
 
 	@ConfigItem(keyName = "alertSoundChoice", name = "Which sound", position = 44, hidden = true,
 		description = "The alert sound")
-	default com.randommaxing.alerts.AlertSound alertSoundChoice()
+	default AlertSound alertSoundChoice()
 	{
-		return com.randommaxing.alerts.AlertSound.CHIME;
+		return AlertSound.CHIME;
 	}
 
 	@ConfigItem(keyName = "alertVolume", name = "Alert volume", position = 45, hidden = true,
 		description = "How loud the alert sound is")
-	default com.randommaxing.alerts.AlertVolume alertVolume()
+	default AlertVolume alertVolume()
 	{
-		return com.randommaxing.alerts.AlertVolume.MEDIUM;
+		return AlertVolume.MEDIUM;
 	}
 
 	@ConfigItem(keyName = "alertFlash", name = "Alert flash", position = 46, hidden = true,
@@ -1123,23 +1130,23 @@ public interface RandomMaxingConfig extends Config
 
 	@ConfigItem(keyName = "alertFlashColor", name = "Flash color", position = 47, hidden = true,
 		description = "The color of the flash")
-	default com.randommaxing.bonus.GlowColor alertFlashColor()
+	default GlowColor alertFlashColor()
 	{
-		return com.randommaxing.bonus.GlowColor.GOLD;
+		return GlowColor.GOLD;
 	}
 
 	@ConfigItem(keyName = "alertFlashLength", name = "Flash length", position = 48, hidden = true,
 		description = "How long the flash lasts")
-	default com.randommaxing.alerts.FlashLength alertFlashLength()
+	default FlashLength alertFlashLength()
 	{
-		return com.randommaxing.alerts.FlashLength.MEDIUM;
+		return FlashLength.MEDIUM;
 	}
 
 	@ConfigItem(keyName = "alertFlashStrength", name = "Flash strength", position = 49, hidden = true,
 		description = "How strong the flash is")
-	default com.randommaxing.alerts.FlashStrength alertFlashStrength()
+	default FlashStrength alertFlashStrength()
 	{
-		return com.randommaxing.alerts.FlashStrength.SUBTLE;
+		return FlashStrength.SUBTLE;
 	}
 
 	@ConfigItem(keyName = "alertOnlyUnfocused", name = "Only when RuneLite isn't focused", position = 50, hidden = true,

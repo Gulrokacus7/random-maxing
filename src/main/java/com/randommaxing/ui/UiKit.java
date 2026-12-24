@@ -1,16 +1,13 @@
 package com.randommaxing.ui;
 
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Font;
+import com.randommaxing.clog.LogMode;
+import com.randommaxing.pathway.PathwayId;
+import java.awt.*;
+import java.awt.image.BufferedImage;
 import java.text.DecimalFormat;
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.SwingConstants;
+import java.util.Objects;
+import java.util.function.Consumer;
+import javax.swing.*;
 import javax.swing.border.Border;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
@@ -38,19 +35,19 @@ final class UiKit
 	}
 
 	/** Round pathway badge (glyph on the pathway's color); Random Roll gets the die. */
-	static JComponent badge(com.randommaxing.pathway.PathwayId id, int size)
+	static JComponent badge(PathwayId id, int size)
 	{
 		JComponent c = new JComponent()
 		{
 			@Override
-			protected void paintComponent(java.awt.Graphics g0)
+			protected void paintComponent(Graphics g0)
 			{
-				java.awt.Graphics2D g = (java.awt.Graphics2D) g0.create();
-				g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
-				g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+				Graphics2D g = (Graphics2D) g0.create();
+				g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+				g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 				if (id == null)
 				{
-					java.awt.image.BufferedImage die = RandomMaxingPanel.createNavIcon();
+					BufferedImage die = RandomMaxingPanel.createNavIcon();
 					g.drawImage(die, (getWidth() - size) / 2, (getHeight() - size) / 2, size, size, null);
 				}
 				else
@@ -60,7 +57,7 @@ final class UiKit
 					g.setColor(Color.WHITE);
 					Font f = new Font(Font.DIALOG, Font.BOLD, Math.max(9, size * 11 / 20));
 					g.setFont(f);
-					java.awt.FontMetrics fm = g.getFontMetrics();
+					FontMetrics fm = g.getFontMetrics();
 					String t = id.getBadge();
 					g.drawString(t, (size - fm.stringWidth(t)) / 2, (getHeight() - fm.getHeight()) / 2 + fm.getAscent());
 				}
@@ -202,7 +199,7 @@ final class UiKit
 	/** Buttons side by side, sharing the width, with a little space above. */
 	static JComponent buttonsRow(JButton... buttons)
 	{
-		JPanel p = new JPanel(new java.awt.GridLayout(1, buttons.length, 4, 0));
+		JPanel p = new JPanel(new GridLayout(1, buttons.length, 4, 0));
 		p.setOpaque(false);
 		p.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
 		for (JButton b : buttons)
@@ -226,9 +223,9 @@ final class UiKit
 		return p;
 	}
 
-	static javax.swing.JCheckBox check(String text, boolean on)
+	static JCheckBox check(String text, boolean on)
 	{
-		javax.swing.JCheckBox c = new javax.swing.JCheckBox(text, on);
+		JCheckBox c = new JCheckBox(text, on);
 		c.setOpaque(false);
 		c.setFont(FontManager.getRunescapeFont());
 		c.setForeground(Color.WHITE);
@@ -241,13 +238,13 @@ final class UiKit
 		c.setDisabledIcon(new CheckIcon(false, false, true));
 		c.setDisabledSelectedIcon(new CheckIcon(true, false, true));
 		c.setIconTextGap(7);
-		c.setVerticalTextPosition(javax.swing.SwingConstants.TOP);
-		c.setVerticalAlignment(javax.swing.SwingConstants.TOP);
+		c.setVerticalTextPosition(SwingConstants.TOP);
+		c.setVerticalAlignment(SwingConstants.TOP);
 		return c;
 	}
 
 	/** A checkbox that's easy to see on the dark panel: light outlined box, blue with a white tick when on. */
-	private static final class CheckIcon implements javax.swing.Icon
+	private static final class CheckIcon implements Icon
 	{
 		private static final int SIZE = 14;
 		private final boolean on;
@@ -267,17 +264,17 @@ final class UiKit
 		}
 
 		@Override
-		public void paintIcon(java.awt.Component c, java.awt.Graphics g0, int x, int y)
+		public void paintIcon(Component c, Graphics g0, int x, int y)
 		{
-			java.awt.Graphics2D g = (java.awt.Graphics2D) g0.create();
-			g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+			Graphics2D g = (Graphics2D) g0.create();
+			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			y += 1;
 			if (on)
 			{
 				g.setColor(locked ? new Color(105, 105, 105) : hover ? BUTTON_HOVER : BUTTON);
 				g.fillRoundRect(x, y, SIZE, SIZE, 4, 4);
 				g.setColor(locked ? new Color(225, 225, 225) : Color.WHITE);
-				g.setStroke(new java.awt.BasicStroke(2f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+				g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 				g.drawPolyline(new int[]{x + 3, x + 6, x + 11}, new int[]{y + 7, y + 10, y + 4}, 3);
 			}
 			else
@@ -285,7 +282,7 @@ final class UiKit
 				g.setColor(new Color(22, 22, 22));
 				g.fillRoundRect(x, y, SIZE, SIZE, 4, 4);
 				g.setColor(locked ? new Color(110, 110, 110) : hover ? Color.WHITE : new Color(200, 200, 200));
-				g.setStroke(new java.awt.BasicStroke(1.5f));
+				g.setStroke(new BasicStroke(1.5f));
 				g.drawRoundRect(x + 1, y + 1, SIZE - 2, SIZE - 2, 4, 4);
 			}
 			g.dispose();
@@ -340,7 +337,7 @@ final class UiKit
 		}
 		try
 		{
-			return com.randommaxing.pathway.PathwayId.valueOf(id).getSummary();
+			return PathwayId.valueOf(id).getSummary();
 		}
 		catch (IllegalArgumentException e)
 		{
@@ -356,7 +353,7 @@ final class UiKit
 		{
 			try
 			{
-				more = com.randommaxing.pathway.PathwayId.valueOf(id).getHowItWorks();
+				more = PathwayId.valueOf(id).getHowItWorks();
 			}
 			catch (IllegalArgumentException e)
 			{
@@ -377,24 +374,24 @@ final class UiKit
 		return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
 	}
 
-	static javax.swing.JComboBox<PathChoice> pathwayCombo(String selected, java.util.function.Consumer<String> onPick)
+	static JComboBox<PathChoice> pathwayCombo(String selected, Consumer<String> onPick)
 	{
-		javax.swing.JComboBox<PathChoice> c = new javax.swing.JComboBox<>();
+		JComboBox<PathChoice> c = new JComboBox<>();
 		c.addItem(new PathChoice(true, null, "Recommended"));
 		c.addItem(new PathChoice(false, null, "Random Roll (classic)"));
-		for (com.randommaxing.pathway.PathwayId id : com.randommaxing.pathway.PathwayId.recommended())
+		for (PathwayId id : PathwayId.recommended())
 		{
 			c.addItem(new PathChoice(false, id.name(), id.getDisplayName()));
 		}
 		c.addItem(new PathChoice(true, null, "Other modes"));
-		for (com.randommaxing.pathway.PathwayId id : com.randommaxing.pathway.PathwayId.others())
+		for (PathwayId id : PathwayId.others())
 		{
 			c.addItem(new PathChoice(false, id.name(), id.getDisplayName()));
 		}
 		for (int i = 0; i < c.getItemCount(); i++)
 		{
 			PathChoice p = c.getItemAt(i);
-			if (!p.heading && java.util.Objects.equals(p.id, selected))
+			if (!p.heading && Objects.equals(p.id, selected))
 			{
 				c.setSelectedIndex(i);
 				break;
@@ -403,11 +400,11 @@ final class UiKit
 		styleCombo(c);
 		PathChoice first = (PathChoice) c.getSelectedItem();
 		c.setToolTipText(first == null || first.heading ? null : modeTooltip(first.id));
-		javax.swing.ListCellRenderer<? super PathChoice> base = c.getRenderer();
+		ListCellRenderer<? super PathChoice> base = c.getRenderer();
 		c.setRenderer((list, value, index, isSelected, hasFocus) ->
 		{
 			boolean heading = value != null && value.heading;
-			java.awt.Component comp = base.getListCellRendererComponent(list, value, index, isSelected && !heading, hasFocus && !heading);
+			Component comp = base.getListCellRendererComponent(list, value, index, isSelected && !heading, hasFocus && !heading);
 			if (comp instanceof JLabel)
 			{
 				JLabel l = (JLabel) comp;
@@ -444,17 +441,17 @@ final class UiKit
 	}
 
 	/** Log mode dropdown: hover a choice to see what it does. */
-	static javax.swing.JComboBox<com.randommaxing.clog.LogMode> logModeCombo(com.randommaxing.clog.LogMode selected,
-		java.util.function.Consumer<com.randommaxing.clog.LogMode> onPick)
+	static JComboBox<LogMode> logModeCombo(LogMode selected,
+		Consumer<LogMode> onPick)
 	{
-		javax.swing.JComboBox<com.randommaxing.clog.LogMode> c = new javax.swing.JComboBox<>(com.randommaxing.clog.LogMode.values());
+		JComboBox<LogMode> c = new JComboBox<>(LogMode.values());
 		c.setSelectedItem(selected);
 		styleCombo(c);
 		c.setToolTipText(tooltip(selected.toString(), selected.getDescription()));
-		javax.swing.ListCellRenderer<? super com.randommaxing.clog.LogMode> base = c.getRenderer();
+		ListCellRenderer<? super LogMode> base = c.getRenderer();
 		c.setRenderer((list, value, index, isSelected, hasFocus) ->
 		{
-			java.awt.Component comp = base.getListCellRendererComponent(list, value, index, isSelected, hasFocus);
+			Component comp = base.getListCellRendererComponent(list, value, index, isSelected, hasFocus);
 			if (comp instanceof JLabel && value != null)
 			{
 				((JLabel) comp).setToolTipText(tooltip(value.toString(), value.getDescription()));
@@ -463,7 +460,7 @@ final class UiKit
 		});
 		c.addActionListener(e ->
 		{
-			com.randommaxing.clog.LogMode m = (com.randommaxing.clog.LogMode) c.getSelectedItem();
+			LogMode m = (LogMode) c.getSelectedItem();
 			if (m != null)
 			{
 				c.setToolTipText(tooltip(m.toString(), m.getDescription()));
@@ -474,7 +471,7 @@ final class UiKit
 	}
 
 	/** Dropdown styled like RuneLite's own: dark box, white text. */
-	static void styleCombo(javax.swing.JComboBox<?> c)
+	static void styleCombo(JComboBox<?> c)
 	{
 		c.setFont(FontManager.getRunescapeFont());
 		c.setBackground(ColorScheme.DARK_GRAY_COLOR);

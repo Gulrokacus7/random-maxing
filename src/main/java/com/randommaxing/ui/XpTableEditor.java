@@ -1,27 +1,14 @@
 package com.randommaxing.ui;
 
 import com.randommaxing.engine.XpTable;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.Toolkit;
-import java.awt.Window;
+import java.awt.*;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.StringSelection;
+import java.awt.datatransfer.UnsupportedFlavorException;
+import java.io.IOException;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JDialog;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTable;
-import javax.swing.JTextField;
-import javax.swing.SwingUtilities;
+import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
@@ -90,7 +77,7 @@ final class XpTableEditor extends JPanel
 			{
 				load((String) Toolkit.getDefaultToolkit().getSystemClipboard().getData(DataFlavor.stringFlavor));
 			}
-			catch (java.awt.datatransfer.UnsupportedFlavorException | java.io.IOException | IllegalStateException ex)
+			catch (UnsupportedFlavorException | IOException | IllegalStateException ex)
 			{
 				say("There is no text to paste.", ERROR);
 			}
@@ -193,7 +180,7 @@ final class XpTableEditor extends JPanel
 	static void open(Component parent, String current, Consumer<String> onSave)
 	{
 		Window owner = SwingUtilities.getWindowAncestor(parent);
-		JDialog d = new JDialog(owner, "Random Maxing: XP table", java.awt.Dialog.ModalityType.DOCUMENT_MODAL);
+		JDialog d = new JDialog(owner, "Random Maxing: XP table", Dialog.ModalityType.DOCUMENT_MODAL);
 		d.setContentPane(new XpTableEditor(current, onSave, d::dispose));
 		d.pack();
 		d.setLocationRelativeTo(owner);

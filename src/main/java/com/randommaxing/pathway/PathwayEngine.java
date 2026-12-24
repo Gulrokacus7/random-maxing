@@ -1,14 +1,13 @@
 package com.randommaxing.pathway;
 
+import com.randommaxing.engine.ObjectiveGenerator;
+import com.randommaxing.engine.RandomRollSizes;
+import com.randommaxing.engine.XpScaling;
 import com.randommaxing.model.Objective;
 import com.randommaxing.model.ObjectiveTask;
 import com.randommaxing.model.PathwayData;
 import com.randommaxing.model.ProgressionState;
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Random;
+import java.util.*;
 import net.runelite.api.Skill;
 
 /**
@@ -66,8 +65,8 @@ public class PathwayEngine
 			String name;
 			if (pick == null)
 			{
-				o = new com.randommaxing.engine.ObjectiveGenerator(r).generate(s.randomRoll, xp, st.getRecentSkills(), now);
-				o = com.randommaxing.engine.RandomRollSizes.apply(o, s.randomRoll, new com.randommaxing.engine.XpScaling(r));
+				o = new ObjectiveGenerator(r).generate(s.randomRoll, xp, st.getRecentSkills(), now);
+				o = RandomRollSizes.apply(o, s.randomRoll, new XpScaling(r));
 				name = "Random Roll";
 			}
 			else

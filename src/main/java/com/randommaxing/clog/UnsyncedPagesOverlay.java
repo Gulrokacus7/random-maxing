@@ -1,12 +1,6 @@
 package com.randommaxing.clog;
 
-import java.awt.BasicStroke;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Graphics2D;
-import java.awt.Rectangle;
-import java.awt.RenderingHints;
-import java.awt.Shape;
+import java.awt.*;
 import java.util.function.Supplier;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.InterfaceID;

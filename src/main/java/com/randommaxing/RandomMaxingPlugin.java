@@ -3,77 +3,94 @@ package com.randommaxing;
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
 import com.google.inject.Provides;
-import com.randommaxing.clog.CompletedLogObjective;
-import com.randommaxing.clog.LogCategory;
-import com.randommaxing.clog.LogController;
-import com.randommaxing.clog.LogEngine;
-import com.randommaxing.clog.LogEntry;
-import com.randommaxing.clog.LogMode;
-import com.randommaxing.clog.LogObjective;
-import com.randommaxing.clog.LogObjectiveType;
-import com.randommaxing.clog.LogProgress;
-import com.randommaxing.clog.LogSettings;
-import com.randommaxing.clog.LogState;
-import com.randommaxing.clog.LogTracker;
-import com.randommaxing.engine.GeneratorSettings;
-import com.randommaxing.engine.ObjectiveGenerator;
-import com.randommaxing.engine.ProgressionService;
-import com.randommaxing.engine.Skills;
+import com.randommaxing.alerts.*;
+import com.randommaxing.bonus.*;
+import com.randommaxing.clog.*;
+import com.randommaxing.engine.*;
+import com.randommaxing.harvest.HarvestTracker;
+import com.randommaxing.loadout.BankLoadoutTab;
+import com.randommaxing.loadout.Loadout;
+import com.randommaxing.loadout.LoadoutController;
+import com.randommaxing.loadout.LoadoutState;
 import com.randommaxing.model.CompletedObjective;
 import com.randommaxing.model.Objective;
+import com.randommaxing.model.ObjectiveTask;
 import com.randommaxing.model.ProgressionState;
-import com.randommaxing.pathway.BaselineMode;
-import com.randommaxing.pathway.PathwayContext;
-import com.randommaxing.pathway.PathwayEngine;
-import com.randommaxing.pathway.PathwayId;
-import com.randommaxing.pathway.PathwayInfo;
-import com.randommaxing.pathway.PathwaySettings;
-import com.randommaxing.pathway.SwitchMode;
-import com.randommaxing.ui.LogActions;
-import com.randommaxing.ui.LogPanelData;
-import com.randommaxing.ui.PanelSnapshot;
-import com.randommaxing.ui.PathPanelData;
-import com.randommaxing.ui.RandomMaxingPanel;
+import com.randommaxing.pathway.*;
+import com.randommaxing.ui.*;
+import java.awt.Color;
+import java.awt.Point;
+import java.awt.Rectangle;
+import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.security.SecureRandom;
-import java.util.ArrayList;
-import java.util.Random;
-import java.util.EnumMap;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
+import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
+import javax.swing.JPopupMenu;
 import javax.swing.SwingUtilities;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
+import net.runelite.api.Item;
+import net.runelite.api.Menu;
+import net.runelite.api.MenuAction;
+import net.runelite.api.MenuEntry;
+import net.runelite.api.Player;
+import net.runelite.api.ScriptID;
 import net.runelite.api.Skill;
+import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.ChatMessage;
+import net.runelite.api.events.ClientTick;
 import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.events.HitsplatApplied;
 import net.runelite.api.events.ItemContainerChanged;
+import net.runelite.api.events.MenuEntryAdded;
+import net.runelite.api.events.MenuOpened;
+import net.runelite.api.events.ScriptPostFired;
 import net.runelite.api.events.ScriptPreFired;
 import net.runelite.api.events.VarbitChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.StatChanged;
+import net.runelite.api.events.WidgetDrag;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.SoundEffectID;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.Notifier;
+import net.runelite.client.audio.AudioPlayer;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.chat.ChatColorType;
 import net.runelite.client.chat.ChatMessageBuilder;
 import net.runelite.client.chat.ChatMessageManager;
 import net.runelite.client.chat.QueuedMessage;
+import net.runelite.client.config.ConfigItemDescriptor;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.config.RuneScapeProfile;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.SkillIconManager;
+import net.runelite.client.input.MouseAdapter;
+import net.runelite.client.input.MouseListener;
+import net.runelite.client.input.MouseManager;
 import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginDependency;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.plugins.banktags.BankTagsPlugin;
 import net.runelite.client.ui.ClientToolbar;
+import net.runelite.client.ui.ClientUI;
+import net.runelite.client.ui.JagexColors;
 import net.runelite.client.ui.NavigationButton;
+import net.runelite.client.ui.overlay.OverlayManager;
+import net.runelite.client.ui.overlay.tooltip.Tooltip;
+import net.runelite.client.ui.overlay.tooltip.TooltipManager;
+import net.runelite.client.util.ColorUtil;
 import net.runelite.client.util.Text;
 
 /**
@@ -84,7 +101,7 @@ import net.runelite.client.util.Text;
  * through {@link ClientThread#invoke}.
  */
 @Slf4j
-@net.runelite.client.plugins.PluginDependency(net.runelite.client.plugins.banktags.BankTagsPlugin.class)
+@PluginDependency(BankTagsPlugin.class)
 @PluginDescriptor(
 	name = "Random Maxing",
 	description = "Randomly assigns skills and XP objectives on the road to max",
@@ -98,7 +115,7 @@ public class RandomMaxingPlugin extends Plugin
 	private Client client;
 
 	@Inject
-	private net.runelite.client.ui.overlay.tooltip.TooltipManager tooltipManager;
+	private TooltipManager tooltipManager;
 
 	@Inject
 	private ClientThread clientThread;
@@ -128,47 +145,47 @@ public class RandomMaxingPlugin extends Plugin
 	private ItemManager itemManager;
 
 	@Inject
-	private net.runelite.client.ui.overlay.OverlayManager overlayManager;
+	private OverlayManager overlayManager;
 
 	@Inject
-	private net.runelite.client.input.MouseManager mouseManager;
+	private MouseManager mouseManager;
 
 	@Inject
-	private net.runelite.client.audio.AudioPlayer audioPlayer;
+	private AudioPlayer audioPlayer;
 
 	@Inject
-	private net.runelite.client.ui.ClientUI clientUi;
+	private ClientUI clientUi;
 
 	@Inject
-	private java.util.concurrent.ScheduledExecutorService executor;
+	private ScheduledExecutorService executor;
 
 	/** Activity alerts: what you're doing, and whether it just stopped. */
-	private final com.randommaxing.alerts.ActivityMonitor activityMonitor = new com.randommaxing.alerts.ActivityMonitor();
-	private final com.randommaxing.alerts.AlertDecider alertDecider = new com.randommaxing.alerts.AlertDecider();
-	private com.randommaxing.alerts.ActivityFlashOverlay flashOverlay;
-	private net.runelite.api.coords.WorldPoint lastAlertPos;
+	private final ActivityMonitor activityMonitor = new ActivityMonitor();
+	private final AlertDecider alertDecider = new AlertDecider();
+	private ActivityFlashOverlay flashOverlay;
+	private WorldPoint lastAlertPos;
 
 	/** The dice tab in the bank. */
 	@Inject
-	private com.randommaxing.loadout.BankLoadoutTab loadoutTab;
-	private com.randommaxing.loadout.LoadoutController loadouts;
-	private com.randommaxing.harvest.HarvestTracker harvest;
+	private BankLoadoutTab loadoutTab;
+	private LoadoutController loadouts;
+	private HarvestTracker harvest;
 
-	private com.randommaxing.bonus.BonusOverlay bonusOverlay;
+	private BonusOverlay bonusOverlay;
 	/** The bonus on its own, when "Bonus in game" is "Its own box". */
-	private com.randommaxing.bonus.BonusOverlay ownBonusOverlay;
+	private BonusOverlay ownBonusOverlay;
 
 	/** A click inside the bonus box acknowledges it (stops the glow); the click doesn't reach the game. */
-	private final net.runelite.client.input.MouseListener bonusBoxClick = new net.runelite.client.input.MouseAdapter()
+	private final MouseListener bonusBoxClick = new MouseAdapter()
 	{
 		@Override
-		public java.awt.event.MouseEvent mousePressed(java.awt.event.MouseEvent e)
+		public MouseEvent mousePressed(MouseEvent e)
 		{
-			com.randommaxing.bonus.BonusOverlay main = bonusOverlay;
-			java.awt.Rectangle row = main == null ? null : main.pillArea();
-			java.awt.Rectangle at = main == null ? null : main.getBounds();
-			if (javax.swing.SwingUtilities.isLeftMouseButton(e) && !e.isAltDown() && row != null && at != null
-				&& new java.awt.Rectangle(at.x + row.x, at.y + row.y, row.width, row.height).contains(e.getPoint()))
+			BonusOverlay main = bonusOverlay;
+			Rectangle row = main == null ? null : main.pillArea();
+			Rectangle at = main == null ? null : main.getBounds();
+			if (SwingUtilities.isLeftMouseButton(e) && !e.isAltDown() && row != null && at != null
+				&& new Rectangle(at.x + row.x, at.y + row.y, row.width, row.height).contains(e.getPoint()))
 			{
 				// The Activity alerts switch: only ever changed by this click (or the Settings tab).
 				clientThread.invoke(() ->
@@ -179,9 +196,9 @@ public class RandomMaxingPlugin extends Plugin
 				e.consume();
 				return e;
 			}
-			if (javax.swing.SwingUtilities.isLeftMouseButton(e) && !e.isAltDown())
+			if (SwingUtilities.isLeftMouseButton(e) && !e.isAltDown())
 			{
-				com.randommaxing.bonus.BonusOverlay.IconHit hit = main == null ? null : main.iconAt(toAwt(e));
+				BonusOverlay.IconHit hit = main == null ? null : main.iconAt(toAwt(e));
 				if (hit == null && ownBonusOverlay != null)
 				{
 					hit = ownBonusOverlay.iconAt(toAwt(e));
@@ -193,8 +210,8 @@ public class RandomMaxingPlugin extends Plugin
 					return e;
 				}
 			}
-			com.randommaxing.bonus.BonusOverlay box = glowingBox;
-			if (javax.swing.SwingUtilities.isLeftMouseButton(e) && !e.isAltDown() && box != null
+			BonusOverlay box = glowingBox;
+			if (SwingUtilities.isLeftMouseButton(e) && !e.isAltDown() && box != null
 				&& box.getBounds() != null && box.getBounds().contains(e.getPoint()))
 			{
 				clientThread.invoke(RandomMaxingPlugin.this::acknowledgeBonus);
@@ -204,12 +221,12 @@ public class RandomMaxingPlugin extends Plugin
 		}
 	};
 
-	private com.randommaxing.clog.UnsyncedPagesOverlay unsyncedOverlay;
+	private UnsyncedPagesOverlay unsyncedOverlay;
 
 	/** Random Roll: the original generator, used unchanged. */
 	private final ObjectiveGenerator generator = new ObjectiveGenerator(new SecureRandom());
 	/** XP amounts for Random Roll's "By level" sizes. */
-	private final com.randommaxing.engine.XpScaling rollSizes = new com.randommaxing.engine.XpScaling(new SecureRandom());
+	private final XpScaling rollSizes = new XpScaling(new SecureRandom());
 	/** Progression Pathways. */
 	private final PathwayEngine pathwayEngine = new PathwayEngine(new SecureRandom());
 	private final Map<Skill, Integer> xp = new EnumMap<>(Skill.class);
@@ -226,13 +243,13 @@ public class RandomMaxingPlugin extends Plugin
 	private long activeSince;
 	private boolean panelDirty;
 	private int tickCounter;
-	private com.randommaxing.bonus.BonusController bonusCtl;
-	private com.randommaxing.bonus.QuestReader questReader;
+	private BonusController bonusCtl;
+	private QuestReader questReader;
 	/** A main objective was just finished: roll for a random challenge once the new one is assigned. */
 	private boolean challengeRollPending;
 	/** Check timed activities on the next tick (just logged in). */
 	private boolean bonusRefreshNow;
-	private final com.randommaxing.bonus.BonusEngine bonusEngine = new com.randommaxing.bonus.BonusEngine(new java.util.Random());
+	private final BonusEngine bonusEngine = new BonusEngine(new Random());
 
 	/** Collection Log tracking (optional; its state is saved separately from skill progress). */
 	private LogController logs;
@@ -255,30 +272,30 @@ public class RandomMaxingPlugin extends Plugin
 	protected void startUp()
 	{
 		logs = new LogController(client, configManager, gson, RandomMaxingConfig.GROUP);
-		bonusCtl = new com.randommaxing.bonus.BonusController(client, configManager, gson, RandomMaxingConfig.GROUP);
-		questReader = new com.randommaxing.bonus.QuestReader(client);
-		loadouts = new com.randommaxing.loadout.LoadoutController(configManager, gson, RandomMaxingConfig.GROUP);
-		harvest = new com.randommaxing.harvest.HarvestTracker(configManager, gson, RandomMaxingConfig.GROUP);
+		bonusCtl = new BonusController(client, configManager, gson, RandomMaxingConfig.GROUP);
+		questReader = new QuestReader(client);
+		loadouts = new LoadoutController(configManager, gson, RandomMaxingConfig.GROUP);
+		harvest = new HarvestTracker(configManager, gson, RandomMaxingConfig.GROUP);
 		migrateBonusSwitches();
 		migrateRunsTogether();
-		unsyncedOverlay = new com.randommaxing.clog.UnsyncedPagesOverlay(client, () -> logs.getStructure(), () -> logs.getState(),
+		unsyncedOverlay = new UnsyncedPagesOverlay(client, () -> logs.getStructure(), () -> logs.getState(),
 			() -> config.collectionLog() && config.markUnsyncedPages());
 		overlayManager.add(unsyncedOverlay);
-		bonusOverlay = new com.randommaxing.bonus.BonusOverlay(this::bonusBoxView);
+		bonusOverlay = new BonusOverlay(this::bonusBoxView);
 		overlayManager.add(bonusOverlay);
-		ownBonusOverlay = new com.randommaxing.bonus.BonusOverlay(this::ownBonusBoxView, "RandomMaxingBonusBox",
-			com.randommaxing.bonus.BonusOverlay.OWN_TARGET);
+		ownBonusOverlay = new BonusOverlay(this::ownBonusBoxView, "RandomMaxingBonusBox",
+			BonusOverlay.OWN_TARGET);
 		overlayManager.add(ownBonusOverlay);
-		for (com.randommaxing.bonus.BonusOverlay o : new com.randommaxing.bonus.BonusOverlay[]{bonusOverlay, ownBonusOverlay})
+		for (BonusOverlay o : new BonusOverlay[]{bonusOverlay, ownBonusOverlay})
 		{
 			o.setMouse(() ->
 			{
 				net.runelite.api.Point m = client.getMouseCanvasPosition();
-				return m == null || m.getX() < 0 ? null : new java.awt.Point(m.getX(), m.getY());
+				return m == null || m.getX() < 0 ? null : new Point(m.getX(), m.getY());
 			});
-			o.setTooltip(text -> tooltipManager.add(new net.runelite.client.ui.overlay.tooltip.Tooltip(text)));
+			o.setTooltip(text -> tooltipManager.add(new Tooltip(text)));
 		}
-		flashOverlay = new com.randommaxing.alerts.ActivityFlashOverlay(client);
+		flashOverlay = new ActivityFlashOverlay(client);
 		overlayManager.add(flashOverlay);
 		mouseManager.registerMouseListener(bonusBoxClick);
 		LogActions logActions = new LogActions()
@@ -320,7 +337,7 @@ public class RandomMaxingPlugin extends Plugin
 		panel.setPatchCountAction(this::requestPatchCount);
 		panel.setRunDoneAction(this::requestRunDone);
 		panel.setStartRuns(this::requestStartRuns);
-		panel.setSettingsActions(new com.randommaxing.ui.SettingsActions()
+		panel.setSettingsActions(new SettingsActions()
 		{
 			@Override
 			public void set(String key, Object value)
@@ -341,26 +358,26 @@ public class RandomMaxingPlugin extends Plugin
 			}
 
 			@Override
-			public void readyIn(com.randommaxing.bonus.RunType run, int minutes)
+			public void readyIn(RunType run, int minutes)
 			{
-				editTimer((st, now) -> com.randommaxing.bonus.BonusEngine.setReadyIn(st, run, minutes, now, bonusCtl.getSessionIgnored()));
+				editTimer((st, now) -> BonusEngine.setReadyIn(st, run, minutes, now, bonusCtl.getSessionIgnored()));
 			}
 
 			@Override
-			public void justDone(com.randommaxing.bonus.RunType run)
+			public void justDone(RunType run)
 			{
-				editTimer((st, now) -> com.randommaxing.bonus.BonusEngine.setJustDone(st, run, now, farmTickOffset(run),
+				editTimer((st, now) -> BonusEngine.setJustDone(st, run, now, farmTickOffset(run),
 					bonusCtl.getSessionIgnored()));
 			}
 
 			@Override
-			public void clearTimer(com.randommaxing.bonus.RunType run)
+			public void clearTimer(RunType run)
 			{
-				editTimer((st, now) -> com.randommaxing.bonus.BonusEngine.clearTimer(st, run, now, bonusCtl.getSessionIgnored()));
+				editTimer((st, now) -> BonusEngine.clearTimer(st, run, now, bonusCtl.getSessionIgnored()));
 			}
 
 			@Override
-			public void saveLoadout(com.randommaxing.loadout.Loadout edited)
+			public void saveLoadout(Loadout edited)
 			{
 				editLoadouts(st -> st.replace(edited));
 			}
@@ -510,15 +527,15 @@ public class RandomMaxingPlugin extends Plugin
 	}
 
 	@Subscribe
-	public void onClientTick(net.runelite.api.events.ClientTick event)
+	public void onClientTick(ClientTick event)
 	{
 		loadoutTab.tick();
 	}
 
 	@Subscribe
-	public void onScriptPostFired(net.runelite.api.events.ScriptPostFired event)
+	public void onScriptPostFired(ScriptPostFired event)
 	{
-		if (event.getScriptId() == net.runelite.api.ScriptID.BANKMAIN_FINISHBUILDING)
+		if (event.getScriptId() == ScriptID.BANKMAIN_FINISHBUILDING)
 		{
 			loadoutTab.onBankDrawn();
 		}
@@ -530,32 +547,32 @@ public class RandomMaxingPlugin extends Plugin
 	 * hidden box can be shown again from the other one.
 	 */
 	@Subscribe
-	public void onMenuOpened(net.runelite.api.events.MenuOpened e)
+	public void onMenuOpened(MenuOpened e)
 	{
-		net.runelite.api.Menu menu = client.getMenu();
-		List<com.randommaxing.bonus.BoxMenu.Group> groups = null;
+		Menu menu = client.getMenu();
+		List<BoxMenu.Group> groups = null;
 		boolean objectivesAdded = false;
-		java.util.Map<net.runelite.api.MenuEntry, Integer> fixed = new java.util.IdentityHashMap<>();
-		java.util.Set<net.runelite.api.MenuEntry> objectives = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-		for (net.runelite.api.MenuEntry m : menu.getMenuEntries())
+		Map<MenuEntry, Integer> fixed = new IdentityHashMap<>();
+		Set<MenuEntry> objectives = Collections.newSetFromMap(new IdentityHashMap<>());
+		for (MenuEntry m : menu.getMenuEntries())
 		{
-			if (m.getType() != net.runelite.api.MenuAction.RUNELITE_OVERLAY || m.getTarget() == null)
+			if (m.getType() != MenuAction.RUNELITE_OVERLAY || m.getTarget() == null)
 			{
 				continue;
 			}
 			String target = Text.removeTags(m.getTarget());
-			if (!com.randommaxing.bonus.BonusOverlay.OWN_TARGET.equals(target) && !com.randommaxing.bonus.BonusOverlay.TARGET.equals(target))
+			if (!BonusOverlay.OWN_TARGET.equals(target) && !BonusOverlay.TARGET.equals(target))
 			{
 				continue;
 			}
 			if (groups == null)
 			{
-				groups = com.randommaxing.bonus.BoxMenu.build(boxMenuInput());
+				groups = BoxMenu.build(boxMenuInput());
 			}
-			com.randommaxing.bonus.BoxMenu.Group g = null;
-			for (com.randommaxing.bonus.BoxMenu.Group x : groups)
+			BoxMenu.Group g = null;
+			for (BoxMenu.Group x : groups)
 			{
-				if (x.box != com.randommaxing.bonus.BoxMenu.Box.OBJECTIVE && x.title.equals(m.getOption()))
+				if (x.box != BoxMenu.Box.OBJECTIVE && x.title.equals(m.getOption()))
 				{
 					g = x;
 				}
@@ -566,19 +583,19 @@ public class RandomMaxingPlugin extends Plugin
 				continue;
 			}
 			fillSubmenu(m, g, true);
-			fixed.put(m, java.util.Arrays.asList(com.randommaxing.bonus.BoxMenu.FIXED).indexOf(g.title));
+			fixed.put(m, Arrays.asList(BoxMenu.FIXED).indexOf(g.title));
 			if (!objectivesAdded)
 			{
 				// One entry per objective, added once even when two boxes are on screen.
 				objectivesAdded = true;
-				for (com.randommaxing.bonus.BoxMenu.Group x : groups)
+				for (BoxMenu.Group x : groups)
 				{
-					if (x.box == com.randommaxing.bonus.BoxMenu.Box.OBJECTIVE)
+					if (x.box == BoxMenu.Box.OBJECTIVE)
 					{
-						net.runelite.api.MenuEntry entry = menu.createMenuEntry(-1)
+						MenuEntry entry = menu.createMenuEntry(-1)
 							.setOption(x.title)
 							.setTarget("")
-							.setType(net.runelite.api.MenuAction.RUNELITE);
+							.setType(MenuAction.RUNELITE);
 						fillSubmenu(entry, x, false);
 						objectives.add(entry);
 					}
@@ -592,10 +609,10 @@ public class RandomMaxingPlugin extends Plugin
 		// Ours go to the top, marked with a star: Activity Alerts, XP Tracker, Manage, then the objectives, then the
 		// game's own entries. The top of the list is the end of the array. (Entries only exist while this menu is open,
 		// so the game's left-click action isn't affected.)
-		List<net.runelite.api.MenuEntry> rest = new ArrayList<>();
-		List<net.runelite.api.MenuEntry> mine = new ArrayList<>();
-		List<net.runelite.api.MenuEntry> top = new ArrayList<>();
-		for (net.runelite.api.MenuEntry m : menu.getMenuEntries())
+		List<MenuEntry> rest = new ArrayList<>();
+		List<MenuEntry> mine = new ArrayList<>();
+		List<MenuEntry> top = new ArrayList<>();
+		for (MenuEntry m : menu.getMenuEntries())
 		{
 			if (fixed.containsKey(m))
 			{
@@ -613,30 +630,30 @@ public class RandomMaxingPlugin extends Plugin
 		top.sort((a, b) -> Integer.compare(fixed.get(b), fixed.get(a)));
 		rest.addAll(mine);
 		rest.addAll(top);
-		menu.setMenuEntries(rest.toArray(new net.runelite.api.MenuEntry[0]));
+		menu.setMenuEntries(rest.toArray(new MenuEntry[0]));
 	}
 
-	private static java.awt.Point toAwt(java.awt.event.MouseEvent e)
+	private static Point toAwt(MouseEvent e)
 	{
 		return e.getPoint();
 	}
 
 	/** A click on one of the hover icons: clock = snooze an hour, check = complete, "..." = every action in a popup. */
-	private void quickAction(com.randommaxing.bonus.BonusOverlay.IconHit hit, java.awt.Point at)
+	private void quickAction(BonusOverlay.IconHit hit, Point at)
 	{
 		clientThread.invoke(() ->
 		{
 			switch (hit.quick)
 			{
 				case SNOOZE:
-					requestBonusAction(com.randommaxing.bonus.BonusAction.SNOOZE_HOUR, hit.id);
+					requestBonusAction(BonusAction.SNOOZE_HOUR, hit.id);
 					break;
 				case COMPLETE:
-					for (com.randommaxing.bonus.BonusObjective b : shownBonuses())
+					for (BonusObjective b : shownBonuses())
 					{
 						if (hit.id.equals(b.getId()))
 						{
-							for (com.randommaxing.bonus.RunType part : new ArrayList<>(b.runs()))
+							for (RunType part : new ArrayList<>(b.runs()))
 							{
 								requestRunDone(b.getId(), part);
 							}
@@ -644,23 +661,23 @@ public class RandomMaxingPlugin extends Plugin
 					}
 					break;
 				default:
-					com.randommaxing.bonus.BoxMenu.Group g = null;
-					for (com.randommaxing.bonus.BoxMenu.Group x : com.randommaxing.bonus.BoxMenu.build(boxMenuInput()))
+					BoxMenu.Group g = null;
+					for (BoxMenu.Group x : BoxMenu.build(boxMenuInput()))
 					{
-						if (x.box == com.randommaxing.bonus.BoxMenu.Box.OBJECTIVE && !x.items.isEmpty() && hit.id.equals(x.items.get(0).bonusId))
+						if (x.box == BoxMenu.Box.OBJECTIVE && !x.items.isEmpty() && hit.id.equals(x.items.get(0).bonusId))
 						{
 							g = x;
 						}
 					}
 					if (g != null)
 					{
-						final com.randommaxing.bonus.BoxMenu.Group group = g;
-						javax.swing.SwingUtilities.invokeLater(() ->
+						final BoxMenu.Group group = g;
+						SwingUtilities.invokeLater(() ->
 						{
-							javax.swing.JPopupMenu popup = new javax.swing.JPopupMenu();
-							for (com.randommaxing.bonus.BoxMenu.Item item : group.items)
+							JPopupMenu popup = new JPopupMenu();
+							for (BoxMenu.Item item : group.items)
 							{
-								javax.swing.JMenuItem mi = new javax.swing.JMenuItem(item.label);
+								JMenuItem mi = new JMenuItem(item.label);
 								mi.addActionListener(ev -> clientThread.invoke(() -> boxMenuClick(group.box, item)));
 								popup.add(mi);
 							}
@@ -673,11 +690,11 @@ public class RandomMaxingPlugin extends Plugin
 	}
 
 	/** Tells the box which bonuses its hover icons act on, and which of them can be completed by hand. */
-	private void quickIds(List<com.randommaxing.bonus.BonusObjective> open, com.randommaxing.bonus.BonusOverlay.View v)
+	private void quickIds(List<BonusObjective> open, BonusOverlay.View v)
 	{
 		List<String> ids = new ArrayList<>();
-		java.util.Set<String> completable = new java.util.HashSet<>();
-		for (com.randommaxing.bonus.BonusObjective b : open)
+		Set<String> completable = new HashSet<>();
+		for (BonusObjective b : open)
 		{
 			ids.add(b.getId());
 			if (!b.runs().isEmpty() && !b.isLearning())
@@ -689,57 +706,57 @@ public class RandomMaxingPlugin extends Plugin
 		v.completable = completable;
 	}
 
-	private void fillSubmenu(net.runelite.api.MenuEntry entry, com.randommaxing.bonus.BoxMenu.Group g, boolean star)
+	private void fillSubmenu(MenuEntry entry, BoxMenu.Group g, boolean star)
 	{
 		if (star)
 		{
-			entry.setOption(net.runelite.client.util.ColorUtil.wrapWithColorTag("* ", java.awt.Color.YELLOW) + g.title);
+			entry.setOption(ColorUtil.wrapWithColorTag("* ", Color.YELLOW) + g.title);
 		}
-		entry.setTarget(g.state == null ? "" : net.runelite.client.util.ColorUtil.wrapWithColorTag("(" + g.state + ")",
-			net.runelite.client.ui.JagexColors.MENU_TARGET));
-		net.runelite.api.Menu sub = entry.createSubMenu();
+		entry.setTarget(g.state == null ? "" : ColorUtil.wrapWithColorTag("(" + g.state + ")",
+			JagexColors.MENU_TARGET));
+		Menu sub = entry.createSubMenu();
 		// Menus list their last entry first, so add bottom-up. One level only: the game asserts (and the
 		// client crashes) when it draws a submenu inside a submenu, so never call createSubMenu on these.
 		for (int i = g.items.size() - 1; i >= 0; i--)
 		{
-			com.randommaxing.bonus.BoxMenu.Item item = g.items.get(i);
+			BoxMenu.Item item = g.items.get(i);
 			subEntry(sub, item.label, () -> boxMenuClick(g.box, item));
 		}
 	}
 
 	/** What the box menu needs to know: which boxes exist, how they're hidden, the open bonuses and snoozes. */
-	private com.randommaxing.bonus.BoxMenu.Input boxMenuInput()
+	private BoxMenu.Input boxMenuInput()
 	{
 		long now = System.currentTimeMillis();
-		com.randommaxing.bonus.BoxMenu.Input in = new com.randommaxing.bonus.BoxMenu.Input();
-		in.xp = config.bonusOverlay() ? mainHidden.state(now) : com.randommaxing.bonus.BoxMenu.BoxState.off();
-		in.bonus = bonusBoxExists() ? bonusHidden.state(now) : com.randommaxing.bonus.BoxMenu.BoxState.off();
+		BoxMenu.Input in = new BoxMenu.Input();
+		in.xp = config.bonusOverlay() ? mainHidden.state(now) : BoxMenu.BoxState.off();
+		in.bonus = bonusBoxExists() ? bonusHidden.state(now) : BoxMenu.BoxState.off();
 		in.bonusesOn = bonusActive();
-		for (com.randommaxing.bonus.BonusObjective b : shownBonuses())
+		for (BonusObjective b : shownBonuses())
 		{
-			boolean timed = b.getCategory() == com.randommaxing.bonus.BonusCategory.TIMED;
-			boolean farmContract = b.getKind() == com.randommaxing.bonus.BonusKind.FARM_CONTRACT || b.getKind() == com.randommaxing.bonus.BonusKind.GUILD_PATCHES;
-			in.open.add(new com.randommaxing.bonus.BoxMenu.OpenBonus(b.getId(), shortName(b), timed, timed && !farmContract,
+			boolean timed = b.getCategory() == BonusCategory.TIMED;
+			boolean farmContract = b.getKind() == BonusKind.FARM_CONTRACT || b.getKind() == BonusKind.GUILD_PATCHES;
+			in.open.add(new BoxMenu.OpenBonus(b.getId(), shortName(b), timed, timed && !farmContract,
 				!b.runs().isEmpty() && !b.isLearning()));
 		}
-		in.snoozed = in.bonusesOn ? com.randommaxing.bonus.BonusEngine.activeSnoozes(bonusCtl.getState(), now) : 0;
+		in.snoozed = in.bonusesOn ? BonusEngine.activeSnoozes(bonusCtl.getState(), now) : 0;
 		return in;
 	}
 
 	/** The bonus part has somewhere to show: its own box, or a section of the progress box. */
 	private boolean bonusBoxExists()
 	{
-		com.randommaxing.bonus.BonusBoxMode mode = config.bonusBox();
-		return mode == com.randommaxing.bonus.BonusBoxMode.SEPARATE
-			|| (mode == com.randommaxing.bonus.BonusBoxMode.TOGETHER && config.bonusOverlay());
+		BonusBoxMode mode = config.bonusBox();
+		return mode == BonusBoxMode.SEPARATE
+			|| (mode == BonusBoxMode.TOGETHER && config.bonusOverlay());
 	}
 
 	/** A choice from the box menu (on the client thread). */
-	private void boxMenuClick(com.randommaxing.bonus.BoxMenu.Box box, com.randommaxing.bonus.BoxMenu.Item item)
+	private void boxMenuClick(BoxMenu.Box box, BoxMenu.Item item)
 	{
-		List<Hidden> targets = box == com.randommaxing.bonus.BoxMenu.Box.XP ? java.util.Collections.singletonList(mainHidden)
-			: box == com.randommaxing.bonus.BoxMenu.Box.BOTH ? java.util.Arrays.asList(mainHidden, bonusHidden)
-			: java.util.Collections.singletonList(bonusHidden);
+		List<Hidden> targets = box == BoxMenu.Box.XP ? Collections.singletonList(mainHidden)
+			: box == BoxMenu.Box.BOTH ? Arrays.asList(mainHidden, bonusHidden)
+			: Collections.singletonList(bonusHidden);
 		switch (item.act)
 		{
 			case SHOW:
@@ -749,7 +766,7 @@ public class RandomMaxingPlugin extends Plugin
 				targets.forEach(h ->
 				{
 					h.clear();
-					h.until = System.currentTimeMillis() + com.randommaxing.bonus.BoxMenu.HIDE_MINUTES * 60_000L;
+					h.until = System.currentTimeMillis() + BoxMenu.HIDE_MINUTES * 60_000L;
 				});
 				break;
 			case HIDE_AREA:
@@ -768,26 +785,26 @@ public class RandomMaxingPlugin extends Plugin
 				});
 				break;
 			case SNOOZE_HOUR:
-				requestBonusAction(com.randommaxing.bonus.BonusAction.SNOOZE_HOUR, item.bonusId);
+				requestBonusAction(BonusAction.SNOOZE_HOUR, item.bonusId);
 				break;
 			case SKIP:
-				requestBonusAction(com.randommaxing.bonus.BonusAction.SNOOZE, item.bonusId);
+				requestBonusAction(BonusAction.SNOOZE, item.bonusId);
 				break;
 			case DISMISS_TASK:
-				requestBonusAction(com.randommaxing.bonus.BonusAction.IGNORE_FOR_OBJECTIVE, item.bonusId);
+				requestBonusAction(BonusAction.IGNORE_FOR_OBJECTIVE, item.bonusId);
 				break;
 			case DISMISS_SESSION:
-				requestBonusAction(com.randommaxing.bonus.BonusAction.IGNORE_FOR_SESSION, item.bonusId);
+				requestBonusAction(BonusAction.IGNORE_FOR_SESSION, item.bonusId);
 				break;
 			case DISABLE:
 				requestDisable(item.bonusId);
 				break;
 			case COMPLETE:
-				for (com.randommaxing.bonus.BonusObjective b : shownBonuses())
+				for (BonusObjective b : shownBonuses())
 				{
 					if (item.bonusId != null && item.bonusId.equals(b.getId()))
 					{
-						for (com.randommaxing.bonus.RunType part : new ArrayList<>(b.runs()))
+						for (RunType part : new ArrayList<>(b.runs()))
 						{
 							requestRunDone(b.getId(), part);
 						}
@@ -797,13 +814,13 @@ public class RandomMaxingPlugin extends Plugin
 			case UNSNOOZE_ALL:
 				if (bonusActive())
 				{
-					com.randommaxing.bonus.BonusEngine.unsnoozeAll(bonusCtl.getState(), System.currentTimeMillis());
+					BonusEngine.unsnoozeAll(bonusCtl.getState(), System.currentTimeMillis());
 					bonusCtl.save();
 					refreshBonus();
 				}
 				break;
 			case OPEN_SETTINGS:
-				javax.swing.SwingUtilities.invokeLater(() ->
+				SwingUtilities.invokeLater(() ->
 				{
 					if (navButton != null && panel != null)
 					{
@@ -824,8 +841,8 @@ public class RandomMaxingPlugin extends Plugin
 	 */
 	private void requestDisable(String id)
 	{
-		com.randommaxing.bonus.BonusObjective found = null;
-		for (com.randommaxing.bonus.BonusObjective b : shownBonuses())
+		BonusObjective found = null;
+		for (BonusObjective b : shownBonuses())
 		{
 			if (id != null && id.equals(b.getId()))
 			{
@@ -837,14 +854,14 @@ public class RandomMaxingPlugin extends Plugin
 			return;
 		}
 		final String name = shortName(found);
-		javax.swing.SwingUtilities.invokeLater(() ->
+		SwingUtilities.invokeLater(() ->
 		{
-			boolean yes = javax.swing.JOptionPane.showConfirmDialog(null,
+			boolean yes = JOptionPane.showConfirmDialog(null,
 				"Stop " + name + " from coming up as a bonus objective?\n\nYou can turn it back on any time in the Settings tab, under Bonus objectives.",
-				"Random Maxing", javax.swing.JOptionPane.YES_NO_OPTION, javax.swing.JOptionPane.QUESTION_MESSAGE) == javax.swing.JOptionPane.YES_OPTION;
+				"Random Maxing", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE) == JOptionPane.YES_OPTION;
 			if (yes)
 			{
-				requestBonusAction(com.randommaxing.bonus.BonusAction.DISABLE, id);
+				requestBonusAction(BonusAction.DISABLE, id);
 			}
 		});
 	}
@@ -852,8 +869,8 @@ public class RandomMaxingPlugin extends Plugin
 	/** Dismisses the objective for this login and switches its kind off in Settings (a herb + birdhouse run: both). */
 	private void disableObjective(String id)
 	{
-		com.randommaxing.bonus.BonusObjective found = null;
-		for (com.randommaxing.bonus.BonusObjective b : shownBonuses())
+		BonusObjective found = null;
+		for (BonusObjective b : shownBonuses())
 		{
 			if (id.equals(b.getId()))
 			{
@@ -864,14 +881,14 @@ public class RandomMaxingPlugin extends Plugin
 		{
 			return;
 		}
-		com.randommaxing.bonus.BonusKind kind = found.getKind();
+		BonusKind kind = found.getKind();
 		String name = shortName(found);
-		com.randommaxing.bonus.BonusEngine.act(com.randommaxing.bonus.BonusAction.DISABLE, id, bonusCtl.getState(), System.currentTimeMillis(),
+		BonusEngine.act(BonusAction.DISABLE, id, bonusCtl.getState(), System.currentTimeMillis(),
 			mainKey(), bonusCtl.getSessionIgnored());
-		List<com.randommaxing.bonus.BonusKind> kinds = kind == com.randommaxing.bonus.BonusKind.FARM_AND_BIRDHOUSE
-			? java.util.Arrays.asList(com.randommaxing.bonus.BonusKind.HERB_RUN, com.randommaxing.bonus.BonusKind.BIRDHOUSE_RUN)
-			: java.util.Collections.singletonList(kind);
-		for (com.randommaxing.bonus.BonusKind k : kinds)
+		List<BonusKind> kinds = kind == BonusKind.FARM_AND_BIRDHOUSE
+			? Arrays.asList(BonusKind.HERB_RUN, BonusKind.BIRDHOUSE_RUN)
+			: Collections.singletonList(kind);
+		for (BonusKind k : kinds)
 		{
 			configManager.setConfiguration(RandomMaxingConfig.GROUP, k.getConfigKey(), false);
 		}
@@ -881,16 +898,16 @@ public class RandomMaxingPlugin extends Plugin
 		pushPanel();
 	}
 
-	private static void subEntry(net.runelite.api.Menu sub, String option, Runnable click)
+	private static void subEntry(Menu sub, String option, Runnable click)
 	{
 		sub.createMenuEntry(-1)
 			.setOption(option)
-			.setType(net.runelite.api.MenuAction.RUNELITE)
+			.setType(MenuAction.RUNELITE)
 			.onClick(x -> click.run());
 	}
 
 	/** "Herb + birdhouse run: plant 10 herb patches..." -> "Herb + birdhouse run". */
-	private static String shortName(com.randommaxing.bonus.BonusObjective b)
+	private static String shortName(BonusObjective b)
 	{
 		String t = b.getTitle() == null ? b.getKind().getLabel() : b.getTitle();
 		int colon = t.indexOf(':');
@@ -899,13 +916,13 @@ public class RandomMaxingPlugin extends Plugin
 
 	/** Before Bank Tags, which stops every drag out of a view like ours. */
 	@Subscribe(priority = 1)
-	public void onWidgetDrag(net.runelite.api.events.WidgetDrag event)
+	public void onWidgetDrag(WidgetDrag event)
 	{
 		loadoutTab.onDrag();
 	}
 
 	@Subscribe
-	public void onMenuEntryAdded(net.runelite.api.events.MenuEntryAdded event)
+	public void onMenuEntryAdded(MenuEntryAdded event)
 	{
 		loadoutTab.onMenu(event);
 	}
@@ -929,7 +946,7 @@ public class RandomMaxingPlugin extends Plugin
 		}
 		if (skill == Skill.FARMING && before != null && event.getXp() > before && bonusActive())
 		{
-			for (com.randommaxing.bonus.RunType.Planting p : bonusCtl.onFarmingXp(client.getTickCount()))
+			for (RunType.Planting p : bonusCtl.onFarmingXp(client.getTickCount()))
 			{
 				onBonusPlant(p);
 			}
@@ -949,16 +966,16 @@ public class RandomMaxingPlugin extends Plugin
 	@Subscribe
 	public void onVarbitChanged(VarbitChanged event)
 	{
-		if (event.getVarbitId() == net.runelite.api.gameval.VarbitID.FARMGUILD_CONTRACT_TYPE || event.getVarbitId() == net.runelite.api.gameval.VarbitID.FARMGUILD_CONTRACT_COMPLETE)
+		if (event.getVarbitId() == VarbitID.FARMGUILD_CONTRACT_TYPE || event.getVarbitId() == VarbitID.FARMGUILD_CONTRACT_COMPLETE)
 		{
 			contractDirty = true;
 		}
-		if (bonusActive() && com.randommaxing.bonus.BonusController.isBirdhouseVarp(event.getVarpId())
+		if (bonusActive() && BonusController.isBirdhouseVarp(event.getVarpId())
 			&& bonusCtl.onBirdhouseVarp(event.getVarpId(), client.getVarpValue(event.getVarpId())))
 		{
-			onBonusPlant(new com.randommaxing.bonus.RunType.Planting(com.randommaxing.bonus.RunType.BIRDHOUSE, null));
+			onBonusPlant(new RunType.Planting(RunType.BIRDHOUSE, null));
 		}
-		if (LogController.isCountVarp(event.getVarpId()) || com.randommaxing.clog.PageFlags.isFlag(event.getVarbitId()))
+		if (LogController.isCountVarp(event.getVarpId()) || PageFlags.isFlag(event.getVarbitId()))
 		{
 			logCountsDirty = true;
 		}
@@ -973,12 +990,12 @@ public class RandomMaxingPlugin extends Plugin
 		}
 		if (bonusActive() && (event.getType() == ChatMessageType.GAMEMESSAGE || event.getType() == ChatMessageType.SPAM))
 		{
-			com.randommaxing.bonus.RunType.Planting p = bonusCtl.onChat(Text.removeTags(event.getMessage()), client.getTickCount());
+			RunType.Planting p = bonusCtl.onChat(Text.removeTags(event.getMessage()), client.getTickCount());
 			if (p != null)
 			{
 				onBonusPlant(p);
 			}
-			if (com.randommaxing.bonus.BonusEngine.onGameMessage(bonusCtl.getState(), Text.removeTags(event.getMessage())))
+			if (BonusEngine.onGameMessage(bonusCtl.getState(), Text.removeTags(event.getMessage())))
 			{
 				checkBonusComplete();
 				bonusCtl.save();
@@ -1029,14 +1046,14 @@ public class RandomMaxingPlugin extends Plugin
 	@Subscribe
 	public void onItemContainerChanged(ItemContainerChanged event)
 	{
-		if (event.getContainerId() == net.runelite.api.gameval.InventoryID.BANK)
+		if (event.getContainerId() == InventoryID.BANK)
 		{
 			loadoutTab.onBankChanged();
 		}
 		if (event.getContainerId() == LogController.INVENTORY)
 		{
-			Map<Integer, Integer> items = new java.util.HashMap<>();
-			for (net.runelite.api.Item i : event.getItemContainer().getItems())
+			Map<Integer, Integer> items = new HashMap<>();
+			for (Item i : event.getItemContainer().getItems())
 			{
 				items.merge(i.getId(), i.getQuantity(), Integer::sum);
 			}
@@ -1078,7 +1095,7 @@ public class RandomMaxingPlugin extends Plugin
 			// A link, not a setting: every click opens the tab. A reset or first start has no old or no new value.
 			if (event.getOldValue() != null && event.getNewValue() != null)
 			{
-				javax.swing.SwingUtilities.invokeLater(() ->
+				SwingUtilities.invokeLater(() ->
 				{
 					if (navButton != null)
 					{
@@ -1110,27 +1127,27 @@ public class RandomMaxingPlugin extends Plugin
 
 	// ---------------------------------------------------------------- bank loadouts
 
-	private final com.randommaxing.loadout.BankLoadoutTab.Host loadoutHost = new com.randommaxing.loadout.BankLoadoutTab.Host()
+	private final BankLoadoutTab.Host loadoutHost = new BankLoadoutTab.Host()
 	{
 		@Override
-		public com.randommaxing.loadout.LoadoutState loadouts()
+		public LoadoutState loadouts()
 		{
 			return loginPending ? null : loadouts.getState();
 		}
 
 		/** Only the open ones: waiting, snoozed, ignored and finished bonuses have no loadout here. */
 		@Override
-		public List<com.randommaxing.bonus.BonusObjective> bonuses()
+		public List<BonusObjective> bonuses()
 		{
 			return shownBonuses();
 		}
 
 		@Override
-		public java.util.Collection<Skill> mainSkills()
+		public Collection<Skill> mainSkills()
 		{
 			Objective o = state == null ? null : state.getCurrent();
-			return o == null ? java.util.Collections.emptySet()
-				: o.getTasks().stream().map(com.randommaxing.model.ObjectiveTask::getSkill).collect(Collectors.toSet());
+			return o == null ? Collections.emptySet()
+				: o.getTasks().stream().map(ObjectiveTask::getSkill).collect(Collectors.toSet());
 		}
 
 		@Override
@@ -1178,7 +1195,7 @@ public class RandomMaxingPlugin extends Plugin
 	}
 
 	/** A change made in the side panel. */
-	private void editLoadouts(java.util.function.Predicate<com.randommaxing.loadout.LoadoutState> change)
+	private void editLoadouts(Predicate<LoadoutState> change)
 	{
 		clientThread.invoke(() ->
 		{
@@ -1215,7 +1232,7 @@ public class RandomMaxingPlugin extends Plugin
 		{
 			profileKey = key;
 			state = load();
-			com.randommaxing.engine.PointsEngine.upgrade(state.getPoints());
+			PointsEngine.upgrade(state.getPoints());
 			logs.load(key);
 			bonusCtl.load(key);
 			loadouts.load(key);
@@ -1305,7 +1322,7 @@ public class RandomMaxingPlugin extends Plugin
 				&& current.getProgressFraction(xp) >= 0.5)
 			{
 				bonusCtl.getState().setMidwayFor(current.getAssignedAt());
-				rollChallenge(com.randommaxing.bonus.BonusTrigger.MIDWAY);
+				rollChallenge(BonusTrigger.MIDWAY);
 			}
 			return;
 		}
@@ -1323,8 +1340,8 @@ public class RandomMaxingPlugin extends Plugin
 		long now = System.currentTimeMillis();
 		CompletedObjective done = ProgressionService.complete(state, xp, now);
 		announceCompletion(current, done);
-		int points = com.randommaxing.engine.PointsEngine.forObjective(state.getCurrentStreak());
-		earnPoints(points, points > com.randommaxing.engine.PointsEngine.OBJECTIVE ? com.randommaxing.engine.PointsEngine.Source.STREAK : com.randommaxing.engine.PointsEngine.Source.OBJECTIVE,
+		int points = PointsEngine.forObjective(state.getCurrentStreak());
+		earnPoints(points, points > PointsEngine.OBJECTIVE ? PointsEngine.Source.STREAK : PointsEngine.Source.OBJECTIVE,
 			"Objective (streak " + state.getCurrentStreak() + ")");
 		// Random challenges roll for the new objective, on the next tick once it has been assigned.
 		challengeRollPending = bonusActive();
@@ -1335,7 +1352,7 @@ public class RandomMaxingPlugin extends Plugin
 			String news = pathwayEngine.onCompleted(from, current, buildPathwaySettings(), xp, state, now);
 			if (news != null && (from == PathwayId.BOSS || from == PathwayId.SEASONAL))
 			{
-				earnPoints(com.randommaxing.engine.PointsEngine.PATHWAY_MILESTONE, com.randommaxing.engine.PointsEngine.Source.MILESTONE,
+				earnPoints(PointsEngine.PATHWAY_MILESTONE, PointsEngine.Source.MILESTONE,
 					from == PathwayId.BOSS ? "Boss defeated" : "Seasonal chapter");
 			}
 			if (news != null)
@@ -1432,7 +1449,7 @@ public class RandomMaxingPlugin extends Plugin
 		PathwayId pathway = PathwayId.fromId(state.getActivePathway());
 		GeneratorSettings roll = buildSettings();
 		Objective next = pathway == null
-			? com.randommaxing.engine.RandomRollSizes.apply(generator.generate(roll, xp, state.getRecentSkills(), now), roll, rollSizes)
+			? RandomRollSizes.apply(generator.generate(roll, xp, state.getRecentSkills(), now), roll, rollSizes)
 			: pathwayEngine.generate(pathway, buildPathwaySettings(), xp, state, now);
 		// CLog Based Skilling (also when Mix of All hands it a turn): the goal is a clog, not XP.
 		if (next != null && PathwayId.isClogPath(next.getPathway()) && startSkillClog(next))
@@ -1486,13 +1503,13 @@ public class RandomMaxingPlugin extends Plugin
 
 	// ---------------------------------------------------------------- points
 
-	private void earnPoints(int amount, com.randommaxing.engine.PointsEngine.Source source, String reason)
+	private void earnPoints(int amount, PointsEngine.Source source, String reason)
 	{
 		if (state == null || amount <= 0)
 		{
 			return;
 		}
-		com.randommaxing.engine.PointsEngine.earn(state.getPoints(), amount, source, reason, System.currentTimeMillis());
+		PointsEngine.earn(state.getPoints(), amount, source, reason, System.currentTimeMillis());
 		chat(String.format("+%d points (%s). Total: %,d.", amount, reason, state.getPoints().getEarned()));
 		panelDirty = true;
 	}
@@ -1513,7 +1530,7 @@ public class RandomMaxingPlugin extends Plugin
 	 * memory are kept; {@code mode} decides what happens to the active objective.
 	 */
 	/** Saves a pathway card's Setup choices into the plugin settings (they apply to every pathway). */
-	private void applyPathSetup(com.randommaxing.ui.PathSetup s)
+	private void applyPathSetup(PathSetup s)
 	{
 		String g = RandomMaxingConfig.GROUP;
 		configManager.setConfiguration(g, "includeCombat", s.includeCombat);
@@ -1535,7 +1552,7 @@ public class RandomMaxingPlugin extends Plugin
 	 * CLog Based Skilling with nothing left to assign: no objective, and every pickable skill has
 	 * its required clogs. Null otherwise.
 	 */
-	private com.randommaxing.ui.ClogDoneData clogDone()
+	private ClogDoneData clogDone()
 	{
 		if (!PathwayId.isClogPath(state.getActivePathway()) || !logActive()
 			|| state.getCurrent() != null || logs.getState().getCurrent() != null)
@@ -1561,7 +1578,7 @@ public class RandomMaxingPlugin extends Plugin
 			}
 			maxedLeft.add(s.getName());
 		}
-		return new com.randommaxing.ui.ClogDoneData(maxedLeft);
+		return new ClogDoneData(maxedLeft);
 	}
 
 	/** Completion card: let CLog Based Skilling pick 99s with missing clogs too. */
@@ -1581,7 +1598,7 @@ public class RandomMaxingPlugin extends Plugin
 
 	/** First-run setup: saves the choices, then starts with the chosen pathway. */
 	/** The settings the Paths tab may change (anything else is ignored). */
-	private static final java.util.Set<String> PATH_OPTIONS = new java.util.HashSet<>(java.util.Arrays.asList(
+	private static final Set<String> PATH_OPTIONS = new HashSet<>(Arrays.asList(
 		"levelScaledXp", "minXp", "maxXp", "minLevels", "maxLevels", "fixedIncrement", "fixedLevels", "xpTable",
 		"mode", "difficulty", "pathwayKind", "pathwayDifficulty", "skillsPerAssignment", "multiSkillCount",
 		"skillClogScope", "skillClogPets", "skillClogRare", "collectionLog", "logMode", "markUnsyncedPages"));
@@ -1595,18 +1612,18 @@ public class RandomMaxingPlugin extends Plugin
 		configManager.setConfiguration(RandomMaxingConfig.GROUP, key, value);
 	}
 
-	private List<com.randommaxing.ui.FineOption> fineOptions;
+	private List<FineOption> fineOptions;
 
 	/** Every option with a section, for the fine-tuning part of the Settings tab. */
-	private List<com.randommaxing.ui.FineOption> fineOptions()
+	private List<FineOption> fineOptions()
 	{
 		if (fineOptions == null)
 		{
 			fineOptions = new ArrayList<>();
 			configManager.getConfigDescriptor(config).getItems().stream()
 				.filter(d -> !d.getItem().section().isEmpty())
-				.sorted(java.util.Comparator.comparingInt(d -> d.getItem().position()))
-				.forEach(d -> fineOptions.add(new com.randommaxing.ui.FineOption(d.getItem().section(), d.key(),
+				.sorted(Comparator.comparingInt(d -> d.getItem().position()))
+				.forEach(d -> fineOptions.add(new FineOption(d.getItem().section(), d.key(),
 					d.name() + (d.getUnits() != null && "%".equals(d.getUnits().value()) ? " (%)" : ""), d.getItem().description(),
 					d.getRange() == null ? 0 : d.getRange().min(), d.getRange() == null ? Integer.MAX_VALUE : d.getRange().max())));
 		}
@@ -1677,7 +1694,7 @@ public class RandomMaxingPlugin extends Plugin
 	/** The settings on the panel's Settings tab, by config key. */
 	private Map<String, Object> panelSettings()
 	{
-		Map<String, Object> m = new java.util.HashMap<>();
+		Map<String, Object> m = new HashMap<>();
 		putFineSettings(m);
 		m.put("bonusOverlay", config.bonusOverlay());
 		m.put("bonusBox", config.bonusBox());
@@ -1741,7 +1758,7 @@ public class RandomMaxingPlugin extends Plugin
 		m.put("skillClogPets", config.skillClogPets());
 		m.put("skillClogRare", config.skillClogRare());
 		m.put("includeCombat", config.includeCombat());
-		com.randommaxing.ui.PathSetup setup = currentPathSetup();
+		PathSetup setup = currentPathSetup();
 		m.put("maxedSkills", setup.maxed);
 		m.put("maxedChosen", setup.maxedChosen);
 		m.put("clogMaxed", setup.clogMaxed);
@@ -1761,24 +1778,24 @@ public class RandomMaxingPlugin extends Plugin
 		{
 			return;
 		}
-		for (com.randommaxing.bonus.RunType t : com.randommaxing.bonus.RunType.values())
+		for (RunType t : RunType.values())
 		{
-			if (t != com.randommaxing.bonus.RunType.HESPORI && patchKey(t).equals(key))
+			if (t != RunType.HESPORI && patchKey(t).equals(key))
 			{
 				// Also updates a run already on show.
 				requestPatchCount(t, (Integer) value);
 				return;
 			}
 		}
-		if (value instanceof com.randommaxing.ui.SkillSet)
+		if (value instanceof SkillSet)
 		{
-			value = toOptions(((com.randommaxing.ui.SkillSet) value).skills);
+			value = toOptions(((SkillSet) value).skills);
 		}
 		configManager.setConfiguration(RandomMaxingConfig.GROUP, key, value);
 	}
 
 	/** Runs a timer change from the Settings tab, then offers or removes runs to match. */
-	private void editTimer(java.util.function.BiConsumer<com.randommaxing.bonus.BonusState, Long> change)
+	private void editTimer(BiConsumer<BonusState, Long> change)
 	{
 		clientThread.invoke(() ->
 		{
@@ -1793,7 +1810,7 @@ public class RandomMaxingPlugin extends Plugin
 		});
 	}
 
-	private void applyFirstRun(com.randommaxing.ui.FirstRun f)
+	private void applyFirstRun(FirstRun f)
 	{
 		applyPathSetup(f.setup);
 		String g = RandomMaxingConfig.GROUP;
@@ -1810,14 +1827,14 @@ public class RandomMaxingPlugin extends Plugin
 		configManager.setConfiguration(g, "bonusTimedEnabled", f.timedEnabled);
 		configManager.setConfiguration(g, "bonusChallengesEnabled", f.challengesEnabled);
 		configManager.setConfiguration(g, "bonusChallengeFrequency", f.challengeFrequency);
-		for (com.randommaxing.bonus.BonusKind k : com.randommaxing.bonus.BonusKind.values())
+		for (BonusKind k : BonusKind.values())
 		{
 			configManager.setConfiguration(g, k.getConfigKey(), f.bonusKinds.contains(k));
 		}
-		configManager.setConfiguration(g, "bonusHerbPatches", f.patches.getOrDefault(com.randommaxing.bonus.RunType.HERB, 0));
-		configManager.setConfiguration(g, "bonusTreePatches", f.patches.getOrDefault(com.randommaxing.bonus.RunType.TREE, 0));
-		configManager.setConfiguration(g, "bonusFruitTreePatches", f.patches.getOrDefault(com.randommaxing.bonus.RunType.FRUIT_TREE, 0));
-		configManager.setConfiguration(g, "bonusBirdhouses", f.patches.getOrDefault(com.randommaxing.bonus.RunType.BIRDHOUSE, 0));
+		configManager.setConfiguration(g, "bonusHerbPatches", f.patches.getOrDefault(RunType.HERB, 0));
+		configManager.setConfiguration(g, "bonusTreePatches", f.patches.getOrDefault(RunType.TREE, 0));
+		configManager.setConfiguration(g, "bonusFruitTreePatches", f.patches.getOrDefault(RunType.FRUIT_TREE, 0));
+		configManager.setConfiguration(g, "bonusBirdhouses", f.patches.getOrDefault(RunType.BIRDHOUSE, 0));
 		if (f.timedEnabled && f.startRunsNow)
 		{
 			requestStartRuns();
@@ -1829,7 +1846,7 @@ public class RandomMaxingPlugin extends Plugin
 				return;
 			}
 			state.setSetupDone(true);
-			if (!java.util.Objects.equals(f.pathway, state.getActivePathway()))
+			if (!Objects.equals(f.pathway, state.getActivePathway()))
 			{
 				state.setActivePathway(f.pathway);
 				if (state.getCurrent() != null)
@@ -1870,7 +1887,7 @@ public class RandomMaxingPlugin extends Plugin
 			{
 				return;
 			}
-			if (java.util.Objects.equals(pathwayId, state.getActivePathway()))
+			if (Objects.equals(pathwayId, state.getActivePathway()))
 			{
 				return;
 			}
@@ -1978,14 +1995,14 @@ public class RandomMaxingPlugin extends Plugin
 	private void requestFullReset()
 	{
 		String g = RandomMaxingConfig.GROUP;
-		for (net.runelite.client.config.ConfigItemDescriptor item : configManager.getConfigDescriptor(config).getItems())
+		for (ConfigItemDescriptor item : configManager.getConfigDescriptor(config).getItems())
 		{
 			configManager.unsetConfiguration(g, item.getItem().keyName());
 		}
-		for (net.runelite.client.config.RuneScapeProfile p : configManager.getRSProfiles())
+		for (RuneScapeProfile p : configManager.getRSProfiles())
 		{
-			for (String key : new String[]{STATE_KEY, LogController.STATE_KEY, "bonus", com.randommaxing.harvest.HarvestTracker.STATE_KEY,
-				com.randommaxing.loadout.LoadoutController.STATE_KEY, com.randommaxing.loadout.LoadoutController.BACKUP_KEY})
+			for (String key : new String[]{STATE_KEY, LogController.STATE_KEY, "bonus", HarvestTracker.STATE_KEY,
+				LoadoutController.STATE_KEY, LoadoutController.BACKUP_KEY})
 			{
 				configManager.unsetConfiguration(g, p.getKey(), key);
 			}
@@ -2037,13 +2054,13 @@ public class RandomMaxingPlugin extends Plugin
 		GeneratorSettings s = new GeneratorSettings();
 		s.mode = config.mode();
 		s.difficulty = config.difficulty();
-		if (s.difficulty == com.randommaxing.engine.Difficulty.TABLE)
+		if (s.difficulty == Difficulty.TABLE)
 		{
 			// The generator rolls as for your own amounts; XP amounts are then taken from the table.
-			s.difficulty = com.randommaxing.engine.Difficulty.CUSTOM;
-			if (s.mode == com.randommaxing.engine.RandomizationMode.XP_RANGE || s.mode == com.randommaxing.engine.RandomizationMode.MIXED)
+			s.difficulty = Difficulty.CUSTOM;
+			if (s.mode == RandomizationMode.XP_RANGE || s.mode == RandomizationMode.MIXED)
 			{
-				s.xpTable = com.randommaxing.engine.XpTable.saved(config.xpTable());
+				s.xpTable = XpTable.saved(config.xpTable());
 			}
 		}
 		s.fixedXp = config.fixedIncrement().getXp();
@@ -2090,7 +2107,7 @@ public class RandomMaxingPlugin extends Plugin
 		p.fixedXp = config.fixedIncrement().getXp();
 		p.minXp = config.minXp();
 		p.levelScaling = config.levelScaledXp();
-		p.xpTable = com.randommaxing.engine.XpTable.saved(config.xpTable());
+		p.xpTable = XpTable.saved(config.xpTable());
 		p.maxXp = config.maxXp();
 		p.fixedLevels = config.fixedLevels();
 		p.minLevels = config.minLevels();
@@ -2111,7 +2128,7 @@ public class RandomMaxingPlugin extends Plugin
 		p.rogueEliteChance = config.rogueEliteChance();
 		p.bossMultiplier = config.bossMultiplier();
 		p.bossChainLength = config.bossChainLength();
-		p.mixPathways = com.randommaxing.pathway.MixPathway.toIds(config.mixPathways());
+		p.mixPathways = MixPathway.toIds(config.mixPathways());
 		p.mixRandomRoll = config.mixRandomRoll();
 		p.randomRoll = buildSettings();
 		fillMissingClogs(p);
@@ -2138,13 +2155,13 @@ public class RandomMaxingPlugin extends Plugin
 			return;
 		}
 		p.clogsAvailable = true;
-		Set<Integer> skip = com.randommaxing.clog.SkillCollections.optional(logs.getStructure(), logs.getState(),
+		Set<Integer> skip = SkillCollections.optional(logs.getStructure(), logs.getState(),
 			config.skillClogPets(), config.skillClogRare());
 		for (Skill skill : Skills.TRAINABLE)
 		{
 			int n = 0;
-			for (com.randommaxing.clog.SkillCollections.Group g
-				: com.randommaxing.clog.SkillCollections.forSkill(skill.name(), logs.getStructure(), logs.getState()))
+			for (SkillCollections.Group g
+				: SkillCollections.forSkill(skill.name(), logs.getStructure(), logs.getState()))
 			{
 				n += g.missing(logs.getState(), skip).size();
 			}
@@ -2260,17 +2277,17 @@ public class RandomMaxingPlugin extends Plugin
 		log.debug("Random Maxing: moved the herb + birdhouse run ({}) to the time together option", old);
 	}
 
-	com.randommaxing.bonus.BonusSettings buildBonusSettings()
+	BonusSettings buildBonusSettings()
 	{
-		com.randommaxing.bonus.BonusSettings b = new com.randommaxing.bonus.BonusSettings();
+		BonusSettings b = new BonusSettings();
 		b.timed = config.bonusTimedEnabled();
 		b.challenges = config.bonusChallengesEnabled();
 		b.midway = config.bonusMidway();
 		b.between = config.bonusBetween();
 		b.setFrequency(config.bonusChallengeFrequency());
 		b.groupingMinutes = config.bonusGroupingMinutes();
-		b.kinds = EnumSet.noneOf(com.randommaxing.bonus.BonusKind.class);
-		for (com.randommaxing.bonus.BonusKind k : com.randommaxing.bonus.BonusKind.values())
+		b.kinds = EnumSet.noneOf(BonusKind.class);
+		for (BonusKind k : BonusKind.values())
 		{
 			boolean on;
 			switch (k)
@@ -2303,7 +2320,7 @@ public class RandomMaxingPlugin extends Plugin
 		b.guildRegrow = config.bonusGuildRegrow();
 		b.contractWithRuns = config.bonusContractWithRuns();
 		b.burstSize = config.bonusBurstSize();
-		b.xpTable = com.randommaxing.engine.XpTable.saved(config.xpTable());
+		b.xpTable = XpTable.saved(config.xpTable());
 		return b;
 	}
 
@@ -2322,14 +2339,14 @@ public class RandomMaxingPlugin extends Plugin
 	}
 
 	/** Rolls for a random challenge at a progression moment (halfway, new objective). */
-	private void rollChallenge(com.randommaxing.bonus.BonusTrigger trigger)
+	private void rollChallenge(BonusTrigger trigger)
 	{
 		if (!bonusActive())
 		{
 			return;
 		}
-		List<Skill> skills = com.randommaxing.engine.SkillSelector.eligible(buildSettings(), xp);
-		com.randommaxing.bonus.BonusObjective b = bonusEngine.rollChallenge(trigger, buildBonusSettings(), bonusCtl.getState(), xp,
+		List<Skill> skills = SkillSelector.eligible(buildSettings(), xp);
+		BonusObjective b = bonusEngine.rollChallenge(trigger, buildBonusSettings(), bonusCtl.getState(), xp,
 			skills, questReader::eligible, System.currentTimeMillis(), mainKey(), bonusCtl.getSessionIgnored());
 		if (b != null)
 		{
@@ -2347,17 +2364,17 @@ public class RandomMaxingPlugin extends Plugin
 			bonusRefreshNow = true;
 			return;
 		}
-		com.randommaxing.bonus.BonusSettings s = buildBonusSettings();
-		com.randommaxing.bonus.BonusState st = bonusCtl.getState();
+		BonusSettings s = buildBonusSettings();
+		BonusState st = bonusCtl.getState();
 		int queued = st.getQueue().size();
-		com.randommaxing.bonus.BonusObjective shown = com.randommaxing.bonus.BonusEngine.refresh(s, st, xp, System.currentTimeMillis(),
+		BonusObjective shown = BonusEngine.refresh(s, st, xp, System.currentTimeMillis(),
 			mainKey(), bonusCtl.getSessionIgnored());
 		List<String> timed = new ArrayList<>();
-		List<com.randommaxing.bonus.BonusObjective> fresh = bonusCtl.newlyOpen();
-		for (com.randommaxing.bonus.BonusObjective b : fresh)
+		List<BonusObjective> fresh = bonusCtl.newlyOpen();
+		for (BonusObjective b : fresh)
 		{
 			chat("Bonus objective · " + b.getCategory().getLabel() + ": " + b.getTitle());
-			if (b.getCategory() == com.randommaxing.bonus.BonusCategory.TIMED)
+			if (b.getCategory() == BonusCategory.TIMED)
 			{
 				timed.add(b.getTitle());
 			}
@@ -2373,17 +2390,17 @@ public class RandomMaxingPlugin extends Plugin
 		}
 	}
 
-	private void onBonusPlant(com.randommaxing.bonus.RunType.Planting p)
+	private void onBonusPlant(RunType.Planting p)
 	{
-		com.randommaxing.bonus.BonusEngine.onPlant(bonusCtl.getState(), p.type, p.item, System.currentTimeMillis(),
+		BonusEngine.onPlant(bonusCtl.getState(), p.type, p.item, System.currentTimeMillis(),
 			buildBonusSettings().groupingMs(), farmTickOffset(p.type));
 		log.debug("Random Maxing: planting counted ({}: {})", p.type, p.item);
 		// More than you said in one run: that's your new number (in the settings too).
-		int planted = p.type == com.randommaxing.bonus.RunType.HESPORI ? 0 : buildBonusSettings().wentOver(p.type, bonusCtl.getState());
+		int planted = p.type == RunType.HESPORI ? 0 : buildBonusSettings().wentOver(p.type, bonusCtl.getState());
 		if (planted > 0)
 		{
 			configManager.setConfiguration(RandomMaxingConfig.GROUP, patchKey(p.type), planted);
-			com.randommaxing.bonus.BonusEngine.setPatches(bonusCtl.getState(), p.type, planted);
+			BonusEngine.setPatches(bonusCtl.getState(), p.type, planted);
 			chat("You did " + planted + " this run, so runs now ask for " + planted + ".");
 		}
 		bonusCtl.save();
@@ -2395,7 +2412,7 @@ public class RandomMaxingPlugin extends Plugin
 	 * The account's farming tick offset in minutes, as measured by RuneLite's Time Tracking plugin, or
 	 * UNKNOWN_OFFSET if it hasn't been measured closely enough for this crop (same rule as Time Tracking).
 	 */
-	private int farmTickOffset(com.randommaxing.bonus.RunType type)
+	private int farmTickOffset(RunType type)
 	{
 		return farmTickOffset(type.getTickMinutes());
 	}
@@ -2411,7 +2428,7 @@ public class RandomMaxingPlugin extends Plugin
 		Integer precision = wholeNumber(configManager.getRSProfileConfiguration("timetracking", "farmTickOffsetPrecision"));
 		if (offset == null || precision == null || offset < 0 || (precision < tickMinutes && precision < 40))
 		{
-			return com.randommaxing.bonus.TimedActivities.UNKNOWN_OFFSET;
+			return TimedActivities.UNKNOWN_OFFSET;
 		}
 		return offset;
 	}
@@ -2427,17 +2444,17 @@ public class RandomMaxingPlugin extends Plugin
 	 */
 	private void contractTick(int tick)
 	{
-		com.randommaxing.bonus.BonusState st = bonusCtl.getState();
-		com.randommaxing.bonus.BonusSettings s = buildBonusSettings();
-		if (!s.allows(com.randommaxing.bonus.BonusKind.FARM_CONTRACT) && !s.allows(com.randommaxing.bonus.BonusKind.GUILD_PATCHES))
+		BonusState st = bonusCtl.getState();
+		BonusSettings s = buildBonusSettings();
+		if (!s.allows(BonusKind.FARM_CONTRACT) && !s.allows(BonusKind.GUILD_PATCHES))
 		{
 			st.setContract(null);
 			st.setGuildView(null);
 			st.setGuildTimers(null);
 			return;
 		}
-		net.runelite.api.Player me = client.getLocalPlayer();
-		boolean inGuild = me != null && me.getWorldLocation().getRegionID() == com.randommaxing.bonus.GuildCrops.REGION;
+		Player me = client.getLocalPlayer();
+		boolean inGuild = me != null && me.getWorldLocation().getRegionID() == GuildCrops.REGION;
 		guildTicks = inGuild ? guildTicks + 1 : 0;
 		if (!contractDirty && !bonusRefreshNow && tick % 5 != 0)
 		{
@@ -2445,24 +2462,24 @@ public class RandomMaxingPlugin extends Plugin
 		}
 		contractDirty = false;
 		long now = System.currentTimeMillis();
-		Map<com.randommaxing.bonus.GuildCrops.Patch, com.randommaxing.bonus.FarmContract.Seen> ours = new java.util.EnumMap<>(com.randommaxing.bonus.GuildCrops.Patch.class);
-		Map<com.randommaxing.bonus.GuildCrops.Patch, com.randommaxing.bonus.FarmContract.Seen> tracked = new java.util.EnumMap<>(com.randommaxing.bonus.GuildCrops.Patch.class);
+		Map<GuildCrops.Patch, FarmContract.Seen> ours = new EnumMap<>(GuildCrops.Patch.class);
+		Map<GuildCrops.Patch, FarmContract.Seen> tracked = new EnumMap<>(GuildCrops.Patch.class);
 		boolean saw = false;
-		for (com.randommaxing.bonus.GuildCrops.Patch p : com.randommaxing.bonus.GuildCrops.Patch.values())
+		for (GuildCrops.Patch p : GuildCrops.Patch.values())
 		{
-			com.randommaxing.bonus.FarmContract.Seen mine = com.randommaxing.bonus.FarmContract.Seen.parse(st.getGuildPatches().get(p.name()));
+			FarmContract.Seen mine = FarmContract.Seen.parse(st.getGuildPatches().get(p.name()));
 			if (guildTicks > 5)
 			{
 				int value = client.getVarbitValue(p.varbit);
 				if (mine == null || mine.value != value || now - mine.at > 5 * 60_000L)
 				{
-					mine = new com.randommaxing.bonus.FarmContract.Seen(value, now);
+					mine = new FarmContract.Seen(value, now);
 					st.getGuildPatches().put(p.name(), mine.save());
 					saw = true;
 				}
 			}
-			com.randommaxing.bonus.FarmContract.Seen other = com.randommaxing.bonus.FarmContract.Seen.parse(configManager.getRSProfileConfiguration("timetracking",
-				com.randommaxing.bonus.GuildCrops.REGION + "." + p.varbit));
+			FarmContract.Seen other = FarmContract.Seen.parse(configManager.getRSProfileConfiguration("timetracking",
+				GuildCrops.REGION + "." + p.varbit));
 			if (mine != null)
 			{
 				ours.put(p, mine);
@@ -2472,15 +2489,15 @@ public class RandomMaxingPlugin extends Plugin
 				tracked.put(p, other);
 			}
 		}
-		Map<com.randommaxing.bonus.GuildCrops.Patch, com.randommaxing.bonus.FarmContract.Seen> seen = com.randommaxing.bonus.FarmContract.newest(ours, tracked);
+		Map<GuildCrops.Patch, FarmContract.Seen> seen = FarmContract.newest(ours, tracked);
 		int open = st.open().size();
-		com.randommaxing.bonus.GuildPatches.update(s, st, seen, this::farmTickOffset, now, mainKey(), bonusCtl.getSessionIgnored());
+		GuildPatches.update(s, st, seen, this::farmTickOffset, now, mainKey(), bonusCtl.getSessionIgnored());
 		if (open != st.open().size())
 		{
 			bonusRefreshNow = true;
 			panelDirty = true;
 		}
-		if (!s.allows(com.randommaxing.bonus.BonusKind.FARM_CONTRACT))
+		if (!s.allows(BonusKind.FARM_CONTRACT))
 		{
 			st.setContract(null);
 			if (saw)
@@ -2490,10 +2507,10 @@ public class RandomMaxingPlugin extends Plugin
 			}
 			return;
 		}
-		com.randommaxing.bonus.FarmContract.Status before = st.getContract();
-		com.randommaxing.bonus.FarmContract.Status c = com.randommaxing.bonus.FarmContract.status(client.getVarbitValue(net.runelite.api.gameval.VarbitID.FARMGUILD_CONTRACT_TYPE), client.getVarbitValue(net.runelite.api.gameval.VarbitID.FARMGUILD_CONTRACT_COMPLETE) > 0,
+		FarmContract.Status before = st.getContract();
+		FarmContract.Status c = FarmContract.status(client.getVarbitValue(VarbitID.FARMGUILD_CONTRACT_TYPE), client.getVarbitValue(VarbitID.FARMGUILD_CONTRACT_COMPLETE) > 0,
 			client.getRealSkillLevel(Skill.FARMING) >= 45, seen, this::farmTickOffset, now);
-		com.randommaxing.bonus.FarmContract.update(s, st, c, now, mainKey(), bonusCtl.getSessionIgnored());
+		FarmContract.update(s, st, c, now, mainKey(), bonusCtl.getSessionIgnored());
 		boolean changed = before == null || before.step != c.step || !before.text.equals(c.text);
 		if (changed)
 		{
@@ -2510,7 +2527,7 @@ public class RandomMaxingPlugin extends Plugin
 		}
 	}
 
-	private static String patchKey(com.randommaxing.bonus.RunType t)
+	private static String patchKey(RunType t)
 	{
 		switch (t)
 		{
@@ -2528,14 +2545,14 @@ public class RandomMaxingPlugin extends Plugin
 	}
 
 	/** "How many herb patches do you do?" answered on the run card. */
-	private void requestPatchCount(com.randommaxing.bonus.RunType t, int n)
+	private void requestPatchCount(RunType t, int n)
 	{
 		clientThread.invoke(() ->
 		{
 			configManager.setConfiguration(RandomMaxingConfig.GROUP, patchKey(t), n);
 			if (bonusActive() && n > 0)
 			{
-				com.randommaxing.bonus.BonusEngine.setPatches(bonusCtl.getState(), t, n);
+				BonusEngine.setPatches(bonusCtl.getState(), t, n);
 				bonusCtl.save();
 			}
 			panelDirty = true;
@@ -2544,7 +2561,7 @@ public class RandomMaxingPlugin extends Plugin
 
 	private void checkBonusComplete()
 	{
-		List<com.randommaxing.bonus.BonusObjective> done = com.randommaxing.bonus.BonusEngine.complete(bonusCtl.getState(), xp,
+		List<BonusObjective> done = BonusEngine.complete(bonusCtl.getState(), xp,
 			System.currentTimeMillis());
 		if (done.isEmpty())
 		{
@@ -2552,11 +2569,11 @@ public class RandomMaxingPlugin extends Plugin
 		}
 		// Save the bonus state first: if anything goes wrong after this, a bonus can't pay out twice.
 		bonusCtl.save();
-		for (com.randommaxing.bonus.BonusObjective b : done)
+		for (BonusObjective b : done)
 		{
 			String msg = "Bonus objective complete: " + b.getTitle();
 			chat(msg);
-			earnPoints(com.randommaxing.engine.PointsEngine.BONUS, com.randommaxing.engine.PointsEngine.Source.BONUS, "Bonus: " + b.getTitle());
+			earnPoints(PointsEngine.BONUS, PointsEngine.Source.BONUS, "Bonus: " + b.getTitle());
 			if (config.notifyOnComplete())
 			{
 				notifier.notify("Random Maxing: " + msg);
@@ -2576,10 +2593,10 @@ public class RandomMaxingPlugin extends Plugin
 		int tick = client.getTickCount();
 		bonusCtl.expire(tick);
 		contractTick(tick);
-		com.randommaxing.bonus.BonusObjective cur = bonusCtl.getState().getCurrent();
+		BonusObjective cur = bonusCtl.getState().getCurrent();
 		if (cur != null && cur.getQuestId() >= 0 && tick % 10 == 0 && questReader.isFinished(cur.getQuestId()))
 		{
-			com.randommaxing.bonus.BonusEngine.onQuestFinished(bonusCtl.getState(), cur.getQuestId());
+			BonusEngine.onQuestFinished(bonusCtl.getState(), cur.getQuestId());
 		}
 		if (cur != null || !bonusCtl.getState().getQueue().isEmpty())
 		{
@@ -2594,7 +2611,7 @@ public class RandomMaxingPlugin extends Plugin
 		if (challengeRollPending && mainKey() != 0)
 		{
 			challengeRollPending = false;
-			rollChallenge(com.randommaxing.bonus.BonusTrigger.BETWEEN);
+			rollChallenge(BonusTrigger.BETWEEN);
 		}
 		// Timed activities come from their timers alone: checked every few seconds and right after login.
 		if (bonusRefreshNow || tick % 10 == 0)
@@ -2638,12 +2655,12 @@ public class RandomMaxingPlugin extends Plugin
 		}
 
 		/** For the box menu and the Home tab: how the box is hidden. */
-		com.randommaxing.bonus.BoxMenu.BoxState state(long now)
+		BoxMenu.BoxState state(long now)
 		{
-			com.randommaxing.bonus.BoxMenu.HideMode mode = manual ? com.randommaxing.bonus.BoxMenu.HideMode.MANUAL
-				: area != null ? com.randommaxing.bonus.BoxMenu.HideMode.AREA
-				: now < until ? com.randommaxing.bonus.BoxMenu.HideMode.TIMED : com.randommaxing.bonus.BoxMenu.HideMode.NONE;
-			return new com.randommaxing.bonus.BoxMenu.BoxState(true, mode, (until - now + 59_999) / 60_000);
+			BoxMenu.HideMode mode = manual ? BoxMenu.HideMode.MANUAL
+				: area != null ? BoxMenu.HideMode.AREA
+				: now < until ? BoxMenu.HideMode.TIMED : BoxMenu.HideMode.NONE;
+			return new BoxMenu.BoxState(true, mode, (until - now + 59_999) / 60_000);
 		}
 	}
 
@@ -2664,7 +2681,7 @@ public class RandomMaxingPlugin extends Plugin
 	/** Last tick you hit or were hit (the box hides in combat). */
 	private int lastCombatTick = -100;
 	/** The box whose bonus is glowing, or null (read by the mouse listener, off the client thread). */
-	private volatile com.randommaxing.bonus.BonusOverlay glowingBox;
+	private volatile BonusOverlay glowingBox;
 
 	/** Where you are, for "hide until I leave this area": a whole instance (raids) or one map region. */
 	private String areaKey()
@@ -2681,10 +2698,10 @@ public class RandomMaxingPlugin extends Plugin
 	}
 
 	/** What the in-game progress box shows, or null to hide it. */
-	private com.randommaxing.bonus.BonusOverlay.View bonusBoxView()
+	private BonusOverlay.View bonusBoxView()
 	{
-		com.randommaxing.bonus.BonusOverlay.View v = config.bonusOverlay() && boxesAllowed() && !mainHidden.now()
-			? buildBoxView(config.bonusBox() == com.randommaxing.bonus.BonusBoxMode.TOGETHER && !bonusHidden.now()) : null;
+		BonusOverlay.View v = config.bonusOverlay() && boxesAllowed() && !mainHidden.now()
+			? buildBoxView(config.bonusBox() == BonusBoxMode.TOGETHER && !bonusHidden.now()) : null;
 		if (v != null)
 		{
 			v.alertsOn = config.alertsOn();
@@ -2695,39 +2712,39 @@ public class RandomMaxingPlugin extends Plugin
 	/** Activity alerts, once a tick: feeds the monitor and alerts when an activity stops. Off: does nothing. */
 	private void tickAlerts()
 	{
-		net.runelite.api.Player me = client.getLocalPlayer();
+		Player me = client.getLocalPlayer();
 		if (!config.alertsOn() || client.getGameState() != GameState.LOGGED_IN || me == null)
 		{
 			activityMonitor.reset();
 			lastAlertPos = null;
 			return;
 		}
-		net.runelite.api.coords.WorldPoint here = me.getWorldLocation();
+		WorldPoint here = me.getWorldLocation();
 		boolean moving = lastAlertPos != null && !here.equals(lastAlertPos);
 		lastAlertPos = here;
-		activityMonitor.setDelayTicks(com.randommaxing.alerts.ActivityMonitor.ticksFor(config.alertDelay().getSeconds()));
-		com.randommaxing.alerts.AlertActivity idle = activityMonitor.tick(client.getTickCount(), me.getAnimation(), moving);
+		activityMonitor.setDelayTicks(ActivityMonitor.ticksFor(config.alertDelay().getSeconds()));
+		AlertActivity idle = activityMonitor.tick(client.getTickCount(), me.getAnimation(), moving);
 		if (idle != null)
 		{
-			com.randommaxing.alerts.AlertDecider.Delivery d = alertDecider.decide(idle, alertSettings(), clientUi.isFocused(),
+			AlertDecider.Delivery d = alertDecider.decide(idle, alertSettings(), clientUi.isFocused(),
 				System.currentTimeMillis());
-			if (d == com.randommaxing.alerts.AlertDecider.Delivery.SOUND || d == com.randommaxing.alerts.AlertDecider.Delivery.BOTH)
+			if (d == AlertDecider.Delivery.SOUND || d == AlertDecider.Delivery.BOTH)
 			{
 				playAlertSound();
 			}
-			if (d == com.randommaxing.alerts.AlertDecider.Delivery.FLASH || d == com.randommaxing.alerts.AlertDecider.Delivery.BOTH)
+			if (d == AlertDecider.Delivery.FLASH || d == AlertDecider.Delivery.BOTH)
 			{
 				flashScreen();
 			}
 		}
 	}
 
-	private com.randommaxing.alerts.AlertSettings alertSettings()
+	private AlertSettings alertSettings()
 	{
-		java.util.Set<com.randommaxing.alerts.AlertActivity> on = java.util.EnumSet.noneOf(com.randommaxing.alerts.AlertActivity.class);
+		Set<AlertActivity> on = EnumSet.noneOf(AlertActivity.class);
 		for (String part : config.alertActivities().split(","))
 		{
-			for (com.randommaxing.alerts.AlertActivity a : com.randommaxing.alerts.AlertActivity.values())
+			for (AlertActivity a : AlertActivity.values())
 			{
 				if (a.name().equals(part.trim()))
 				{
@@ -2735,7 +2752,7 @@ public class RandomMaxingPlugin extends Plugin
 				}
 			}
 		}
-		return new com.randommaxing.alerts.AlertSettings(config.alertsOn(), on, config.alertSound(), config.alertFlash(),
+		return new AlertSettings(config.alertsOn(), on, config.alertSound(), config.alertFlash(),
 			config.alertOnlyUnfocused());
 	}
 
@@ -2748,7 +2765,7 @@ public class RandomMaxingPlugin extends Plugin
 		{
 			try
 			{
-				audioPlayer.play(com.randommaxing.alerts.ActivityFlashOverlay.class, file, gain);
+				audioPlayer.play(ActivityFlashOverlay.class, file, gain);
 			}
 			catch (Exception ex)
 			{
@@ -2764,13 +2781,13 @@ public class RandomMaxingPlugin extends Plugin
 	}
 
 	/** What the separate bonus box shows, or null to hide it. */
-	private com.randommaxing.bonus.BonusOverlay.View ownBonusBoxView()
+	private BonusOverlay.View ownBonusBoxView()
 	{
-		com.randommaxing.bonus.BonusOverlay.View v = null;
-		if (config.bonusBox() == com.randommaxing.bonus.BonusBoxMode.SEPARATE && boxesAllowed() && !bonusHidden.now())
+		BonusOverlay.View v = null;
+		if (config.bonusBox() == BonusBoxMode.SEPARATE && boxesAllowed() && !bonusHidden.now())
 		{
-			List<com.randommaxing.bonus.BonusObjective> open = shownBonuses();
-			v = open.isEmpty() ? null : others(open, glow(new com.randommaxing.bonus.BonusOverlay.View(open.get(0).getCategory().getLabel(),
+			List<BonusObjective> open = shownBonuses();
+			v = open.isEmpty() ? null : others(open, glow(new BonusOverlay.View(open.get(0).getCategory().getLabel(),
 				open.get(0).getTitle(), open.get(0).progressText(xp), allAcknowledged(open))));
 		}
 		return noteGlow(ownBonusOverlay, v);
@@ -2782,7 +2799,7 @@ public class RandomMaxingPlugin extends Plugin
 		return state != null && !loginPending && client.getTickCount() - lastCombatTick >= 8;
 	}
 
-	private com.randommaxing.bonus.BonusOverlay.View noteGlow(com.randommaxing.bonus.BonusOverlay box, com.randommaxing.bonus.BonusOverlay.View v)
+	private BonusOverlay.View noteGlow(BonusOverlay box, BonusOverlay.View v)
 	{
 		if (v != null && v.glowing())
 		{
@@ -2795,7 +2812,7 @@ public class RandomMaxingPlugin extends Plugin
 		return v;
 	}
 
-	private com.randommaxing.bonus.BonusOverlay.View glow(com.randommaxing.bonus.BonusOverlay.View v)
+	private BonusOverlay.View glow(BonusOverlay.View v)
 	{
 		v.glowColor = config.glowColor();
 		v.glowStrength = config.glowStrength();
@@ -2803,23 +2820,23 @@ public class RandomMaxingPlugin extends Plugin
 	}
 
 	/** Every bonus to do now, the main one first. */
-	private List<com.randommaxing.bonus.BonusObjective> shownBonuses()
+	private List<BonusObjective> shownBonuses()
 	{
-		return bonusActive() && bonusCtl.getState() != null ? bonusCtl.shown() : java.util.Collections.emptyList();
+		return bonusActive() && bonusCtl.getState() != null ? bonusCtl.shown() : Collections.emptyList();
 	}
 
-	private boolean allAcknowledged(List<com.randommaxing.bonus.BonusObjective> open)
+	private boolean allAcknowledged(List<BonusObjective> open)
 	{
 		return open.stream().allMatch(b -> bonusCtl.getState().getAcknowledged().contains(b.getId()));
 	}
 
 	/** Adds the other open activities and the "ready soon" note to the box. */
-	private com.randommaxing.bonus.BonusOverlay.View others(List<com.randommaxing.bonus.BonusObjective> open, com.randommaxing.bonus.BonusOverlay.View v)
+	private BonusOverlay.View others(List<BonusObjective> open, BonusOverlay.View v)
 	{
 		if (open.size() > 1)
 		{
 			v.more = new ArrayList<>();
-			for (com.randommaxing.bonus.BonusObjective b : open.subList(1, open.size()))
+			for (BonusObjective b : open.subList(1, open.size()))
 			{
 				v.more.add(new String[]{b.getTitle(), b.progressText(xp)});
 			}
@@ -2830,7 +2847,7 @@ public class RandomMaxingPlugin extends Plugin
 		{
 			// The box is drawn many times a second; the note only changes by the minute.
 			soonAt = now;
-			soonText = client.isInInstancedRegion() ? null : com.randommaxing.bonus.TimedActivities.soon(buildBonusSettings(), bonusCtl.getState(),
+			soonText = client.isInInstancedRegion() ? null : TimedActivities.soon(buildBonusSettings(), bonusCtl.getState(),
 				config.bonusSoonMinutes(), now, mainKey(), bonusCtl.getSessionIgnored());
 		}
 		v.soon = soonText;
@@ -2840,12 +2857,12 @@ public class RandomMaxingPlugin extends Plugin
 	private long soonAt;
 	private String soonText;
 
-	private com.randommaxing.bonus.BonusOverlay.View buildBoxView(boolean withBonus)
+	private BonusOverlay.View buildBoxView(boolean withBonus)
 	{
 		String mainTitle = null;
 		String mainProgress = null;
 		double fraction = -1;
-		List<java.awt.image.BufferedImage> icons = new ArrayList<>();
+		List<BufferedImage> icons = new ArrayList<>();
 		LogState ls = logActive() ? logs.getState() : null;
 		if (state.getCurrent() != null)
 		{
@@ -2876,10 +2893,10 @@ public class RandomMaxingPlugin extends Plugin
 		String title = null;
 		String progress = null;
 		boolean ack = false;
-		List<com.randommaxing.bonus.BonusObjective> open = withBonus ? shownBonuses() : java.util.Collections.emptyList();
+		List<BonusObjective> open = withBonus ? shownBonuses() : Collections.emptyList();
 		if (!open.isEmpty())
 		{
-			com.randommaxing.bonus.BonusObjective b = open.get(0);
+			BonusObjective b = open.get(0);
 			category = b.getCategory().getLabel();
 			title = b.getTitle();
 			progress = b.progressText(xp);
@@ -2889,7 +2906,7 @@ public class RandomMaxingPlugin extends Plugin
 		{
 			return null;
 		}
-		com.randommaxing.bonus.BonusOverlay.View view = glow(new com.randommaxing.bonus.BonusOverlay.View(mainTitle, mainProgress, fraction,
+		BonusOverlay.View view = glow(new BonusOverlay.View(mainTitle, mainProgress, fraction,
 			icons, category, title, progress, ack));
 		if (!open.isEmpty())
 		{
@@ -2897,8 +2914,8 @@ public class RandomMaxingPlugin extends Plugin
 		}
 		if (state.getCurrent() != null)
 		{
-			List<java.awt.image.BufferedImage> skills = new ArrayList<>();
-			for (com.randommaxing.model.ObjectiveTask t : state.getCurrent().getTasks())
+			List<BufferedImage> skills = new ArrayList<>();
+			for (ObjectiveTask t : state.getCurrent().getTasks())
 			{
 				skills.add(skillIconManager.getSkillImage(t.getSkill(), true));
 			}
@@ -2910,7 +2927,7 @@ public class RandomMaxingPlugin extends Plugin
 			{
 				if (sk.getName().equalsIgnoreCase(ls.getCurrent().getSkill()) || sk.name().equalsIgnoreCase(ls.getCurrent().getSkill()))
 				{
-					view.skillIcons = java.util.Collections.singletonList(skillIconManager.getSkillImage(sk, true));
+					view.skillIcons = Collections.singletonList(skillIconManager.getSkillImage(sk, true));
 				}
 			}
 		}
@@ -2918,9 +2935,9 @@ public class RandomMaxingPlugin extends Plugin
 	}
 
 	@Subscribe
-	public void onHitsplatApplied(net.runelite.api.events.HitsplatApplied e)
+	public void onHitsplatApplied(HitsplatApplied e)
 	{
-		net.runelite.api.Player me = client.getLocalPlayer();
+		Player me = client.getLocalPlayer();
 		if (me == null || e.getActor() == null)
 		{
 			return;
@@ -2934,7 +2951,7 @@ public class RandomMaxingPlugin extends Plugin
 
 	private void acknowledgeBonus()
 	{
-		List<com.randommaxing.bonus.BonusObjective> open = shownBonuses();
+		List<BonusObjective> open = shownBonuses();
 		if (open.isEmpty())
 		{
 			return;
@@ -2955,7 +2972,7 @@ public class RandomMaxingPlugin extends Plugin
 			{
 				return;
 			}
-			if (com.randommaxing.bonus.TimedActivities.startNow(buildBonusSettings(), bonusCtl.getState(), System.currentTimeMillis()) > 0)
+			if (TimedActivities.startNow(buildBonusSettings(), bonusCtl.getState(), System.currentTimeMillis()) > 0)
 			{
 				bonusCtl.save();
 				refreshBonus();
@@ -2973,7 +2990,7 @@ public class RandomMaxingPlugin extends Plugin
 			{
 				return;
 			}
-			com.randommaxing.clog.SkillCollections.setOptional(logs.getStructure(), logs.getState(), itemId, makeOptional,
+			SkillCollections.setOptional(logs.getStructure(), logs.getState(), itemId, makeOptional,
 				config.skillClogPets(), config.skillClogRare());
 			logs.save();
 			panelDirty = true;
@@ -3001,11 +3018,11 @@ public class RandomMaxingPlugin extends Plugin
 		});
 	}
 
-	private void requestRunDone(String id, com.randommaxing.bonus.RunType part)
+	private void requestRunDone(String id, RunType part)
 	{
 		clientThread.invoke(() ->
 		{
-			if (bonusActive() && id != null && com.randommaxing.bonus.BonusEngine.markDone(bonusCtl.getState(), id, part,
+			if (bonusActive() && id != null && BonusEngine.markDone(bonusCtl.getState(), id, part,
 				System.currentTimeMillis(), farmTickOffset(part)))
 			{
 				bonusCtl.save();
@@ -3016,7 +3033,7 @@ public class RandomMaxingPlugin extends Plugin
 		});
 	}
 
-	private void requestBonusAction(com.randommaxing.bonus.BonusAction action, String id)
+	private void requestBonusAction(BonusAction action, String id)
 	{
 		clientThread.invoke(() ->
 		{
@@ -3024,12 +3041,12 @@ public class RandomMaxingPlugin extends Plugin
 			{
 				return;
 			}
-			if (action == com.randommaxing.bonus.BonusAction.DISABLE)
+			if (action == BonusAction.DISABLE)
 			{
 				disableObjective(id);
 				return;
 			}
-			if (com.randommaxing.bonus.BonusEngine.act(action, id, bonusCtl.getState(), System.currentTimeMillis(), mainKey(),
+			if (BonusEngine.act(action, id, bonusCtl.getState(), System.currentTimeMillis(), mainKey(),
 				bonusCtl.getSessionIgnored()))
 			{
 				bonusCtl.save();
@@ -3043,7 +3060,7 @@ public class RandomMaxingPlugin extends Plugin
 	private boolean journeyOver()
 	{
 		return ProgressionService.isFullyMaxed(xp)
-			&& com.randommaxing.engine.SkillSelector.eligible(buildSettings(), xp).isEmpty();
+			&& SkillSelector.eligible(buildSettings(), xp).isEmpty();
 	}
 
 	/** Moves anyone following a merged pathway to its replacement (the current objective is kept). */
@@ -3292,7 +3309,7 @@ public class RandomMaxingPlugin extends Plugin
 		if (PathwayId.SKILLING_CLOGS_XP.name().equals(pick.getPathway()))
 		{
 			// Backup: twice the XP objective the pathway picked for this skill.
-			com.randommaxing.model.ObjectiveTask t = pick.getTasks().get(0);
+			ObjectiveTask t = pick.getTasks().get(0);
 			int start = xp.getOrDefault(skill, t.getStartXp());
 			int target = (int) Math.min(200_000_000L, start + 2L * Math.max(1, t.getRequiredXp()));
 			if (target > start)
@@ -3417,8 +3434,8 @@ public class RandomMaxingPlugin extends Plugin
 		String msg = String.format("Collection Log objective complete%s! %s. %,d done.", viaXp ? " (XP backup)" : "",
 			done.getTitle(), ls.getCompletedObjectives());
 		chat(msg);
-		earnPoints(o.getType() == LogObjectiveType.SKILL_CLOG ? com.randommaxing.engine.PointsEngine.SKILL_CLOG : com.randommaxing.engine.PointsEngine.LOG_OBJECTIVE,
-			com.randommaxing.engine.PointsEngine.Source.CLOG,
+		earnPoints(o.getType() == LogObjectiveType.SKILL_CLOG ? PointsEngine.SKILL_CLOG : PointsEngine.LOG_OBJECTIVE,
+			PointsEngine.Source.CLOG,
 			o.getType() == LogObjectiveType.SKILL_CLOG ? "Skilling clog" : "Collection Log objective");
 		if (config.notifyOnComplete())
 		{
@@ -3529,7 +3546,7 @@ public class RandomMaxingPlugin extends Plugin
 
 	private boolean allPagesSynced()
 	{
-		for (com.randommaxing.clog.LogPage p : logs.getStructure().getPages())
+		for (LogPage p : logs.getStructure().getPages())
 		{
 			if (!p.getItems().isEmpty() && !LogTracker.isSynced(logs.getState(), p))
 			{
@@ -3635,9 +3652,9 @@ public class RandomMaxingPlugin extends Plugin
 		return data;
 	}
 
-	private com.randommaxing.ui.PathSetup currentPathSetup()
+	private PathSetup currentPathSetup()
 	{
-		com.randommaxing.ui.PathSetup setup = new com.randommaxing.ui.PathSetup();
+		PathSetup setup = new PathSetup();
 		setup.includeCombat = config.includeCombat();
 		setup.skills.clear();
 		for (Skill s : Skills.TRAINABLE)
@@ -3687,7 +3704,7 @@ public class RandomMaxingPlugin extends Plugin
 				config.autoNext(), journeyOver(), buildPathData(), config.showXpRate(), buildLogData());
 			snap.clogDone = clogDone();
 			{
-				com.randommaxing.ui.FirstRun f = new com.randommaxing.ui.FirstRun();
+				FirstRun f = new FirstRun();
 				f.pathway = copy.getActivePathway();
 				f.setup = currentPathSetup();
 				f.collectionLog = config.collectionLog();
@@ -3703,10 +3720,10 @@ public class RandomMaxingPlugin extends Plugin
 				f.timedEnabled = config.bonusTimedEnabled();
 				f.challengesEnabled = config.bonusChallengesEnabled();
 				f.challengeFrequency = config.bonusChallengeFrequency();
-				f.patches.put(com.randommaxing.bonus.RunType.HERB, config.bonusHerbPatches());
-				f.patches.put(com.randommaxing.bonus.RunType.TREE, config.bonusTreePatches());
-				f.patches.put(com.randommaxing.bonus.RunType.FRUIT_TREE, config.bonusFruitTreePatches());
-				f.patches.put(com.randommaxing.bonus.RunType.BIRDHOUSE, config.bonusBirdhouses());
+				f.patches.put(RunType.HERB, config.bonusHerbPatches());
+				f.patches.put(RunType.TREE, config.bonusTreePatches());
+				f.patches.put(RunType.FRUIT_TREE, config.bonusFruitTreePatches());
+				f.patches.put(RunType.BIRDHOUSE, config.bonusBirdhouses());
 				f.bonusKinds = buildBonusSettings().kinds;
 				snap.setupDraft = f;
 				if (!copy.isSetupDone())
@@ -3714,10 +3731,10 @@ public class RandomMaxingPlugin extends Plugin
 					snap.firstRun = f;
 				}
 			}
-			com.randommaxing.bonus.BonusSettings bs = buildBonusSettings();
+			BonusSettings bs = buildBonusSettings();
 			snap.bonus = bs.anyOn() && bonusCtl.getState() != null
-				? new com.randommaxing.ui.BonusPanelData(true, bonusCtl.getState().copy(), System.currentTimeMillis(),
-					com.randommaxing.engine.PointsEngine.BONUS, bs.timed, bs.challenges) : null;
+				? new BonusPanelData(true, bonusCtl.getState().copy(), System.currentTimeMillis(),
+					PointsEngine.BONUS, bs.timed, bs.challenges) : null;
 			if (snap.bonus != null)
 			{
 				snap.bonus.settings = bs;
@@ -3725,7 +3742,7 @@ public class RandomMaxingPlugin extends Plugin
 		}
 		if (snap.loggedIn && loadoutHost.loadouts() != null)
 		{
-			snap.loadouts = loadouts.getState().getLoadouts().stream().map(com.randommaxing.loadout.Loadout::copy).collect(Collectors.toList());
+			snap.loadouts = loadouts.getState().getLoadouts().stream().map(Loadout::copy).collect(Collectors.toList());
 		}
 		if (snap.loggedIn && harvest.getState() != null)
 		{
@@ -3733,8 +3750,8 @@ public class RandomMaxingPlugin extends Plugin
 		}
 		snap.xpBoxHidden = state != null && xpBoxHidden();
 		snap.bonusBoxHidden = state != null && bonusBoxHidden();
-		snap.xpBoxHiddenText = snap.xpBoxHidden ? com.randommaxing.bonus.BoxMenu.hiddenText(mainHidden.state(System.currentTimeMillis())) : null;
-		snap.bonusBoxHiddenText = snap.bonusBoxHidden ? com.randommaxing.bonus.BoxMenu.hiddenText(bonusHidden.state(System.currentTimeMillis())) : null;
+		snap.xpBoxHiddenText = snap.xpBoxHidden ? BoxMenu.hiddenText(mainHidden.state(System.currentTimeMillis())) : null;
+		snap.bonusBoxHiddenText = snap.bonusBoxHidden ? BoxMenu.hiddenText(bonusHidden.state(System.currentTimeMillis())) : null;
 		snap.settings.putAll(panelSettings());
 		snap.fine = fineOptions();
 		SwingUtilities.invokeLater(() -> p.update(snap));

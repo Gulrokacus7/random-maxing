@@ -1,22 +1,13 @@
 package com.randommaxing.ui;
 
-import com.randommaxing.clog.LogCategory;
-import com.randommaxing.clog.LogCounts;
-import com.randommaxing.clog.LogEntry;
-import com.randommaxing.clog.LogPage;
-import com.randommaxing.clog.LogState;
-import com.randommaxing.clog.LogTracker;
+import com.randommaxing.clog.*;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.function.IntFunction;
-import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
-import javax.swing.ImageIcon;
-import javax.swing.JButton;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
+import javax.swing.*;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.util.AsyncBufferedImage;
@@ -92,7 +83,7 @@ final class CollectionLogView extends JPanel
 
 		// The CLog Based Skilling goal is the main objective and lives on Home; don't repeat it here.
 		boolean skillClogGoal = d.state != null && d.state.getCurrent() != null
-			&& d.state.getCurrent().getType() == com.randommaxing.clog.LogObjectiveType.SKILL_CLOG;
+			&& d.state.getCurrent().getType() == LogObjectiveType.SKILL_CLOG;
 		if (!skillClogGoal)
 		{
 			add(UiKit.sectionHeader("Objective \u00B7 " + d.mode));
@@ -179,9 +170,9 @@ final class CollectionLogView extends JPanel
 		JPanel card = new JPanel()
 		{
 			@Override
-			public java.awt.Dimension getMaximumSize()
+			public Dimension getMaximumSize()
 			{
-				return new java.awt.Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+				return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
 			}
 		};
 		card.setBackground(ColorScheme.DARKER_GRAY_COLOR);

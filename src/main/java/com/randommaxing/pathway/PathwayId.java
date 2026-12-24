@@ -1,6 +1,9 @@
 package com.randommaxing.pathway;
 
 import java.awt.Color;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 /** The progression pathways, with the text the Pathways tab shows for each. */
 public enum PathwayId
@@ -147,9 +150,9 @@ public enum PathwayId
 
 	/** The pathways shown and selectable, in display order. */
 	/** Shown first, under "Recommended" (after Random Roll). */
-	public static java.util.List<PathwayId> recommended()
+	public static List<PathwayId> recommended()
 	{
-		return java.util.Arrays.asList(SKILLING_CLOGS, SKILLING_CLOGS_XP, HARMONIZED);
+		return Arrays.asList(SKILLING_CLOGS, SKILLING_CLOGS_XP, HARMONIZED);
 	}
 
 	/** CLog Based Skilling, with or without the XP backup. */
@@ -165,16 +168,16 @@ public enum PathwayId
 	}
 
 	/** Every selectable pathway that isn't recommended, under "Other modes". */
-	public static java.util.List<PathwayId> others()
+	public static List<PathwayId> others()
 	{
-		java.util.List<PathwayId> out = selectable();
+		List<PathwayId> out = selectable();
 		out.removeAll(recommended());
 		return out;
 	}
 
-	public static java.util.List<PathwayId> selectable()
+	public static List<PathwayId> selectable()
 	{
-		java.util.List<PathwayId> out = new java.util.ArrayList<>();
+		List<PathwayId> out = new ArrayList<>();
 		for (PathwayId p : values())
 		{
 			if (!p.isRetired())

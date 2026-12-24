@@ -1,9 +1,6 @@
 package com.randommaxing.engine;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import net.runelite.api.Experience;
 import net.runelite.api.Skill;
 
@@ -57,7 +54,7 @@ public final class Skills
 	}
 
 	/** Combat skills that are optional (Prayer and Slayer are not in this set). */
-	public static final java.util.Set<Skill> COMBAT = java.util.Collections.unmodifiableSet(java.util.EnumSet.of(
+	public static final Set<Skill> COMBAT = Collections.unmodifiableSet(EnumSet.of(
 		Skill.ATTACK, Skill.STRENGTH, Skill.DEFENCE, Skill.HITPOINTS, Skill.RANGED, Skill.MAGIC));
 
 	/** The game's XP limit per skill. */

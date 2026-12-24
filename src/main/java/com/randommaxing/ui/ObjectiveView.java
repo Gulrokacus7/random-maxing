@@ -1,30 +1,32 @@
 package com.randommaxing.ui;
 
+import com.randommaxing.bonus.*;
+import com.randommaxing.clog.*;
+import com.randommaxing.engine.PointsEngine;
 import com.randommaxing.engine.ProgressionService;
 import com.randommaxing.engine.Skills;
 import com.randommaxing.model.Objective;
 import com.randommaxing.model.ObjectiveTask;
+import com.randommaxing.model.PointsState;
 import com.randommaxing.model.ProgressionState;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.GridLayout;
-import java.util.ArrayList;
-import java.util.EnumSet;
+import com.randommaxing.pathway.PathwayId;
+import java.awt.*;
+import java.awt.datatransfer.StringSelection;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
+import java.util.*;
 import java.util.List;
-import java.util.Set;
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.SwingConstants;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
+import javax.swing.*;
 import net.runelite.api.Skill;
-import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.components.ProgressBar;
+import net.runelite.client.util.AsyncBufferedImage;
+import net.runelite.client.util.LinkBrowser;
 
 /** Main tab: the current objective, overall maxing progress and the journey grid. */
 final class ObjectiveView extends JPanel
@@ -40,7 +42,7 @@ final class ObjectiveView extends JPanel
 	private final Runnable onReroll;
 
 	private LogActions logActions = LogActions.NONE;
-	private java.util.function.IntFunction<? extends java.awt.image.BufferedImage> itemIcons = id -> null;
+	private IntFunction<? extends BufferedImage> itemIcons = id -> null;
 
 	ObjectiveView(SkillIcons icons, Runnable onNext, Runnable onReroll)
 	{
@@ -48,7 +50,7 @@ final class ObjectiveView extends JPanel
 	}
 
 	ObjectiveView(SkillIcons icons, Runnable onNext, Runnable onReroll, LogActions logActions,
-		java.util.function.IntFunction<? extends java.awt.image.BufferedImage> itemIcons)
+		IntFunction<? extends BufferedImage> itemIcons)
 	{
 		this.logActions = logActions;
 		this.itemIcons = itemIcons;
@@ -144,7 +146,7 @@ final class ObjectiveView extends JPanel
 
 		if (log != null && log.showOnHome() && !logIsCurrent)
 		{
-			String head = log.state.isPrimary() ? "Collection Log objective" : log.mode == com.randommaxing.clog.LogMode.CHALLENGE
+			String head = log.state.isPrimary() ? "Collection Log objective" : log.mode == LogMode.CHALLENGE
 				? "Challenge: Collection Log part" : "Secondary objective";
 			add(UiKit.sectionHeader(head));
 			if (log.challengeHeld)
@@ -223,11 +225,11 @@ final class ObjectiveView extends JPanel
 
 	// ------------------------------------------------------------ first-run setup
 
-	private java.util.function.Consumer<FirstRun> onFirstRun = f -> { };
+	private Consumer<FirstRun> onFirstRun = f -> { };
 	private FirstRun firstRunDraft;
 	private PanelSnapshot lastSnap;
 
-	void setOnFirstRun(java.util.function.Consumer<FirstRun> onFirstRun)
+	void setOnFirstRun(Consumer<FirstRun> onFirstRun)
 	{
 		this.onFirstRun = onFirstRun;
 	}
@@ -382,7 +384,7 @@ final class ObjectiveView extends JPanel
 		JPanel strip = new JPanel(new BorderLayout(6, 0));
 		strip.setOpaque(false);
 		strip.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
-		com.randommaxing.pathway.PathwayId active = snap.paths == null ? null : snap.paths.active();
+		PathwayId active = snap.paths == null ? null : snap.paths.active();
 		strip.add(UiKit.badge(active, 20), BorderLayout.WEST);
 		JPanel text = new JPanel(new GridLayout(0, 1));
 		text.setOpaque(false);
@@ -432,8 +434,8 @@ final class ObjectiveView extends JPanel
 		card.add(row("XP to max", UiKit.num(remaining), Color.WHITE));
 		card.add(row("Objectives completed", UiKit.num(snap.state.getTotalCompleted()), Color.WHITE));
 		card.add(row("Current streak", String.valueOf(snap.state.getCurrentStreak()), Color.WHITE));
-		com.randommaxing.model.PointsState points = snap.state.getPoints();
-		int today = com.randommaxing.engine.PointsEngine.lastDays(points, 1, System.currentTimeMillis());
+		PointsState points = snap.state.getPoints();
+		int today = PointsEngine.lastDays(points, 1, System.currentTimeMillis());
 		card.add(row("Points", UiKit.num(points.getEarned()) + (today > 0 ? " (+" + UiKit.num(today) + " today)" : ""), Color.WHITE));
 		UiKit.stretch(card);
 		return card;
@@ -564,18 +566,18 @@ final class ObjectiveView extends JPanel
 	}
 
 	/** Card for the current Collection Log objective, shared by Home and the Log tab. */
-	private java.util.function.BiConsumer<com.randommaxing.bonus.BonusAction, String> onBonusAction = (a, id) -> { };
-	private java.util.function.IntConsumer onHunt = id -> { };
+	private BiConsumer<BonusAction, String> onBonusAction = (a, id) -> { };
+	private IntConsumer onHunt = id -> { };
 	private Runnable onStartRuns = () -> { };
-	private java.util.function.BiConsumer<Integer, Boolean> onOptional = (id, opt) -> { };
-	private java.util.function.BiConsumer<com.randommaxing.bonus.RunType, Integer> onPatchCount = (t, n) -> { };
+	private BiConsumer<Integer, Boolean> onOptional = (id, opt) -> { };
+	private BiConsumer<RunType, Integer> onPatchCount = (t, n) -> { };
 
-	public void setPatchCountAction(java.util.function.BiConsumer<com.randommaxing.bonus.RunType, Integer> c)
+	public void setPatchCountAction(BiConsumer<RunType, Integer> c)
 	{
 		onPatchCount = c == null ? (t, n) -> { } : c;
 	}
 
-	public void setOptionalAction(java.util.function.BiConsumer<Integer, Boolean> c)
+	public void setOptionalAction(BiConsumer<Integer, Boolean> c)
 	{
 		onOptional = c == null ? (id, opt) -> { } : c;
 	}
@@ -585,14 +587,14 @@ final class ObjectiveView extends JPanel
 		onStartRuns = r == null ? () -> { } : r;
 	}
 
-	public void setHuntAction(java.util.function.IntConsumer c)
+	public void setHuntAction(IntConsumer c)
 	{
 		onHunt = c == null ? id -> { } : c;
 	}
 
-	private java.util.function.Consumer<Boolean> onShowBox = bonus -> { };
+	private Consumer<Boolean> onShowBox = bonus -> { };
 
-	void setShowBox(java.util.function.Consumer<Boolean> c)
+	void setShowBox(Consumer<Boolean> c)
 	{
 		onShowBox = c == null ? bonus -> { } : c;
 	}
@@ -616,7 +618,7 @@ final class ObjectiveView extends JPanel
 		return b;
 	}
 
-	void setBonusAction(java.util.function.BiConsumer<com.randommaxing.bonus.BonusAction, String> c)
+	void setBonusAction(BiConsumer<BonusAction, String> c)
 	{
 		onBonusAction = c == null ? (a, id) -> { } : c;
 	}
@@ -628,39 +630,39 @@ final class ObjectiveView extends JPanel
 	/** The bonus objective card, what's waiting, and the run timers. */
 	private void addBonus(PanelSnapshot snap)
 	{
-		com.randommaxing.bonus.BonusState st = snap.bonus.state;
-		com.randommaxing.bonus.BonusObjective b = st.getCurrent();
+		BonusState st = snap.bonus.state;
+		BonusObjective b = st.getCurrent();
 		long now = snap.bonus.now;
-		java.util.List<String[]> timers = new java.util.ArrayList<>();
-		com.randommaxing.bonus.BonusSettings on = snap.bonus.settings;
-		for (com.randommaxing.bonus.RunType t : com.randommaxing.bonus.RunType.values())
+		List<String[]> timers = new ArrayList<>();
+		BonusSettings on = snap.bonus.settings;
+		for (RunType t : RunType.values())
 		{
 			Long ready = st.getReadyAt().get(t.name());
-			if (ready != null && (on == null || on.allows(com.randommaxing.bonus.BonusKind.forRun(t))))
+			if (ready != null && (on == null || on.allows(BonusKind.forRun(t))))
 			{
 				long left = ready - now;
-				String crop = t == com.randommaxing.bonus.RunType.HERB ? "Herbs" : t == com.randommaxing.bonus.RunType.TREE ? "Trees"
-					: t == com.randommaxing.bonus.RunType.BIRDHOUSE ? "Birdhouses" : t == com.randommaxing.bonus.RunType.HESPORI ? "Hespori"
+				String crop = t == RunType.HERB ? "Herbs" : t == RunType.TREE ? "Trees"
+					: t == RunType.BIRDHOUSE ? "Birdhouses" : t == RunType.HESPORI ? "Hespori"
 					: "Fruit trees";
 				Long snoozed = st.getSnoozedUntil().get(t.name());
-				com.randommaxing.bonus.RunType waits = on == null ? null : com.randommaxing.bonus.TimedActivities.waitsFor(st, on, t, now);
+				RunType waits = on == null ? null : TimedActivities.waitsFor(st, on, t, now);
 				timers.add(new String[]{crop, left > 0 ? UiKit.duration(left)
 					: snoozed != null && snoozed > now ? "snoozed " + UiKit.duration(snoozed - now)
-					: waits != null ? "waiting for " + (waits == com.randommaxing.bonus.RunType.HERB ? "herbs" : "birdhouses") : "ready"});
+					: waits != null ? "waiting for " + (waits == RunType.HERB ? "herbs" : "birdhouses") : "ready"});
 			}
 		}
-		com.randommaxing.bonus.FarmContract.Status contract = st.getContract();
-		if (contract != null && (contract.step == com.randommaxing.bonus.FarmContract.Step.GROWING
-			|| contract.step == com.randommaxing.bonus.FarmContract.Step.BUSY))
+		FarmContract.Status contract = st.getContract();
+		if (contract != null && (contract.step == FarmContract.Step.GROWING
+			|| contract.step == FarmContract.Step.BUSY))
 		{
 			timers.add(new String[]{"Contract", contract.text + ", " + UiKit.duration(Math.max(0, contract.readyAt - now))});
 		}
-		for (java.util.Map.Entry<String, Long> g : st.getGuildTimers().entrySet())
+		for (Map.Entry<String, Long> g : st.getGuildTimers().entrySet())
 		{
 			long left = g.getValue() - now;
 			timers.add(new String[]{"Guild " + g.getKey(), left > 0 ? UiKit.duration(left) : "ready"});
 		}
-		java.util.List<com.randommaxing.bonus.FarmContract.PatchInfo> patches = contract != null ? contract.patches : st.getGuildView();
+		List<FarmContract.PatchInfo> patches = contract != null ? contract.patches : st.getGuildView();
 		if (b == null && timers.isEmpty() && st.getQueue().isEmpty() && patches == null)
 		{
 			// Nothing to show yet: say what starts it, so an empty panel doesn't look broken.
@@ -691,7 +693,7 @@ final class ObjectiveView extends JPanel
 		}
 		add(UiKit.sectionHeader("Bonus objective"));
 		JPanel card = CollectionLogView.card();
-		java.util.List<com.randommaxing.bonus.BonusObjective> open = st.open();
+		List<BonusObjective> open = st.open();
 		for (int i = 0; i < open.size(); i++)
 		{
 			if (i > 0)
@@ -710,12 +712,12 @@ final class ObjectiveView extends JPanel
 		{
 			card.add(CollectionLogView.text("No bonus objective right now.", UiKit.MUTED));
 		}
-		java.util.List<com.randommaxing.bonus.BonusObjective> waiting = new java.util.ArrayList<>(st.getQueue());
+		List<BonusObjective> waiting = new ArrayList<>(st.getQueue());
 		waiting.removeAll(open);
 		if (!waiting.isEmpty())
 		{
-			java.util.List<String> names = new java.util.ArrayList<>();
-			for (com.randommaxing.bonus.BonusObjective q : waiting)
+			List<String> names = new ArrayList<>();
+			for (BonusObjective q : waiting)
 			{
 				names.add(q.getTitle());
 			}
@@ -730,11 +732,11 @@ final class ObjectiveView extends JPanel
 			rows.setAlignmentX(0f);
 			for (String[] t : timers)
 			{
-				JPanel row = new JPanel(new java.awt.BorderLayout(6, 0));
+				JPanel row = new JPanel(new BorderLayout(6, 0));
 				row.setOpaque(false);
-				row.add(UiKit.label(t[0], FontManager.getRunescapeSmallFont(), UiKit.MUTED), java.awt.BorderLayout.WEST);
+				row.add(UiKit.label(t[0], FontManager.getRunescapeSmallFont(), UiKit.MUTED), BorderLayout.WEST);
 				row.add(UiKit.label(t[1], FontManager.getRunescapeSmallFont(), t[1].equals("ready") ? UiKit.ACTIVE : UiKit.TEXT),
-					java.awt.BorderLayout.EAST);
+					BorderLayout.EAST);
 				rows.add(row);
 			}
 			rows.setMaximumSize(new Dimension(Integer.MAX_VALUE, rows.getPreferredSize().height));
@@ -748,11 +750,11 @@ final class ObjectiveView extends JPanel
 	}
 
 	/** One bonus: what to do, its progress, and its snooze and ignore buttons. */
-	private void fillBonus(JPanel card, com.randommaxing.bonus.BonusObjective b, PanelSnapshot snap)
+	private void fillBonus(JPanel card, BonusObjective b, PanelSnapshot snap)
 	{
-		com.randommaxing.bonus.BonusState st = snap.bonus.state;
+		BonusState st = snap.bonus.state;
 		long now = snap.bonus.now;
-		boolean timed = b.getCategory() == com.randommaxing.bonus.BonusCategory.TIMED;
+		boolean timed = b.getCategory() == BonusCategory.TIMED;
 		card.add(UiKit.label(b.getCategory().getLabel().toUpperCase(), FontManager.getRunescapeSmallFont(), UiKit.ACTIVE));
 		JLabel title = UiKit.label(UiKit.wrap(b.getTitle(), TEXT_WIDTH), FontManager.getRunescapeFont(), UiKit.GOLD);
 		UiKit.stretch(title);
@@ -768,15 +770,15 @@ final class ObjectiveView extends JPanel
 			card.add(CollectionLogView.row("Progress", progress));
 		}
 		card.add(CollectionLogView.bar((long) Math.round(b.fraction(snap.xp) * 1000), 1000));
-		boolean farmContract = b.getKind() == com.randommaxing.bonus.BonusKind.FARM_CONTRACT || b.getKind() == com.randommaxing.bonus.BonusKind.GUILD_PATCHES;
-		long cycle = farmContract ? com.randommaxing.bonus.FarmContract.SNOOZE_MS : 0;
+		boolean farmContract = b.getKind() == BonusKind.FARM_CONTRACT || b.getKind() == BonusKind.GUILD_PATCHES;
+		long cycle = farmContract ? FarmContract.SNOOZE_MS : 0;
 		if (timed)
 		{
 			long readySince = 0;
-			for (com.randommaxing.bonus.RunType t : b.runs())
+			for (RunType t : b.runs())
 			{
 				readySince = Math.max(readySince, st.getReadyAt().getOrDefault(t.name(), 0L));
-				cycle = Math.max(cycle, com.randommaxing.bonus.TimedActivities.cycleMs(st, t));
+				cycle = Math.max(cycle, TimedActivities.cycleMs(st, t));
 			}
 			if (readySince > 0 && readySince <= now)
 			{
@@ -793,7 +795,7 @@ final class ObjectiveView extends JPanel
 			// Count not known yet: ask, instead of only counting the run.
 			card.add(Box.createVerticalStrut(4));
 			card.add(CollectionLogView.text("How many do you do per run? Not sure: this run counts them.", UiKit.MUTED));
-			for (com.randommaxing.bonus.RunType t : b.runs())
+			for (RunType t : b.runs())
 			{
 				if (b.unknown(t))
 				{
@@ -812,41 +814,41 @@ final class ObjectiveView extends JPanel
 		JButton snooze = UiKit.smallButton("Snooze \u25BE");
 		snooze.setToolTipText(UiKit.tooltip("Snooze", "Not now, but I'll do it. No points, not a dismissal."
 			+ (timed ? " Your planting times aren't changed." : "")));
-		javax.swing.JPopupMenu snoozeMenu = new javax.swing.JPopupMenu();
-		javax.swing.JMenuItem hour = new javax.swing.JMenuItem("1 hour");
-		hour.addActionListener(e -> onBonusAction.accept(com.randommaxing.bonus.BonusAction.SNOOZE_HOUR, b.getId()));
+		JPopupMenu snoozeMenu = new JPopupMenu();
+		JMenuItem hour = new JMenuItem("1 hour");
+		hour.addActionListener(e -> onBonusAction.accept(BonusAction.SNOOZE_HOUR, b.getId()));
 		snoozeMenu.add(hour);
 		if (timed && !farmContract)
 		{
-			javax.swing.JMenuItem nextCycle = new javax.swing.JMenuItem("Until next cycle (" + UiKit.duration(cycle) + ")");
+			JMenuItem nextCycle = new JMenuItem("Until next cycle (" + UiKit.duration(cycle) + ")");
 			nextCycle.setToolTipText("Skip this time: it comes back after one growth cycle if the run is still waiting.");
-			nextCycle.addActionListener(e -> onBonusAction.accept(com.randommaxing.bonus.BonusAction.SNOOZE, b.getId()));
+			nextCycle.addActionListener(e -> onBonusAction.accept(BonusAction.SNOOZE, b.getId()));
 			snoozeMenu.add(nextCycle);
 		}
 		snooze.addActionListener(e -> snoozeMenu.show(snooze, 0, snooze.getHeight()));
 
 		JButton ignore = UiKit.smallButton("Dismiss \u25BE");
 		ignore.setToolTipText(UiKit.tooltip("Dismiss", "Stop reminding me about this objective, until I log out or for good."));
-		javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
-		javax.swing.JMenuItem forTask = new javax.swing.JMenuItem("For this task");
+		JPopupMenu menu = new JPopupMenu();
+		JMenuItem forTask = new JMenuItem("For this task");
 		forTask.setToolTipText("Not again until your next main task. It can come back then if it's still due.");
-		forTask.addActionListener(e -> onBonusAction.accept(com.randommaxing.bonus.BonusAction.IGNORE_FOR_OBJECTIVE, b.getId()));
-		javax.swing.JMenuItem untilLogout = new javax.swing.JMenuItem("Until logout");
+		forTask.addActionListener(e -> onBonusAction.accept(BonusAction.IGNORE_FOR_OBJECTIVE, b.getId()));
+		JMenuItem untilLogout = new JMenuItem("Until logout");
 		untilLogout.setToolTipText("Not again this login. Next time you log in it can come back if it's still due.");
 		untilLogout.addActionListener(e ->
 		{
 			if (confirm(IGNORE_SESSION_CONFIRM))
 			{
-				onBonusAction.accept(com.randommaxing.bonus.BonusAction.IGNORE_FOR_SESSION, b.getId());
+				onBonusAction.accept(BonusAction.IGNORE_FOR_SESSION, b.getId());
 			}
 		});
-		javax.swing.JMenuItem disable = new javax.swing.JMenuItem("Disable permanently\u2026");
+		JMenuItem disable = new JMenuItem("Disable permanently\u2026");
 		disable.setToolTipText("Turns this kind off in the Settings tab (Bonus objectives); one tick there brings it back.");
 		disable.addActionListener(e ->
 		{
 			if (confirm(DISABLE_CONFIRM))
 			{
-				onBonusAction.accept(com.randommaxing.bonus.BonusAction.DISABLE, b.getId());
+				onBonusAction.accept(BonusAction.DISABLE, b.getId());
 			}
 		});
 		menu.add(forTask);
@@ -860,17 +862,17 @@ final class ObjectiveView extends JPanel
 		}
 	}
 
-	private java.util.function.BiConsumer<String, com.randommaxing.bonus.RunType> onRunDone = (id, part) -> { };
+	private BiConsumer<String, RunType> onRunDone = (id, part) -> { };
 
-	void setOnRunDone(java.util.function.BiConsumer<String, com.randommaxing.bonus.RunType> action)
+	void setOnRunDone(BiConsumer<String, RunType> action)
 	{
 		onRunDone = action;
 	}
 
 	/** For a run the plugin didn't see all of: mark it, or one part of it, finished. */
-	private JButton didThis(com.randommaxing.bonus.BonusObjective b)
+	private JButton didThis(BonusObjective b)
 	{
-		java.util.List<com.randommaxing.bonus.RunType> parts = b.runs();
+		List<RunType> parts = b.runs();
 		JButton done = UiKit.smallButton(parts.size() > 1 ? "I did this \u25BE" : "I did this");
 		done.setToolTipText(UiKit.tooltip("I did this", "Use it if the count missed some, for example because the client closed."));
 		if (parts.size() == 1)
@@ -878,10 +880,10 @@ final class ObjectiveView extends JPanel
 			done.addActionListener(e -> onRunDone.accept(b.getId(), parts.get(0)));
 			return done;
 		}
-		javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
-		for (com.randommaxing.bonus.RunType t : parts)
+		JPopupMenu menu = new JPopupMenu();
+		for (RunType t : parts)
 		{
-			javax.swing.JMenuItem item = new javax.swing.JMenuItem("All my " + SetupWizard.patchNoun(t).toLowerCase());
+			JMenuItem item = new JMenuItem("All my " + SetupWizard.patchNoun(t).toLowerCase());
 			item.addActionListener(e -> onRunDone.accept(b.getId(), t));
 			menu.add(item);
 		}
@@ -892,21 +894,21 @@ final class ObjectiveView extends JPanel
 	private boolean guildOpen;
 
 	/** What's in each Farming Guild patch, folded away until clicked. */
-	private void addGuildPatches(JPanel card, java.util.List<com.randommaxing.bonus.FarmContract.PatchInfo> patches, long now)
+	private void addGuildPatches(JPanel card, List<FarmContract.PatchInfo> patches, long now)
 	{
 		JPanel list = new JPanel(new GridLayout(0, 1, 0, 2));
 		list.setOpaque(false);
 		list.setAlignmentX(0f);
-		for (com.randommaxing.bonus.FarmContract.PatchInfo p : patches)
+		for (FarmContract.PatchInfo p : patches)
 		{
 			boolean ready = p.readyAt > 0 && p.readyAt <= now;
 			String text = p.readyAt == 0 ? p.text : p.text + (ready ? ", ready" : ", " + UiKit.duration(p.readyAt - now));
-			JPanel row = new JPanel(new java.awt.BorderLayout(6, 0));
+			JPanel row = new JPanel(new BorderLayout(6, 0));
 			row.setOpaque(false);
 			row.add(UiKit.label(p.label, FontManager.getRunescapeSmallFont(), p.forContract ? UiKit.GOLD : UiKit.MUTED),
-				java.awt.BorderLayout.WEST);
+				BorderLayout.WEST);
 			row.add(UiKit.label(text, FontManager.getRunescapeSmallFont(), ready ? UiKit.ACTIVE : UiKit.TEXT),
-				java.awt.BorderLayout.EAST);
+				BorderLayout.EAST);
 			list.add(row);
 		}
 		list.setMaximumSize(new Dimension(Integer.MAX_VALUE, list.getPreferredSize().height));
@@ -941,7 +943,7 @@ final class ObjectiveView extends JPanel
 	static JPanel logCard(LogPanelData d, LogActions actions, boolean offerNew)
 	{
 		JPanel card = CollectionLogView.card();
-		com.randommaxing.clog.LogObjective o = d.state.getCurrent();
+		LogObjective o = d.state.getCurrent();
 		if (o == null)
 		{
 			card.add(CollectionLogView.text("No Collection Log objective.", UiKit.MUTED));
@@ -972,7 +974,7 @@ final class ObjectiveView extends JPanel
 			card.add(CollectionLogView.row("Backup XP", String.format("%,d / %,d", have, need)));
 			card.add(CollectionLogView.bar(have, need));
 		}
-		JButton reroll = UiKit.button(o.getType() == com.randommaxing.clog.LogObjectiveType.SKILL_CLOG
+		JButton reroll = UiKit.button(o.getType() == LogObjectiveType.SKILL_CLOG
 			? "Reroll skilling clog" : "Reroll Collection Log objective");
 		reroll.addActionListener(e -> actions.reroll());
 		card.add(UiKit.buttonRow(reroll));
@@ -982,12 +984,12 @@ final class ObjectiveView extends JPanel
 	/** Right-click a clog: copy its name, or open its OSRS Wiki page in your browser. */
 	static void addClogMenu(JLabel l, int itemId, String name)
 	{
-		javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
-		javax.swing.JMenuItem copy = new javax.swing.JMenuItem("Copy name");
-		copy.addActionListener(e -> java.awt.Toolkit.getDefaultToolkit().getSystemClipboard()
-			.setContents(new java.awt.datatransfer.StringSelection(name), null));
-		javax.swing.JMenuItem wiki = new javax.swing.JMenuItem("Open wiki page");
-		wiki.addActionListener(e -> net.runelite.client.util.LinkBrowser.browse(com.randommaxing.clog.ClogSheet.wikiUrl(itemId)));
+		JPopupMenu menu = new JPopupMenu();
+		JMenuItem copy = new JMenuItem("Copy name");
+		copy.addActionListener(e -> Toolkit.getDefaultToolkit().getSystemClipboard()
+			.setContents(new StringSelection(name), null));
+		JMenuItem wiki = new JMenuItem("Open wiki page");
+		wiki.addActionListener(e -> LinkBrowser.browse(ClogSheet.wikiUrl(itemId)));
 		menu.add(copy);
 		menu.add(wiki);
 		l.setComponentPopupMenu(menu);
@@ -996,25 +998,25 @@ final class ObjectiveView extends JPanel
 	/** Missing Collection Log items you can get by training this skill (information only). */
 	private void addSkillCollections(Skill skill, LogPanelData log)
 	{
-		List<com.randommaxing.clog.SkillCollections.Group> groups =
-			com.randommaxing.clog.SkillCollections.forSkill(skill.name(), log.structure, log.state);
+		List<SkillCollections.Group> groups =
+			SkillCollections.forSkill(skill.name(), log.structure, log.state);
 		if (groups.isEmpty())
 		{
 			return;
 		}
 		add(UiKit.sectionHeader("CLog based skilling \u00B7 " + skill.getName()));
 		JPanel card = CollectionLogView.card();
-		java.util.Set<Integer> pets = log.petsRequired ? java.util.Collections.emptySet()
-			: com.randommaxing.clog.SkillCollections.pets(log.structure);
-		java.util.Set<Integer> rare = log.rareRequired ? java.util.Collections.emptySet()
-			: com.randommaxing.clog.SkillCollections.rare(log.structure);
-		java.util.Set<Integer> optionalIds = com.randommaxing.clog.SkillCollections.optional(log.structure, log.state,
+		Set<Integer> pets = log.petsRequired ? Collections.emptySet()
+			: SkillCollections.pets(log.structure);
+		Set<Integer> rare = log.rareRequired ? Collections.emptySet()
+			: SkillCollections.rare(log.structure);
+		Set<Integer> optionalIds = SkillCollections.optional(log.structure, log.state,
 			log.petsRequired, log.rareRequired);
-		com.randommaxing.clog.LogObjective goal = log.state.getCurrent();
+		LogObjective goal = log.state.getCurrent();
 		// Items can be picked to hunt only while this skill's skilling clog is the goal.
-		boolean canHunt = goal != null && goal.getType() == com.randommaxing.clog.LogObjectiveType.SKILL_CLOG
+		boolean canHunt = goal != null && goal.getType() == LogObjectiveType.SKILL_CLOG
 			&& skill.name().equals(goal.getSkill());
-		java.util.List<Integer> hunting = canHunt ? goal.getHunting() : java.util.Collections.emptyList();
+		List<Integer> hunting = canHunt ? goal.getHunting() : Collections.emptyList();
 		if (canHunt)
 		{
 			card.add(CollectionLogView.text(hunting.isEmpty()
@@ -1024,7 +1026,7 @@ final class ObjectiveView extends JPanel
 		}
 		int done = 0;
 		boolean unsynced = false;
-		for (com.randommaxing.clog.SkillCollections.Group g : groups)
+		for (SkillCollections.Group g : groups)
 		{
 			List<Integer> missing = g.missing(log.state);
 			if (g.synced && missing.isEmpty())
@@ -1048,23 +1050,23 @@ final class ObjectiveView extends JPanel
 					+ (!optionalIds.contains(id) ? (log.state.getMarkedRequired().contains(id) ? " \u00B7 required (your choice)" : "")
 						: log.state.getMarkedOptional().contains(id) ? " \u00B7 optional (your choice)"
 						: pets.contains(id) ? " \u00B7 pet: optional" : " \u00B7 very rare: optional");
-				String hint = com.randommaxing.clog.ClogSheet.hint(id);
+				String hint = ClogSheet.hint(id);
 				boolean hunted = hunting.contains(id);
 				if (canHunt)
 				{
 					String click = hunted ? "Click to stop going for this one." : "Click to go for this one. You can pick more than one.";
 					hint = hint == null ? click : hint + " " + click;
-					l.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+					l.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 					if (hunted)
 					{
-						l.setBorder(javax.swing.BorderFactory.createLineBorder(UiKit.GOLD, 2));
+						l.setBorder(BorderFactory.createLineBorder(UiKit.GOLD, 2));
 					}
-					l.addMouseListener(new java.awt.event.MouseAdapter()
+					l.addMouseListener(new MouseAdapter()
 					{
 						@Override
-						public void mouseClicked(java.awt.event.MouseEvent e)
+						public void mouseClicked(MouseEvent e)
 						{
-							if (javax.swing.SwingUtilities.isLeftMouseButton(e))
+							if (SwingUtilities.isLeftMouseButton(e))
 							{
 								onHunt.accept(id);
 							}
@@ -1075,18 +1077,18 @@ final class ObjectiveView extends JPanel
 				String need = isOptional ? status + " \u00b7 optional" : status + " \u00b7 needed";
 				l.setToolTipText(hint == null ? need : UiKit.tooltip(need, hint));
 				addClogMenu(l, id, name);
-				javax.swing.JMenuItem toggle = new javax.swing.JMenuItem(isOptional ? "Make required" : "Make optional");
+				JMenuItem toggle = new JMenuItem(isOptional ? "Make required" : "Make optional");
 				toggle.setToolTipText(isOptional ? "Goals can ask for this one." : "Goals never ask for this one, but getting it still counts.");
 				toggle.addActionListener(e -> onOptional.accept(id, !isOptional));
 				l.getComponentPopupMenu().addSeparator();
 				l.getComponentPopupMenu().add(toggle);
-				java.awt.image.BufferedImage img = itemIcons.apply(id);
+				BufferedImage img = itemIcons.apply(id);
 				if (img != null)
 				{
 					l.setIcon(new ClogIcon(img, isOptional));
-					if (img instanceof net.runelite.client.util.AsyncBufferedImage)
+					if (img instanceof AsyncBufferedImage)
 					{
-						((net.runelite.client.util.AsyncBufferedImage) img).onLoaded(l::repaint);
+						((AsyncBufferedImage) img).onLoaded(l::repaint);
 					}
 				}
 				else

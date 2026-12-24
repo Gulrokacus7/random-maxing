@@ -5,16 +5,7 @@ import com.randommaxing.bonus.BonusKind;
 import com.randommaxing.bonus.BonusObjective;
 import com.randommaxing.engine.Skills;
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
@@ -1422,7 +1413,7 @@ public class BankLoadoutTab
 	private int quiver(int[] worn)
 	{
 		int cape = worn.length > 1 ? worn[1] : 0;
-		return cape > 0 && itemManager.getItemComposition(cape).getName().toLowerCase(java.util.Locale.ROOT).contains("dizana")
+		return cape > 0 && itemManager.getItemComposition(cape).getName().toLowerCase(Locale.ROOT).contains("dizana")
 			&& client.getVarpValue(VarPlayerID.DIZANAS_QUIVER_TEMP_AMMO_AMOUNT) > 0
 			? Math.max(0, client.getVarpValue(VarPlayerID.DIZANAS_QUIVER_TEMP_AMMO)) : 0;
 	}
@@ -1502,9 +1493,9 @@ public class BankLoadoutTab
 	{
 		int item = dragItem;
 		dragItem = -1;
-		net.runelite.api.Point mouse = client.getMouseCanvasPosition();
+		Point mouse = client.getMouseCanvasPosition();
 		String link = boxAt(mouse.getX(), mouse.getY());
-		net.runelite.api.Point at = items.getCanvasLocation();
+		Point at = items.getCanvasLocation();
 		int spot = at == null ? -1 : spotAt(mouse.getX() - at.getX(), mouse.getY() - at.getY(), items.getHeight(), items.getScrollY());
 		log.debug("Random Maxing: let go of {} (bank {}, dragged {}) over box {}, spot {}, view {}", item, dragBank, dragSeen, link, spot, view);
 		if (!dragSeen)

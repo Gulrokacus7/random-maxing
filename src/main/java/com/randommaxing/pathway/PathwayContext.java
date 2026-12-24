@@ -3,14 +3,7 @@ package com.randommaxing.pathway;
 import com.randommaxing.engine.SkillSelector;
 import com.randommaxing.engine.Skills;
 import com.randommaxing.model.PathwayData;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Random;
-import java.util.Set;
+import java.util.*;
 import java.util.function.ToDoubleFunction;
 import net.runelite.api.Skill;
 

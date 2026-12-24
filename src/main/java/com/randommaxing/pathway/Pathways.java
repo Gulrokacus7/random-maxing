@@ -3,14 +3,7 @@ package com.randommaxing.pathway;
 import com.randommaxing.engine.Skills;
 import com.randommaxing.model.Objective;
 import com.randommaxing.model.ObjectiveTask;
-import com.randommaxing.model.PathwayData;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import net.runelite.api.Skill;
 
 /**
@@ -96,7 +89,7 @@ public final class Pathways
 			// The goal is a clog, not XP; 99s only when the clog setting allows them.
 			for (Skill s : ctx.settings.rules.enabledSkills)
 			{
-				boolean maxed = com.randommaxing.engine.Skills.isMaxed(ctx.xpOf(s));
+				boolean maxed = Skills.isMaxed(ctx.xpOf(s));
 				if (missing.getOrDefault(s, 0) > 0 && (!maxed || ctx.settings.clogMaxed.contains(s)))
 				{
 					candidates.add(s);
@@ -144,7 +137,7 @@ public final class Pathways
 			for (Skill s : ctx.settings.rules.enabledSkills)
 			{
 				int m = ctx.settings.missingClogs.getOrDefault(s, 0);
-				if (m > 0 && (!com.randommaxing.engine.Skills.isMaxed(ctx.xpOf(s)) || ctx.settings.clogMaxed.contains(s)))
+				if (m > 0 && (!Skills.isMaxed(ctx.xpOf(s)) || ctx.settings.clogMaxed.contains(s)))
 				{
 					skills++;
 					items += m;
@@ -237,8 +230,8 @@ public final class Pathways
 			List<Skill> fresh = new ArrayList<>(below);
 			fresh.removeIf(s -> ctx.data.getSkipped().contains(s.name()));
 			List<Skill> pool = ctx.applyRepeatRules(fresh.isEmpty() ? below : fresh);
-			pool.sort(java.util.Comparator.comparingInt(s -> left(ctx, s)));
-			below.sort(java.util.Comparator.comparingInt(s -> left(ctx, s)));
+			pool.sort(Comparator.comparingInt(s -> left(ctx, s)));
+			below.sort(Comparator.comparingInt(s -> left(ctx, s)));
 			int count = Math.min(ctx.requestedCount(), below.size());
 			Selection out = sel(topUp(pool.subList(0, Math.min(count, pool.size())), below, count));
 			out.kind(ObjectiveKind.FIXED_LEVELS);
@@ -819,7 +812,7 @@ public final class Pathways
 		}
 	}
 
-	public static final List<Chapter> CHAPTERS = Collections.unmodifiableList(java.util.Arrays.asList(
+	public static final List<Chapter> CHAPTERS = Collections.unmodifiableList(Arrays.asList(
 		new Chapter("Establish Your Foundation", 40, PathwayId.CATCH_UP, 0.5),
 		new Chapter("Build Your Skills", 60, PathwayId.ROTATION, 1.0),
 		new Chapter("Become an Expert", 80, PathwayId.HARMONIZED, 1.0),
